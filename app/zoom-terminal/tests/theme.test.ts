@@ -24,4 +24,17 @@ describe('chrome themes', () => {
         expect(theme.SURFACE.noteShadow).toContain('rgb');
         expect(theme.SURFACE.line).toBe('#3b4553');
     });
+
+    test('applyTheme mutates the shared surfaces for a live switch', async () => {
+        const theme = await load('minimal');
+        const before = theme.CHROME.line;
+        const next = theme.applyTheme('friendly');
+        expect(theme.SURFACE.noteRadius).toBe('10px');
+        expect(theme.CHROME.line).not.toBe(before);
+        expect(theme.CHROME.line).toBe('#3b4553');
+        expect(theme.THEME).toBe(next);
+
+        theme.applyTheme('minimal');
+        expect(theme.SURFACE.noteRadius).toBe('0');
+    });
 });

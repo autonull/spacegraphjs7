@@ -1,48 +1,53 @@
+import { chromeTheme, type ChromeTheme } from './theme';
+
 /**
- * The header theme switch: `minimal` is the quiet base, `friendly` softens
- * borders and adds translucent gradients. Canvas tokens are chosen when
- * theme.ts loads, so switching stores the choice and reloads to re-tokenize
- * the whole space; the layout and mode survive the reload.
+ * The Theme menu: choose the minimal base or the friendly variation. The
+ * choice applies live through the host, persists across reloads, and turns
+ * a temporary `?theme=` experiment into the saved choice.
  */
 
 const THEME_KEY = 'zoom-terminal:theme-v1';
 
-type ChromeTheme = 'minimal' | 'friendly';
+type ChromeThemeHost = {
+    readonly minimal: HTMLElement;
+    readonly friendly: HTMLElement;
+    apply(name: ChromeTheme): void;
+    status(text: string): void;
+};
 
-const current = (): ChromeTheme =>
-    document.documentElement.dataset['theme'] === 'friendly' ? 'friendly' : 'minimal';
-
-export const mountChromeTheme = (button: HTMLElement): void => {
-    const paint = (): void => {
-        const theme = current();
-        button.textContent = theme;
-        button.setAttribute('aria-pressed', String(theme === 'friendly'));
-        button.title =
-            theme === 'minimal'
-                ? 'Theme: minimal — click for the friendly variation'
-                : 'Theme: friendly — click for the minimal base';
-        button.setAttribute('aria-label', button.title);
+export const mountChromeTheme = (host: ChromeThemeHost): void => {
+    const items: Record<ChromeTheme, HTMLElement> = {
+        minimal: host.minimal,
+        friendly: host.friendly,
     };
 
-    button.addEventListener('click', () => {
-        const next = current() === 'minimal' ? 'friendly' : 'minimal';
+    const paint = (): void => {
+        const current = chromeTheme();
+        for (const name of ['minimal', 'friendly'] as const) {
+            const checked = name === current;
+            items[name].setAttribute('aria-checked', String(checked));
+            items[name].setAttribute('aria-pressed', String(checked));
+        }
+    };
+
+    const choose = (name: ChromeTheme): void => {
+        document.documentElement.dataset['theme'] = name;
         try {
-            localStorage.setItem(THEME_KEY, next);
-            // A URL theme is a temporary experiment; the click becomes the
-            // saved choice, so do not let the old parameter win on reload.
+            localStorage.setItem(THEME_KEY, name);
             const url = new URL(location.href);
             if (url.searchParams.has('theme')) {
                 url.searchParams.delete('theme');
                 history.replaceState(null, '', url);
             }
         } catch {
-            // Storage can be blocked; the reload still applies the in-memory
-            // dataset, and the next click toggles back.
+            // Storage can be blocked: the live switch still applies.
         }
-        document.documentElement.dataset['theme'] = next;
+        host.apply(name);
         paint();
-        location.reload();
-    });
+        host.status(`theme: ${name}`);
+    };
 
+    host.minimal.addEventListener('click', () => choose('minimal'));
+    host.friendly.addEventListener('click', () => choose('friendly'));
     paint();
 };

@@ -8,6 +8,7 @@ import {
     frameDataOf,
     frameLabelOf,
     framePointOf,
+    menuClick,
     modelNodeOf,
     test,
     typeIn,
@@ -334,7 +335,7 @@ test('pulling the corner resizes the shell grid', async ({ page }) => {
 });
 
 test('add terminal spawns a fifth shell', async ({ page }) => {
-    await page.locator('#add-terminal').click();
+    await menuClick(page, 'add-terminal');
     await page.waitForTimeout(500);
     const defs = await zt(page, 'defs');
     expect(defs).toHaveLength(5);
@@ -605,4 +606,24 @@ test('focusing an overlapped window raises it above its neighbour', async ({ pag
     await page.mouse.click(buildCentre.x, buildCentre.y);
     await page.waitForTimeout(300);
     expect(await zt(page, 'focused')).toBe('build');
+});
+
+test('the Terminal menu duplicates, renames and closes the focused window', async ({ page }) => {
+    await zt(page, 'setFocused', 'shell');
+    await menuClick(page, 'duplicate-terminal');
+    await expect
+        .poll(async () => (await zt(page, 'defs')).some((def) => def.title === 'shell copy'))
+        .toBe(true);
+
+    await menuClick(page, 'rename-terminal');
+    await page.locator('#rename-input').fill('menu-renamed');
+    await page.keyboard.press('Enter');
+    await expect
+        .poll(async () => (await zt(page, 'defs')).some((def) => def.title === 'menu-renamed'))
+        .toBe(true);
+
+    await menuClick(page, 'close-terminal');
+    await expect
+        .poll(async () => (await zt(page, 'defs')).some((def) => def.title === 'menu-renamed'))
+        .toBe(false);
 });

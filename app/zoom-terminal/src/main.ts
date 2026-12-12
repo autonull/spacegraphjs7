@@ -14,6 +14,7 @@ import {
 import { mountBoot } from './boot';
 import { createCamera } from './camera';
 import { mountChromeTheme } from './chrome-theme';
+import { mountMenus } from './menus';
 import { HEAD_H } from './frames';
 import { mountFrameHost } from './frame-host';
 import { mountLinkHover } from './link-hover';
@@ -36,7 +37,7 @@ import { persistLayout, zAsc, zDesc, type TermDef } from './layout';
 import { areaIdAt } from './live-node';
 import { createPageSink, rendererEvent } from './page-sink';
 import { mountModeChip } from './mode-chip';
-import { CHROME, THEME } from './theme';
+import { CHROME, THEME, applyTheme, type ChromeTheme } from './theme';
 import { insideRect, type Rect } from './util';
 
 /**
@@ -87,7 +88,7 @@ const status = (text: string): void => {
     if (liveEl.textContent !== text) liveEl.textContent = text;
 };
 
-mountChromeTheme(el('theme'));
+mountMenus(el('menubar'));
 const notesLock = mountNotesLock({
     button: el('notes-lock'),
     notes: () => notes,
@@ -470,6 +471,24 @@ const frames = mountFrameHost({
 });
 
 // ---------------------------------------------------------------------------
+// Theme menu (live; canvas tokens, frame chrome and note cards follow)
+
+const applyChromeTheme = (name: ChromeTheme): void => {
+    const next = applyTheme(name);
+    renderer.setTheme(next);
+    reproject();
+    frames.syncChrome();
+    paintOverlays();
+};
+
+mountChromeTheme({
+    minimal: el('theme-minimal'),
+    friendly: el('theme-friendly'),
+    apply: applyChromeTheme,
+    status,
+});
+
+// ---------------------------------------------------------------------------
 // Boot
 
 const boot = async (): Promise<void> => {
@@ -524,6 +543,24 @@ const boot = async (): Promise<void> => {
 
 for (const [id, onClick] of [
     ['add-terminal', () => terms.addTerminal(focusedKey())],
+    [
+        'duplicate-terminal',
+        () => {
+            const key = focusedKey();
+            if (key) terms.duplicateTerminal(key);
+            else status('focus a terminal first — then duplicate it');
+        },
+    ],
+    ['rename-terminal', () => bars.openRename()],
+    [
+        'close-terminal',
+        () => {
+            const key = focusedKey();
+            if (key) terms.removeTerminal(key);
+            else status('nothing focused to close');
+        },
+    ],
+    ['reopen-terminal', () => terms.reopenClosed()],
     ['add-note', addNote],
     ['tile', () => terms.tileAll()],
     ['fit', () => fitAll()],

@@ -5,6 +5,7 @@ import {
     expect,
     frameDataOf,
     lineIndexOf,
+    menuClick,
     overlayPaintedIn,
     rowBox,
     test,
@@ -175,7 +176,7 @@ test('Ctrl+Shift chords drive the app without reaching the shell', async ({ page
 });
 
 test('broadcast toggles by button and chord, and keys reach every window', async ({ page }) => {
-    await page.locator('#broadcast').click();
+    await menuClick(page, 'broadcast');
     await expect(page.locator('#broadcast')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#status')).toContainText('broadcast on');
     await typeIn(page, 'shell', 'echo bcast-probe');

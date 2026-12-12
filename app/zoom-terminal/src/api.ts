@@ -101,6 +101,7 @@ const CAPABILITIES: readonly string[] = [
     'minimap',
     'themes',
     'notes-readonly',
+    'menus',
 ];
 
 export const installApi = (host: ApiHost): void => {

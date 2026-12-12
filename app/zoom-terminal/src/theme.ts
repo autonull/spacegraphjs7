@@ -1,4 +1,4 @@
-import { DEFAULT_THEME } from '@spacegraphjs/renderer';
+import { DEFAULT_THEME, type RenderTheme } from '@spacegraphjs/renderer';
 import {
     defaultTokens,
     themeFromDesignTokens,
@@ -15,7 +15,9 @@ const LIGHT_SCHEME =
  * The SpaceGraph theme for this host: dark or light token sets keyed to
  * the system scheme, mirroring SURFACE below and the :root vars in
  * index.html. Terminals carry the monospace stack so core labels and
- * HtmlNode chrome never fall back to the sans default.
+ * HtmlNode chrome never fall back to the sans default. `applyTheme`
+ * mutates the shared surface objects in place, so a live switch updates
+ * every host that holds a reference.
  */
 
 /** A token set carrying the host's own colours over the shared defaults. */
@@ -89,56 +91,55 @@ const FRIENDLY_LIGHT_TOKENS = tokensOf({
     ring: '#3a6fb0',
     canvasText: '#2a2f36',
 });
-/**
- * Graph-node surface colours, derived from the active token set: card/line/text
- * are the tokens themselves; panel and note are the one-step-up surfaces the
- * tokens do not name. The CSS vars in index.html mirror the same palettes.
- */
-const FRIENDLY = document.documentElement.dataset['theme'] === 'friendly';
-const TOKENS = FRIENDLY
-    ? LIGHT_SCHEME
-        ? FRIENDLY_LIGHT_TOKENS
-        : FRIENDLY_DARK_TOKENS
-    : LIGHT_SCHEME
-      ? LIGHT_TOKENS
-      : DARK_TOKENS;
 
-const SURFACE_PANEL = FRIENDLY
-    ? LIGHT_SCHEME
-        ? '#fffdfa'
-        : '#1b2029'
-    : LIGHT_SCHEME
-      ? '#ffffff'
-      : '#1b1f24';
-const SURFACE_NOTE = FRIENDLY
-    ? LIGHT_SCHEME
-        ? '#fffdf9'
-        : '#1a2029'
-    : LIGHT_SCHEME
-      ? '#ffffff'
-      : '#1a1e24';
+export type ChromeTheme = 'minimal' | 'friendly';
 
-export const SURFACE = {
-    card: TOKENS.colors.card,
-    panel: SURFACE_PANEL,
-    note: SURFACE_NOTE,
-    line: TOKENS.colors.border,
-    text: TOKENS.colors.foreground,
-    accent: TOKENS.colors.selection,
-    noteRadius: FRIENDLY ? '10px' : '0',
-    noteShadow: FRIENDLY
+/** The theme saved in the document, defaulting to the minimal base. */
+export const chromeTheme = (): ChromeTheme =>
+    document.documentElement.dataset['theme'] === 'friendly' ? 'friendly' : 'minimal';
+
+const tokensFor = (friendly: boolean): DesignTokens =>
+    friendly
+        ? LIGHT_SCHEME
+            ? FRIENDLY_LIGHT_TOKENS
+            : FRIENDLY_DARK_TOKENS
+        : LIGHT_SCHEME
+          ? LIGHT_TOKENS
+          : DARK_TOKENS;
+
+type Surface = {
+    readonly card: string;
+    readonly panel: string;
+    readonly note: string;
+    readonly line: string;
+    readonly text: string;
+    readonly accent: string;
+    readonly noteRadius: string;
+    readonly noteShadow: string;
+};
+
+const surfaceOf = (tokens: DesignTokens, friendly: boolean): Surface => ({
+    card: tokens.colors.card,
+    panel: friendly ? (LIGHT_SCHEME ? '#fffdfa' : '#1b2029') : LIGHT_SCHEME ? '#ffffff' : '#1b1f24',
+    note: friendly ? (LIGHT_SCHEME ? '#fffdf9' : '#1a2029') : LIGHT_SCHEME ? '#ffffff' : '#1a1e24',
+    line: tokens.colors.border,
+    text: tokens.colors.foreground,
+    accent: tokens.colors.selection,
+    noteRadius: friendly ? '10px' : '0',
+    noteShadow: friendly
         ? LIGHT_SCHEME
             ? '0 10px 28px rgb(0 0 0 / 10%)'
             : '0 12px 34px rgb(0 0 0 / 22%)'
         : 'none',
-};
-
-export const THEME = themeFromDesignTokens(TOKENS, {
-    defaults: { ...DEFAULT_THEME, fontSize: 13 },
-    // Terminals are monospace: the theme carries the mono stack so core
-    // labels and HtmlNode chrome never fall back to the sans default.
-    fontFamily: TERMINAL_FONT_FAMILY,
 });
+
+const themeOf = (tokens: DesignTokens): RenderTheme =>
+    themeFromDesignTokens(tokens, {
+        defaults: { ...DEFAULT_THEME, fontSize: 13 },
+        // Terminals are monospace: the theme carries the mono stack so core
+        // labels and HtmlNode chrome never fall back to the sans default.
+        fontFamily: TERMINAL_FONT_FAMILY,
+    });
 
 /** The chrome colours handed to native plates and frame heads. */
 export type ChromeColors = {
@@ -149,14 +150,36 @@ export type ChromeColors = {
     readonly text: string;
 };
 
-/** The one chrome palette both native frame heads and docked plates share. */
-export const CHROME: ChromeColors = {
-    panel: SURFACE.panel,
-    line: SURFACE.line,
-    accent: THEME.accent,
-    muted: THEME.textMuted,
-    text: SURFACE.text,
-};
+const chromeOf = (surface: Surface, theme: RenderTheme): ChromeColors => ({
+    panel: surface.panel,
+    line: surface.line,
+    accent: theme.accent,
+    muted: theme.textMuted,
+    text: surface.text,
+});
+
+const INITIAL_FRIENDLY = chromeTheme() === 'friendly';
+const INITIAL_TOKENS = tokensFor(INITIAL_FRIENDLY);
+
+export const SURFACE = surfaceOf(INITIAL_TOKENS, INITIAL_FRIENDLY);
+export let THEME = themeOf(INITIAL_TOKENS);
+export const CHROME = chromeOf(SURFACE, THEME);
 
 /** The minimap canvas backdrop: the space's own background, as 0xRRGGBB. */
-export const MINIMAP_BG = Number.parseInt(TOKENS.colors.background.slice(1), 16);
+export const MINIMAP_BG = Number.parseInt(INITIAL_TOKENS.colors.background.slice(1), 16);
+
+/**
+ * Apply a theme in place and return the renderer theme for `setTheme`.
+ * SURFACE and CHROME are shared by reference, so every host module picks
+ * the new palette up on its next projection or chrome sync.
+ */
+export const applyTheme = (name: ChromeTheme): RenderTheme => {
+    const friendly = name === 'friendly';
+    const tokens = tokensFor(friendly);
+    const theme = themeOf(tokens);
+    const surface = surfaceOf(tokens, friendly);
+    Object.assign(SURFACE, surface);
+    Object.assign(CHROME, chromeOf(surface, theme));
+    THEME = theme;
+    return theme;
+};

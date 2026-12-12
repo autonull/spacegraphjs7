@@ -5,6 +5,7 @@ import {
     drag,
     expect,
     framePointOf,
+    menuClick,
     modelNodeOf,
     reload,
     test,
@@ -15,7 +16,7 @@ const NOTE_TEXT = 'ship the retry loop';
 
 /** Add a note, type its text, and answer the new note's key. */
 const addNote = async (page: Page): Promise<string> => {
-    await page.locator('#add-note').click();
+    await menuClick(page, 'add-note');
     await page.waitForTimeout(400);
     const [key] = await zt(page, 'notes');
     await page.keyboard.type(NOTE_TEXT);
@@ -37,7 +38,7 @@ test('notes are editable by default and can be made read-only', async ({ page })
     await expect(lock).toHaveAttribute('aria-pressed', 'false');
     await expect(welcome).toHaveAttribute('contenteditable', 'true');
 
-    await lock.click();
+    await menuClick(page, 'notes-lock');
     await expect(lock).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.zt-sticky .meta-body')).toHaveAttribute('contenteditable', 'false');
 
@@ -45,7 +46,7 @@ test('notes are editable by default and can be made read-only', async ({ page })
     await reload(page);
     await expect(page.locator('#notes-lock')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.zt-sticky .meta-body')).toHaveAttribute('contenteditable', 'false');
-    await page.locator('#notes-lock').click();
+    await menuClick(page, 'notes-lock');
     await expect(page.locator('#notes-lock')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('.zt-sticky .meta-body')).toHaveAttribute('contenteditable', 'true');
 });

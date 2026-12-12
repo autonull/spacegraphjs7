@@ -1,4 +1,4 @@
-import { bootAt, expect, frameLabelOf, reload, test, typeIn, zt } from './support';
+import { bootAt, expect, frameLabelOf, menuClick, test, typeIn, zt } from './support';
 import { cellCenter } from '../scripts/harness';
 
 const CAPABILITIES = [
@@ -49,6 +49,7 @@ const CAPABILITIES = [
     'keyboard',
     'themes',
     'notes-readonly',
+    'menus',
 ];
 
 test('boots four framed shells in one space', async ({ page }) => {
@@ -81,23 +82,46 @@ test('capabilities are a superset of today, so no workstream can drop one', asyn
     expect(new Set(capabilities).size).toBe(capabilities.length);
 });
 
-test('the friendly theme persists and softens the chrome', async ({ page }) => {
-    await page.evaluate(() => localStorage.setItem('zoom-terminal:theme-v1', 'friendly'));
-    await reload(page);
+test('the friendly theme applies live and persists', async ({ page }) => {
+    await menuClick(page, 'theme-friendly');
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('friendly');
-    await expect(page.locator('#theme')).toHaveText('friendly');
-    const background = await page.evaluate(
-        () => getComputedStyle(document.querySelector('header')!).backgroundImage,
+    await expect(page.locator('#theme-friendly')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('#theme-minimal')).toHaveAttribute('aria-checked', 'false');
+    expect(
+        await page.evaluate(
+            () => getComputedStyle(document.querySelector('header')!).backgroundImage,
+        ),
+    ).toContain('linear-gradient');
+    expect(await page.evaluate(() => localStorage.getItem('zoom-terminal:theme-v1'))).toBe(
+        'friendly',
     );
-    expect(background).toContain('linear-gradient');
 
-    // The button stores the next choice and reloads; the base comes back.
-    await page.locator('#theme').click();
-    await page.waitForFunction(
-        () => window.__zt?.ready === true && document.documentElement.dataset.theme === 'minimal',
-    );
-    await expect(page.locator('#theme')).toHaveText('minimal');
+    // The base returns in place, without a reload.
+    await menuClick(page, 'theme-minimal');
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('minimal');
+    await expect(page.locator('#theme-minimal')).toHaveAttribute('aria-checked', 'true');
+    expect(
+        await page.evaluate(
+            () => getComputedStyle(document.querySelector('header')!).backgroundImage,
+        ),
+    ).toBe('none');
+});
+
+test('the menubar pulldowns open one at a time and close on Escape', async ({ page }) => {
+    const terminal = page.locator('[data-menu-trigger="terminal"]');
+    const theme = page.locator('[data-menu-trigger="theme"]');
+    await terminal.click();
+    await expect(terminal).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('[data-menu-pop="terminal"]')).toBeVisible();
+
+    await theme.click();
+    await expect(terminal).toHaveAttribute('aria-expanded', 'false');
+    await expect(theme).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('[data-menu-pop="theme"]')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(theme).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('[data-menu-pop="theme"]')).toBeHidden();
 });
 
 test('simulated shells keep the virtual shell working', async ({ page }) => {

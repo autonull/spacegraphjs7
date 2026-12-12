@@ -6,6 +6,7 @@ import {
     expect,
     framePointOf,
     glyphsPaintedIn,
+    menuClick,
     reload,
     test,
     typeIn,
@@ -16,11 +17,11 @@ import { cellCenter, matrixOf } from '../scripts/harness';
 
 test('the minimap pans and zooms the camera from its corner', async ({ page }) => {
     const minimap = page.locator('.sg-minimap');
-    // Hidden by default; the header `map` button opts in.
+    // Hidden by default; the View menu opts in.
     await expect(minimap).toBeHidden();
     const toggle = page.locator('#minimap-toggle');
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await toggle.click();
+    await menuClick(page, 'minimap-toggle');
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(minimap).toBeAttached();
     // The DOM thumbnail canvas carries the pass (survives main clears).

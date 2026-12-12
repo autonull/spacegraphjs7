@@ -150,7 +150,7 @@ const main = async (): Promise<void> => {
         await page.waitForTimeout(400);
 
         // Composed grid, framed.
-        await page.locator('#tile').click();
+        await page.evaluate(() => (document.getElementById('tile') as HTMLButtonElement).click());
         await page.waitForTimeout(400);
         await page.evaluate(() => window.__zt.fitAll());
         await page.waitForTimeout(900);
@@ -189,7 +189,9 @@ const main = async (): Promise<void> => {
         await snap(page, resolve(out, '08-history.png'));
 
         // A note in the space, beside the window it describes.
-        await page.locator('#add-note').click();
+        await page.evaluate(() =>
+            (document.getElementById('add-note') as HTMLButtonElement).click(),
+        );
         await page.waitForTimeout(300);
         await page.keyboard.type('the log tail keeps printing\nwhile the camera is elsewhere');
         await page.waitForTimeout(300);

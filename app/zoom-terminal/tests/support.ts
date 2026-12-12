@@ -14,6 +14,15 @@ export const zt = <K extends keyof Zt>(
         { name, args },
     ) as Promise<ReturnType<ZtMethod<K>>>;
 
+/** Open the pulldown that owns `id`, then click its item. */
+export const menuClick = async (page: Page, id: string): Promise<void> => {
+    const menu = await page
+        .locator(`#${id}`)
+        .evaluate((el) => (el.closest('.menu') as HTMLElement | null)?.dataset['menu']);
+    if (menu) await page.locator(`[data-menu-trigger="${menu}"]`).click();
+    await page.locator(`#${id}`).click();
+};
+
 /** Grant clipboard read/write so a copy affordance can be asserted. */
 export const allowClipboard = (page: Page): Promise<void> =>
     page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
