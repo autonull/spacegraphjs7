@@ -203,7 +203,7 @@ code. Records the four primitives, the one-palette consolidation, the
 session-lifetime split (`dispose` = kill, socket close = detach), the
 palette prefixes and the card-kind contract; reorders the sessions and
 folds the remaining seam batches into the product modules. Landed in
-`PENDING`.
+`b51a04b0`.
 
 ## Work register (remaining, ranked)
 
