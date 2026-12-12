@@ -191,12 +191,15 @@ itself remains the trust boundary.
   one client attached right now, and the push loop that streams styled screens
   (a viewport window plus the reason it was sent) to it. It also reports the
   program's working directory, so a new window opens where the focused one
-  is. A socket close *detaches* (the shell keeps running for
+  is: the prompt's own OSC 7 report when it has one, a `/proc` read
+  otherwise. A socket close _detaches_ (the shell keeps running for
   `ZOOM_TERMINAL_SESSION_TTL`, default 10 min, with at most
   `ZOOM_TERMINAL_MAX_DETACHED` idle sessions); `kill` ends it, and
   `/pty-stats` reports `{sessions, detached, clients, shells}`.
   `server/pty-host.ts` is the loopback HTTP + WebSocket front, the wire lives
-  in `src/pty-protocol.ts`, and `server/origin.ts` holds the origin gate.
+  in `src/pty-protocol.ts`, the pure session rules (which idle session a
+  sweep retires, the OSC 7 cwd parse) in `server/session-rules.ts`, and
+  `server/origin.ts` holds the origin gate.
   The mirror frame comes from library source (`src/terminal/mirror.ts`), so a
   stale `dist/` build cannot break this dev host; the browser still resolves
   `spacegraphjs` from `dist`, so run `pnpm run build:lib` after library

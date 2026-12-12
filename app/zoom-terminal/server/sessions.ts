@@ -13,7 +13,7 @@ import {
     MIRROR_MIN_COLUMNS,
     MIRROR_MIN_ROWS,
 } from '../src/util';
-import { reapable } from './session-ttl';
+import { cwdFromOsc7, reapable } from './session-rules';
 
 /**
  * The PTY session registry: one unguessable id per shell, its headless-xterm
@@ -58,6 +58,8 @@ type Session = {
     /** Absolute buffer line at the top of the client's view; undefined = follow. */
     viewTop?: number;
     cwd: string;
+    /** True once the program reported its cwd (OSC 7); `/proc` is a fallback. */
+    cwdReported: boolean;
     title: string;
     historyCache?: string[];
     historyCacheRev: number;
@@ -118,7 +120,9 @@ export const createSessions = (): Sessions => {
     const push = (session: Session, cause: ScreenCause): void => {
         const term = session.term;
         if (!term || !session.client) return;
-        if (session.proc) {
+        // A prompt with shell integration reports its cwd (OSC 7); only a
+        // program without it pays the per-frame `/proc` read.
+        if (session.proc && !session.cwdReported) {
             try {
                 session.cwd = readlinkSync(`/proc/${session.proc.pid}/cwd`);
             } catch {
@@ -231,6 +235,7 @@ export const createSessions = (): Sessions => {
             term,
             client,
             cwd: '',
+            cwdReported: false,
             title: '',
             historyCacheRev: -1,
             historyRev: 0,
@@ -248,6 +253,15 @@ export const createSessions = (): Sessions => {
             if (session.term !== term) return;
             session.title = title;
             push(session, 'title');
+        });
+        term.parser.registerOscHandler(7, (data) => {
+            const path = cwdFromOsc7(data);
+            // Not a path this host can open: leave the fallback in charge.
+            if (!path) return false;
+            session.cwd = path;
+            session.cwdReported = true;
+            push(session, 'title');
+            return true;
         });
         proc.onData((data) => {
             // A killed program can flush its last bytes after a respawn: they

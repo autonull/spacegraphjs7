@@ -18,3 +18,20 @@ export const reapable = (
     const overflow = waiting.slice(0, Math.max(0, waiting.length - Math.max(0, max)));
     return [...expired, ...overflow].map((session) => session.id);
 };
+
+/**
+ * The working directory in an OSC 7 payload (`file://<host><path>`, which
+ * prompts with shell integration emit), or undefined when the payload
+ * carries no usable path.
+ */
+export const cwdFromOsc7 = (data: string): string | undefined => {
+    if (!data.startsWith('file://')) return undefined;
+    const slash = data.indexOf('/', 'file://'.length);
+    if (slash < 0) return undefined;
+    try {
+        return decodeURIComponent(data.slice(slash)) || undefined;
+    } catch {
+        // A malformed escape is not a path: the caller keeps its last cwd.
+        return undefined;
+    }
+};

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reapable } from '../server/session-ttl';
+import { cwdFromOsc7, reapable } from '../server/session-rules';
 
 const TTL = 60_000;
 const MAX = 8;
@@ -40,5 +40,19 @@ describe('reapable', () => {
                 MAX,
             ),
         ).toEqual(['b', 'a']);
+    });
+});
+
+describe('cwdFromOsc7', () => {
+    it('reads the path a shell-integration prompt reports', () => {
+        expect(cwdFromOsc7('file://xyz/home/me/src')).toBe('/home/me/src');
+        expect(cwdFromOsc7('file://xyz/home/me/my%20dir')).toBe('/home/me/my dir');
+        expect(cwdFromOsc7('file://xyz/')).toBe('/');
+    });
+
+    it('rejects a payload without a usable path', () => {
+        expect(cwdFromOsc7('file://xyz')).toBeUndefined();
+        expect(cwdFromOsc7('not a directory report')).toBeUndefined();
+        expect(cwdFromOsc7('file://xyz/%E0%A4%A')).toBeUndefined();
     });
 });
