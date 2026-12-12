@@ -205,6 +205,58 @@ palette prefixes and the card-kind contract; reorders the sessions and
 folds the remaining seam batches into the product modules. Landed in
 `b51a04b0`.
 
+**2026-12-12 — P0 landed: one session registry, reattach and the zero-session suite.**
+`b5bbbde0` moves the PTY host behind `server/sessions.ts`: one unguessable
+id per shell with its node-pty, mirror, retained scrollback, title and cwd,
+the one attached client and the push loop. `server/pty-host.ts` is now only
+the loopback HTTP + WebSocket front (113 lines, from 315), and
+`src/pty-protocol.ts` is the wire both sides share. A socket close
+detaches, `kill` ends, `ZOOM_TERMINAL_SESSION_TTL` (default 10 min) and
+`ZOOM_TERMINAL_MAX_DETACHED` (8) retire idle sessions, and `/pty-stats`
+reports `{sessions, detached, clients, shells}`.
+- Client: `pty-app` reattaches on load (the host session id lives beside
+  the layout in `zoom-terminal:sessions`), releases with `detach` (typing
+  reattaches; the shell keeps running), relaunches with a `session lost`
+  status when the host no longer knows the id, and ignores an `attached`
+  reply or a screen frame already in flight when the release was asked
+  for. A second client takes a session over: the first is told, cut, and
+  keeps its last screen. `sever` is now a detach, and the persistence
+  spec pins that; `?program` starts a new shell instead of reattaching a
+  saved session (item 26 evidence).
+- `a1f7d4a9` reads a prompt's own cwd report (OSC 7) and skips the
+  `/proc` read while it has one (item 18's portable half: a shell with
+  integration reports its cwd, a bare one still pays one syscall per
+  push). The pure session rules (which idle session a sweep retires, the
+  OSC 7 parse) live in `server/session-rules.ts`.
+- App source: 42 files / 7,034 lines (39 / 6,668 at `0ef7c41e`);
+  `main.ts` 532; server 588 lines across 4 files. The `main.ts ≤ 500`
+  budget still belongs to P2, not to this phase.
+- Unit: 61/61 in 15 files, 3.1 s (`tests/session-rules.test.ts` pins the
+  reaper and the OSC 7 parse). E2E: 79/79 at one worker in 7.9 min at
+  `b5bbbde0` and 7.7 min at `a1f7d4a9`, with no `Page crashed` in either.
+  Root `pnpm run check` clean.
+- The suite boots the host with `ZOOM_TERMINAL_SESSION_TTL=2500` and
+  `tests/support.ts` closes the page, then polls `/pty-stats` to zero
+  sessions after every spec. `tests/attach.spec.ts` pins reload reattach
+  (same id and mirrored line), detach/reattach, the TTL relaunch with the
+  `session lost` status, and the takeover notice. The init script clears
+  `localStorage` once per browser context now, so a second tab (or a
+  reload) keeps the layout a test saved.
+- Deviation from "the suite sets TTL=0": a zero TTL retires a session on
+  detach, which would break the reload reattach this phase exists for. A
+  short window keeps both the leak assertion and the reload spec; TTL=0
+  stays supported by the host and is covered by the reaper test.
+- `README.md` (+`e80a8cf8`) names the registry, the front, the wire, the
+  rules and `/pty-stats`; its transport paragraph now says reload
+  reattaches, a tab close detaches, a second tab takes over, and a
+  retired session relaunches with `session lost`.
+- Crash triage (item 28) is not closed: the full suite ran 79/79 at one
+  worker with no `Page crashed`, matching the earlier evidence that the
+  crash follows parallel load (two workers, a different test each time).
+  No `--disable-gpu` run is conclusive at this test volume, so the cause
+  is still open; `workers: 1` stays and the next slot is a run with
+  `--disable-gpu` plus per-worker servers and RSS/fd/child counts.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
@@ -746,7 +798,7 @@ you need → reload does not kill it → the note beside it still applies
 you were away. Each phase lands the seam groups its module needs; no
 phase is a refactor-only commit.
 
-### P0 — Session registry and lifetime (M)
+### P0 — Session registry and lifetime (M) — done, see the status log
 
 - Host: `server/sessions.ts` keyed by an unguessable id;
   `server/protocol.ts` for spawn/attach/detach/kill/resize/history;
@@ -755,17 +807,20 @@ phase is a refactor-only commit.
   for `ZOOM_TERMINAL_SESSION_TTL` (default 10 min, cap 8 detached);
   `kill` terminates.
 - Client: `pty-app` gains `attach(id)` / `detach()`; `dispose` kills;
-  socket close detaches. `SavedTerm`/`TermDef` carry `sessionId`. A
-  failed attach relaunches the saved command and reports
-  `session lost`; a second tab detaches the first with a notice;
-  `sever` is a detach; `reconnect` reattaches.
+  socket close detaches. A failed attach relaunches the saved command
+  and reports `session lost`; a second client detaches the first with a
+  notice; `sever` is a detach; `reconnect` reattaches. The session id
+  lives beside the layout (`zoom-terminal:sessions`), never inside it —
+  an export cannot carry a machine-local id.
 - Stats: `/pty-stats` reports `{sessions, detached, clients, shells}`;
-  the suite sets `ZOOM_TERMINAL_SESSION_TTL=0` and asserts zero live
+  the suite sets a short `ZOOM_TERMINAL_SESSION_TTL` (2.5 s; a zero TTL
+  would break the reload spec), closes the page and asserts zero live
   sessions after each spec.
 - Crash triage (Phase 0 item 6): one run with `--disable-gpu`, one
   with per-worker servers, RSS/fd/child counts. A recorded cause and
   fix; if the cause is client GL, keep `workers: 1` and say so. Do not
-  claim the registry fixes it.
+  claim the registry fixes it. Still open after P0: 79/79 at one worker,
+  no crash; the parallel-load cause is not named yet.
 - Gate: `persistence`, `satellites`, `find` and the new attach spec
   green; zero-session assertion green.
 
@@ -955,7 +1010,7 @@ additive; the card-kind table stays app-local.
 
 | Session | Work                                                                         | Exit                                                     |
 | ------- | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
-| 1       | P0 registry + lifetime + suite TTL/assert; crash flags, RSS/fd, smoke script | attach spec; zero sessions; crash cause or a stated plan |
+| 1       | P0 registry + lifetime + suite TTL/assert; crash flags, RSS/fd, smoke script | done: attach spec; zero sessions; crash triage carried |
 | 2       | P1 workspace document + migration + switcher/export                          | old saves boot; switch/round-trip e2e                    |
 | 3       | P2 command table + seams + palette (commands, `@`, digest)                   | palette finds/jumps; help/README agree                   |
 | 4       | P3 profiles + restart                                                        | profile launch/restart e2e                               |
@@ -987,6 +1042,12 @@ absorbed, not scheduled.
 - **Session lifetime is not socket lifetime.** `dispose`/`kill` is
   user intent; socket close is a detach; the host keeps the mirror for
   the TTL. One client per session.
+- **A session id lives beside the layout, not in it.** It names a
+  process on this host, so it is machine-local: the P1 workspace keeps
+  it in a `local` fragment and export strips it.
+- **The suite uses a short TTL, not a zero one.** A zero TTL retires a
+  session on detach and would break the reload reattach the phase
+  exists for; the reaper test covers TTL=0 and the host supports it.
 - **Tests opt out of reattach.** The suite runs with
   `ZOOM_TERMINAL_SESSION_TTL=0` and asserts zero live sessions after
   each spec; a dedicated spec covers the TTL and attach path.
@@ -1083,11 +1144,16 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 
 ## Next session — start here
 
-- Session 1 is P0: the session registry + attach/detach/TTL, the
-  suite TTL=0 and zero-session assertion, then one crash measurement
-  pass (`--disable-gpu`, per-worker servers, RSS/fd/child counts).
-  Do not start with a seam sweep; the seam groups land with the
-  modules that need them.
+- Session 1 (P0) is done: the registry, attach/detach/TTL, `/pty-stats`,
+  the zero-session fixture and `tests/attach.spec.ts` landed
+  (`b5bbbde0`, `f01d0fd7`, `e80a8cf8`, `a1f7d4a9`). Session 2 is P1: the
+  one `Workspace` document (`v: 3`), the v2 layout + notes migration,
+  the `?workspace=` switcher and export/import. This is where items 23
+  and 24 land, and where the session-id store folds into the document
+  (stripped on export). Do not start with a seam sweep; the seam groups
+  land with the modules that need them.
+- Crash triage still owes one `--disable-gpu` run with per-worker servers
+  and RSS/fd/child counts; keep `workers: 1` until it names a cause.
 - Re-run `__zt.stats()` only when P4/P5 or Phase 7 needs fresh
   numbers; the Phase 0 numbers close 14–17 and the find trigger.
 - E2E runs one worker (4.2 min, `6b877a15`). Do not edit source while
