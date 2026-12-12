@@ -1,4 +1,5 @@
 import type { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
+import type { DefSeam } from './host';
 import type { TermDef } from './layout';
 import { keyboardId, panelId, screenId } from './node-ids';
 
@@ -10,9 +11,8 @@ import { keyboardId, panelId, screenId } from './node-ids';
  * the core snaps them under reduced motion; boot passes 0.
  */
 
-type CameraHost = {
+type CameraHost = Pick<DefSeam, 'defs'> & {
     readonly renderer: SpaceGraphRenderer;
-    defs(): readonly TermDef[];
     noteKeys(): readonly string[];
 };
 

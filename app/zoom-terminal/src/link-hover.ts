@@ -4,6 +4,7 @@ import {
     type TerminalTuiLinkHit,
     type TerminalTuiSnapshot,
 } from 'spacegraphjs/terminal';
+import type { ProjectionSeam } from './host';
 
 /**
  * The hovered bare URL in a window: its segment underlines, and a click opens
@@ -19,10 +20,9 @@ type LinkHover = {
     at(key: string, x: number, y: number): TerminalTuiLinkHit | undefined;
 };
 
-export const mountLinkHover = (host: {
-    snapshotOf(key: string): TerminalTuiSnapshot | undefined;
-    reproject(): void;
-}): LinkHover => {
+export const mountLinkHover = (
+    host: ProjectionSeam & { snapshotOf(key: string): TerminalTuiSnapshot | undefined },
+): LinkHover => {
     let hover: { key: string; range: TerminalLinkRange } | undefined;
 
     /** Whether two hovered URL segments address the same range. */

@@ -1,6 +1,6 @@
-import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import type { Find } from './find';
 import type { FramesHandle } from './frames';
+import type { SpaceSeam, StatusSeam } from './host';
 import type { TermDef } from './layout';
 import type { Terms } from './terms';
 import { announceCopy } from './util';
@@ -13,15 +13,14 @@ import { announceCopy } from './util';
  * the sweep.
  */
 
-type ClockHost = {
-    terms: Terms;
-    space(): TerminalTuiSpaceController | undefined;
-    find: Pick<Find, 'refreshIfActive'>;
-    frames(): FramesHandle | undefined;
-    markOutput(def: TermDef): void;
-    repaint(): void;
-    status(text: string): void;
-};
+type ClockHost = SpaceSeam &
+    StatusSeam & {
+        terms: Terms;
+        find: Pick<Find, 'refreshIfActive'>;
+        frames(): FramesHandle | undefined;
+        markOutput(def: TermDef): void;
+        repaint(): void;
+    };
 
 export const mountClock = (host: ClockHost): void => {
     /** Windows already told their transport is gone (once each). */

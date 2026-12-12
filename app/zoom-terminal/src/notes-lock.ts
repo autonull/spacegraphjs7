@@ -1,3 +1,4 @@
+import type { StatusSeam } from './host';
 import type { NotesController } from './notes';
 import { setPressed } from './util';
 
@@ -7,10 +8,9 @@ import { setPressed } from './util';
  * mode, so there is no separate edit-mode switch.
  */
 
-type NotesLockHost = {
+type NotesLockHost = StatusSeam & {
     readonly button: HTMLElement;
     notes(): NotesController | undefined;
-    status(text: string): void;
 };
 
 type NotesLock = { paint(): void };

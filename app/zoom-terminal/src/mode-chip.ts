@@ -1,3 +1,4 @@
+import type { StatusSeam } from './host';
 import type { Terms } from './terms';
 
 /**
@@ -8,10 +9,9 @@ import type { Terms } from './terms';
 
 type ModeChip = { paint(): void };
 
-type ModeChipHost = {
+type ModeChipHost = StatusSeam & {
     readonly chip: HTMLElement;
     terms: Pick<Terms, 'mode' | 'ptyShell' | 'defs' | 'probePty' | 'useMode'>;
-    status(text: string): void;
 };
 
 export const mountModeChip = (host: ModeChipHost): ModeChip => {
