@@ -28,8 +28,6 @@ const DEFAULT_CELL: TerminalTuiCell = {
     link: '',
 };
 
-type PtySessionHandle = TermSession & { readonly ready: Promise<boolean> };
-
 export const createPtySession = (
     columns: number,
     rows: number,
@@ -38,7 +36,7 @@ export const createPtySession = (
         readonly command?: string;
         readonly args?: readonly string[];
     } = {},
-): PtySessionHandle => {
+): TermSession => {
     let cols = columns;
     let rowCount = rows;
     let screen: PtyScreen | undefined;
@@ -50,15 +48,6 @@ export const createPtySession = (
     let lastDumpAt = 0;
     let lastOutputAt = 0;
     const emitter = createScreenEmitter();
-
-    let opened = false;
-    let settled = false;
-    let resolveReady = (_value: boolean): void => undefined;
-    const done = (value: boolean): void => {
-        if (settled) return;
-        settled = true;
-        resolveReady(value);
-    };
 
     /** Stamp one line over the mirror screen (disconnect / exit notices). */
     const stampScreen = (text: string): void => {
@@ -74,7 +63,6 @@ export const createPtySession = (
         if (disconnected) isDisconnected = true;
         stampScreen(text);
         if (disconnected && screen) screen = { ...screen, cursor: null };
-        done(opened);
         emitter.notify('exit');
     };
 
@@ -88,69 +76,59 @@ export const createPtySession = (
         conclude('[pty disconnected]', true);
     };
 
-    /** A lost transport: disconnect a live program, else fail the boot probe. */
-    const transportLost = (): void => {
-        if (opened) markDisconnected();
-        else done(false);
-    };
+    /** A lost transport: say so and let the clock close the window. */
+    const transportLost = (): void => markDisconnected();
 
     const url = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/pty`;
     const ws = new WebSocket(url);
     const send = (msg: Record<string, unknown>): void => {
         if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
     };
-    const ready = new Promise<boolean>((resolve) => {
-        resolveReady = resolve;
-        ws.addEventListener('open', () => {
-            opened = true;
-            // Undefined options drop out of the JSON: absent means default.
-            send({
-                type: 'spawn',
-                cols,
-                rows: rowCount,
-                cwd: opts.cwd,
-                command: opts.command,
-                args: opts.args,
-            });
+    ws.addEventListener('open', () => {
+        // Undefined options drop out of the JSON: absent means default.
+        send({
+            type: 'spawn',
+            cols,
+            rows: rowCount,
+            cwd: opts.cwd,
+            command: opts.command,
+            args: opts.args,
         });
-        ws.addEventListener('message', (event) => {
-            const parsed = parseJson(String(event.data));
-            if (!parsed || typeof parsed !== 'object') return;
-            const msg = parsed as Omit<Partial<PtyScreen>, 'type'> & {
-                type?: string;
-                code?: number;
-                message?: string;
-            };
-            if (msg.type === 'screen' && msg.lines) {
-                cols = msg.cols ?? cols;
-                rowCount = msg.rows ?? rowCount;
-                cursor = msg.cursor ?? null;
-                screen = msg as PtyScreen;
-                if (msg.cause === 'output') lastOutputAt = Date.now();
-                done(true);
-                emitter.notify(msg.cause ?? 'output');
-                return;
-            }
-            if (msg.type === 'history') {
-                // A revision-only reply means the buffer is unchanged: keep
-                // the dump (and its identity, which the find memo keys on).
-                const raw = (msg as { lines?: unknown }).lines;
-                if (Array.isArray(raw))
-                    dump = raw.filter((line): line is string => typeof line === 'string');
-                emitter.notify('scroll');
-                return;
-            }
-            if (msg.type === 'exit') {
-                isExited = true;
-                conclude(
-                    msg.message ? `[${msg.message}]` : `[process exited (${msg.code ?? '?'})]`,
-                );
-            }
-        });
-        ws.addEventListener('error', transportLost);
-        ws.addEventListener('close', () => {
-            if (!disposed) transportLost();
-        });
+    });
+    ws.addEventListener('message', (event) => {
+        const parsed = parseJson(String(event.data));
+        if (!parsed || typeof parsed !== 'object') return;
+        const msg = parsed as Omit<Partial<PtyScreen>, 'type'> & {
+            type?: string;
+            code?: number;
+            message?: string;
+        };
+        if (msg.type === 'screen' && msg.lines) {
+            cols = msg.cols ?? cols;
+            rowCount = msg.rows ?? rowCount;
+            cursor = msg.cursor ?? null;
+            screen = msg as PtyScreen;
+            if (msg.cause === 'output') lastOutputAt = Date.now();
+            emitter.notify(msg.cause ?? 'output');
+            return;
+        }
+        if (msg.type === 'history') {
+            // A revision-only reply means the buffer is unchanged: keep
+            // the dump (and its identity, which the find memo keys on).
+            const raw = (msg as { lines?: unknown }).lines;
+            if (Array.isArray(raw))
+                dump = raw.filter((line): line is string => typeof line === 'string');
+            emitter.notify('scroll');
+            return;
+        }
+        if (msg.type === 'exit') {
+            isExited = true;
+            conclude(msg.message ? `[${msg.message}]` : `[process exited (${msg.code ?? '?'})]`);
+        }
+    });
+    ws.addEventListener('error', transportLost);
+    ws.addEventListener('close', () => {
+        if (!disposed) transportLost();
     });
 
     const input = (data: string): void => {
@@ -231,7 +209,6 @@ export const createPtySession = (
 
     return {
         app,
-        ready,
         tick: () => false,
         busy: () => !isExited && !isDisconnected && Date.now() - lastOutputAt < 1500,
         exited: () => isExited,

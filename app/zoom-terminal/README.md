@@ -49,24 +49,30 @@ tall dim log column) to show it.
 ## Run
 
 ```sh
-pnpm --dir app/zoom-terminal run dev        # vite + the PTY host it starts
+pnpm run zoomterminal                       # from the repo root
+pnpm --dir app/zoom-terminal run dev        # the same server
 # → http://localhost:5188
 ```
 
 `run dev` starts Vite; its dev-only plugin starts the PTY host and waits
 for `/pty-health` before serving, so the first page load already has the
-system shell. `run dev:ui` is the same Vite entry point. `run server`
-runs the host alone (127.0.0.1:5190) for an external Vite or preview;
-the plugin reuses a host that is already answering. Set
-`ZOOM_TERMINAL_NO_PTY=1` for simulated-only runs (the shot and render
-benches do this).
+system shell. If the host cannot answer, the dev server stops with the
+reason instead of serving a page that cannot run the shell. `run dev:ui`
+is the same Vite entry point. `run server` runs the host alone
+(127.0.0.1:5190) for an external Vite or preview; the plugin reuses a
+host that is already answering. Set `ZOOM_TERMINAL_NO_PTY=1` for
+simulated-only runs with `?mode=sim` (the shot and render benches do
+this).
 
 The PTY host spawns `$SHELL` (override `ZOOM_TERMINAL_SHELL`) per window, so
 every window is your real shell with real programs: `vim`, `htop`, `ssh`,
 anything. Arbitrary program per first window: `?program=/usr/bin/python3`.
-`?mode=sim` forces the built-in simulated shells (used when the host is
-unreachable, and by the fallback test); when the chip reads `sim`, clicking
-it re-probes the host and makes new terminals use the system shell again.
+`?mode=sim` asks for the built-in simulated shells; it is the only way to
+get them. A plain URL always asks for the system shell. If the host stops
+answering, its windows report a disconnected transport and the chip reads
+`pty · connecting` — it never substitutes simulated shells. Clicking the
+chip re-probes the host; from `sim`, a live host makes new terminals use
+the system shell again.
 Keep more or less history per window
 with `ZOOM_TERMINAL_SCROLLBACK` (default 5000 lines). Arguments ride along as
 a JSON array: `?program=/usr/bin/python3&args=["-u"]`. A custom program that
@@ -211,7 +217,7 @@ itself remains the trust boundary.
   `src/overlays.ts`), so the terminal grid stays the model's business.
 - `src/session.ts` — the one session surface both backends implement
   (simulated shell and PTY mirror): screen pushes, history, scroll, cwd.
-- `src/shell-app.ts` — simulated shell fallback (same session surface).
+- `src/shell-app.ts` — simulated shells for `?mode=sim` (same session surface).
 - `src/bars.ts` — the rename prompt and shortcut help card: transient
   screen-space bars like find, owning their elements and keys.
 - `src/clock.ts` — the host clock: the 100ms sweep advancing apps, draining

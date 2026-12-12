@@ -5,9 +5,11 @@ import { waitForReady } from '../../../script/dev-runner.ts';
 
 /**
  * Start the PTY host beside the Vite dev server. The host is local and
- * optional: an already-running host is reused, a failed start leaves the
- * simulated fallback and the header retry. `ZOOM_TERMINAL_NO_PTY=1` opts
- * out (the shot and render benches run simulated shells only).
+ * required for a real-shell page: an already-running host is reused, and
+ * a failed start stops the dev server with the reason instead of serving
+ * a page whose windows cannot run the shell. `ZOOM_TERMINAL_NO_PTY=1`
+ * opts out (the shot and render benches run simulated shells with
+ * `?mode=sim`).
  */
 export const ptyHostPlugin = (port: number): Plugin => {
     let child: ChildProcess | undefined;
@@ -30,8 +32,9 @@ export const ptyHostPlugin = (port: number): Plugin => {
                 () => child?.exitCode !== null || child?.signalCode !== null,
             );
             if (!ready)
-                server.config.logger.warn(
-                    `[zoom-terminal] ${url} did not answer — the PTY host failed to start; see its output above (after library changes, run \`pnpm run build:lib\` at the repo root)`,
+                throw new Error(
+                    `[zoom-terminal] the PTY host did not answer ${url} — see its output above. ` +
+                        `If another process owns port ${port}, stop it or set ZOOM_TERMINAL_PTY_PORT.`,
                 );
             const stop = (): void => {
                 child?.kill('SIGTERM');

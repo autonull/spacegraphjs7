@@ -91,20 +91,25 @@ export const mountBoot = async (host: BootHost): Promise<NotesController> => {
     });
     host.setNotes(notes);
 
-    // PTY-first unless ?mode=sim: probe the host, fall back per terminal.
-    await terms.probePty(host.modeParam !== 'sim');
+    // The URL picks the session kind; a plain URL always asks for the real
+    // shell. A host that does not answer leaves its windows reporting a
+    // disconnected transport, never a silent simulated substitute.
+    const sim = host.modeParam === 'sim';
+    terms.useMode(sim ? 'sim' : 'pty');
+    const online = sim ? false : await terms.probePty();
     terms.adoptInitial(
         initialDefs({ makeDef: terms.makeDef, program: host.program, args: host.args }),
     );
-    await terms.awaitInitialReady();
     host.paintMode();
     host.createSpace();
     host.reproject();
     for (const def of terms.defs) host.focus.wireScreen(def);
     host.status(
-        terms.mode() === 'pty'
-            ? 'real shells via pty host — click a terminal to type'
-            : 'pty host offline — simulated shells',
+        sim
+            ? 'simulated shells (?mode=sim)'
+            : online
+              ? 'real shells via pty host — click a terminal to type'
+              : 'pty host not answering — windows report a disconnected session',
     );
 
     // Affordance outlines are backend-drawn from declared affordances

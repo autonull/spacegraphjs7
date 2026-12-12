@@ -79,7 +79,7 @@ test('capabilities are a superset of today, so no workstream can drop one', asyn
     expect(new Set(capabilities).size).toBe(capabilities.length);
 });
 
-test('simulated fallback keeps the virtual shell working', async ({ page }) => {
+test('simulated shells keep the virtual shell working', async ({ page }) => {
     await bootAt(page, '/?mode=sim');
     expect(await zt(page, 'mode')).toBe('sim');
     await typeIn(page, 'shell', 'ls');
@@ -102,7 +102,7 @@ test('simulated fallback keeps the virtual shell working', async ({ page }) => {
     await page.waitForTimeout(400);
     expect(await zt(page, 'text', 'shell')).toContain('/home/dev');
 
-    // The fallback keeps scrollback too, so the wheel behaves the same there.
+    // Simulated shells keep scrollback too, so the wheel behaves the same.
     await typeIn(page, 'shell', 'seq 1 60');
     await page.waitForTimeout(600);
     const row = await cellCenter(page, 'shell', 0, 4);

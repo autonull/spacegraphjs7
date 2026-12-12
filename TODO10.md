@@ -110,6 +110,19 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   Verified: app typecheck, ESLint, Prettier, 40 unit tests, 69/69 e2e at
   2 workers in 2.7 min (an alternate port; the 5188 dev server kept
   running).
+- 2026-12-12 — Mode reliability, after a plain-URL run silently booted
+  zoom-shell windows: the boot probe no longer chooses the mode or swaps
+  a slow PTY for sim. The URL (or the chip) picks `pty`/`sim`; plain
+  pages always ask for the system shell, a missing host leaves its
+  windows reporting a disconnected transport, and the dev plugin stops
+  with the reason when its host cannot answer 5190. The root
+  `pnpm run zoomterminal` is the supported entry point, and the boot
+  readiness wait and both PTY-to-sim swap paths are gone. Verified:
+  plain root-script run is `pty · fish` with four real shells; with
+  `ZOOM_TERMINAL_NO_PTY=1` and a plain URL the chip reads
+  `pty · connecting` and no `zoom-shell` window appears; a dummy 5190
+  occupant stops the dev server with the port message. App typecheck,
+  ESLint, Prettier, 40 unit tests, 69/69 e2e at 2 workers in 2.4 min.
 
 ## Revision notes
 
@@ -417,8 +430,10 @@ Carried from TODO8/TODO9:
 - **PTY find efficiency** — Phase 4; measure before adding server
   search.
 - **Frame chrome sync** — Phase 5; measure before optimizing.
-- **Mode fallback** — if the startup gate cannot be made deterministic,
-  keep the probe budget + chip retry; never hide the sim state.
+- **Mode** — a plain URL always asks for the system shell and `?mode=sim`
+  is the only simulated mode. A host that cannot start stops the dev
+  server with the reason; a host that stops answering leaves disconnected
+  windows, never simulated substitutes.
 
 Deliberately not now:
 

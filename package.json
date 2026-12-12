@@ -228,6 +228,7 @@
         "clean": "rm -rf dist/ dist-demo/ packages/*/dist/ packages/domain/*/dist/ packages/*/tsconfig.tsbuildinfo packages/domain/*/tsconfig.tsbuildinfo tsconfig.tsbuildinfo",
         "dev": "pnpm dlx vite --host",
         "dev:demo": "vite --config app/demo/vite.config.ts --port 5173",
+        "zoomterminal": "pnpm --dir app/zoom-terminal run dev",
         "explorer": "vite --config app/demo/vite.config.ts --port 5173 --open /explorer.html",
         "docs": "typedoc --options typedoc.json",
         "format": "prettier --write .",

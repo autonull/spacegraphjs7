@@ -1,7 +1,7 @@
 import type { Terms } from './terms';
 
 /**
- * The header mode chip: the system shell, or the simulated fallback. `paint`
+ * The header mode chip: the system shell, or explicitly simulated shells. `paint`
  * is the host's chrome reaction (term swaps); a click retries the PTY host
  * without replacing existing simulated windows.
  */
@@ -10,41 +10,49 @@ type ModeChip = { paint(): void };
 
 type ModeChipHost = {
     readonly chip: HTMLElement;
-    terms: Pick<Terms, 'mode' | 'ptyShell' | 'defs' | 'probePty'>;
+    terms: Pick<Terms, 'mode' | 'ptyShell' | 'defs' | 'probePty' | 'useMode'>;
     status(text: string): void;
 };
 
 export const mountModeChip = (host: ModeChipHost): ModeChip => {
     const paint = (): void => {
+        const pty = host.terms.mode() === 'pty';
         const shell = host.terms.ptyShell();
         const name = shell?.split('/').pop() ?? 'shell';
-        const ready = host.terms.mode() === 'pty';
         const anyPty = host.terms.defs.some((def) => def.kind === 'pty');
-        host.chip.dataset['mode'] = ready ? 'pty' : 'sim';
-        host.chip.textContent = ready ? (anyPty ? `pty · ${name}` : `pty ready · ${name}`) : 'sim';
+        host.chip.dataset['mode'] = pty ? 'pty' : 'sim';
+        host.chip.textContent = !pty
+            ? 'sim'
+            : !shell
+              ? 'pty · connecting'
+              : anyPty
+                ? `pty · ${name}`
+                : `pty ready · ${name}`;
         host.chip.setAttribute(
             'aria-label',
-            ready
-                ? `System shell ${name} ready — new terminals use it`
-                : 'Simulated shells — retry the system shell host',
+            !pty
+                ? 'Simulated shells — retry the system shell host'
+                : !shell
+                  ? 'System shell host not answering — click to retry'
+                  : `System shell ${name} ready — new terminals use it`,
         );
-        host.chip.title = ready
-            ? `System shell via the PTY host (${shell ?? '$SHELL'}) — new terminals use it`
-            : 'Simulated shells — click to retry the PTY host, or run `pnpm --dir app/zoom-terminal run dev`';
+        host.chip.title = !pty
+            ? 'Simulated shells — click to retry the PTY host, or run `pnpm run zoomterminal`'
+            : !shell
+              ? 'PTY host not answering — click to retry, or run `pnpm run zoomterminal`'
+              : `System shell via the PTY host (${shell}) — new terminals use it`;
     };
 
+    /** Probe the host; from sim, a live host makes new terminals real. */
     const retry = async (): Promise<void> => {
-        if (host.terms.mode() === 'pty') {
-            host.status(`system shell: ${host.terms.ptyShell() ?? '$SHELL'}`);
-            return;
-        }
         host.status('probing for the system shell…');
-        const online = await host.terms.probePty(true);
+        const online = await host.terms.probePty();
+        if (online) host.terms.useMode('pty');
         paint();
         host.status(
             online
                 ? `system shell online — ${host.terms.ptyShell() ?? '$SHELL'}; new terminals use it`
-                : 'system shell still offline — run `pnpm --dir app/zoom-terminal run dev`',
+                : 'system shell host not answering — check the dev server log',
         );
     };
 

@@ -35,12 +35,12 @@ export type Terms = {
     mode(): 'sim' | 'pty';
     /** The shell the PTY host reported at probe time (`$SHELL`), when probed. */
     ptyShell(): string | undefined;
-    /** PTY-first probe of the host health endpoint; true when it answered. */
-    probePty(enabled: boolean): Promise<boolean>;
+    /** Ask the host health endpoint for the system shell; true when it answered. */
+    probePty(): Promise<boolean>;
+    /** Choose the session kind new windows get (the URL or the mode chip sets it). */
+    useMode(mode: 'sim' | 'pty'): void;
     makeDef(opts: MakeDef): TermDef;
     adoptInitial(initial: readonly TermDef[]): void;
-    /** Pre-space wait for initial PTY sessions; failures swap to sim. */
-    awaitInitialReady(): Promise<void>;
     /** Raise-on-focus stacking: stamp `def` with the next z order. */
     raise(def: TermDef): void;
     addTerminal(
@@ -66,7 +66,6 @@ export const createTerms = (host: TermsHost): Terms => {
     let zCounter = 0;
     let sessionMode: 'sim' | 'pty' = 'sim';
     let ptyShell: string | undefined;
-    const pendingReady = new Map<string, Promise<boolean>>();
 
     const makeSimSession = (
         key: string,
@@ -86,13 +85,11 @@ export const createTerms = (host: TermsHost): Terms => {
         const isPty = sessionMode === 'pty';
         let shell: TermSession;
         if (isPty) {
-            const pty = createPtySession(base.columns, base.rows, {
+            shell = createPtySession(base.columns, base.rows, {
                 command: base.command,
                 args: base.args,
                 cwd,
             });
-            pendingReady.set(base.key, pty.ready);
-            shell = pty;
         } else {
             shell = makeSimSession(base.key, base.columns, base.rows, boot, worker ?? false);
         }
@@ -111,13 +108,6 @@ export const createTerms = (host: TermsHost): Terms => {
         };
     };
 
-    /** Swap a failed PTY session for the simulated shell (pre-space at boot, live after). */
-    const swapToSim = (def: TermDef): void => {
-        def.shell.dispose();
-        def.kind = 'sim';
-        def.shell = makeSimSession(def.key, def.columns, def.rows, bootBanner(def.title));
-    };
-
     /** A fresh window key: one past the highest `term-N` in play. */
     const freshTerm = (): { key: string; n: number } => {
         const n =
@@ -130,37 +120,6 @@ export const createTerms = (host: TermsHost): Terms => {
 
     const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
-    /** A readiness answer, or false when the PTY host has not answered in time. */
-    const withinReady = (ready: Promise<boolean>): Promise<boolean> =>
-        Promise.race([
-            ready,
-            new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
-        ]);
-
-    /**
-     * A PTY session that never came up swaps to the simulated shell. Boot
-     * awaits the bounded probe before the space exists; a live launch lets
-     * the ready promise settle on its own.
-     */
-    const adoptReady = (def: TermDef, boot = false): Promise<void> => {
-        const ready = pendingReady.get(def.key);
-        if (!ready) return Promise.resolve();
-        pendingReady.delete(def.key);
-        return (boot ? withinReady(ready) : ready).then((ok) => {
-            const live = defOf(def.key);
-            const space = host.space();
-            if (ok || !live || (!boot && !space)) return;
-            swapToSim(live);
-            if (!space) return;
-            space.removeTerminal(live.key);
-            space.addTerminal(toSpaceTerminal(live));
-            // The replacement session needs its own screen wiring: the PTY
-            // session's listeners died with its transport.
-            host.wireScreen(live);
-            host.status(`${live.key}: pty host unreachable — simulated shell instead`);
-        });
-    };
-
     /** Mount a fresh def in the space: register, wire its screen, focus it.
      * Returns false (and unregisters) when the space refuses the terminal. */
     const launch = (def: TermDef): boolean => {
@@ -172,7 +131,6 @@ export const createTerms = (host: TermsHost): Terms => {
             return false;
         }
         host.wireScreen(def);
-        void adoptReady(def);
         host.setFocused(def.key);
         host.syncChrome();
         host.saveLayout();
@@ -334,12 +292,10 @@ export const createTerms = (host: TermsHost): Terms => {
         host.status(`tiled ${defs.length} terminals`);
     };
 
-    const probePty = async (enabled: boolean): Promise<boolean> => {
-        if (!enabled) return false;
-        sessionMode = 'pty';
+    /** The host's shell name, when its health endpoint answers. */
+    const probePty = async (): Promise<boolean> => {
         // A cold `pnpm run dev` starts the PTY host (tsx + node-pty) beside
-        // Vite; the first probe can easily beat it. Retry briefly instead of
-        // silently falling back to simulated shells.
+        // Vite; the first probe can easily beat it. Retry briefly.
         for (let attempt = 0; attempt < 5; attempt += 1) {
             try {
                 const res = await fetch('/pty-health', { signal: AbortSignal.timeout(1200) });
@@ -354,13 +310,7 @@ export const createTerms = (host: TermsHost): Terms => {
             }
             if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 350));
         }
-        sessionMode = 'sim';
         return false;
-    };
-
-    const awaitInitialReady = async (): Promise<void> => {
-        if (sessionMode !== 'pty') return;
-        await Promise.all(defs.map((def) => adoptReady(def, true)));
     };
 
     return {
@@ -369,9 +319,11 @@ export const createTerms = (host: TermsHost): Terms => {
         mode: () => sessionMode,
         ptyShell: () => ptyShell,
         probePty,
+        useMode: (mode) => {
+            sessionMode = mode;
+        },
         makeDef,
         adoptInitial: (initial) => defs.push(...initial),
-        awaitInitialReady,
         raise: (def) => {
             def.z = ++zCounter;
         },
