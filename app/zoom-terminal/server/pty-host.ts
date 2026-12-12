@@ -22,6 +22,7 @@ import { createServer } from 'node:http';
 import { existsSync, readlinkSync } from 'node:fs';
 import { homedir, hostname, networkInterfaces, userInfo } from 'node:os';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { localHosts, localOrigin } from './origin';
 // @xterm/headless is CJS: the named ESM export does not exist at runtime.
 import xtermHeadless from '@xterm/headless';
 import type { Terminal } from '@xterm/headless';
@@ -87,29 +88,12 @@ const http = createServer((req, res) => {
 // one of those. Any other site is refused (a page can dial
 // `ws://127.0.0.1` from anywhere). Non-browser clients send no origin and
 // are local processes already; the port never leaves loopback.
-const LOCAL_HOSTS = new Set<string>(['localhost', '127.0.0.1', '::1', '[::1]']);
-LOCAL_HOSTS.add(hostname().toLowerCase());
-for (const entries of Object.values(networkInterfaces())) {
-    for (const entry of entries ?? []) {
-        if (entry.internal) continue;
-        LOCAL_HOSTS.add(entry.address);
-        if (entry.family === 'IPv6') LOCAL_HOSTS.add(`[${entry.address}]`);
-    }
-}
-
-const localOrigin = (origin: string | undefined): boolean => {
-    if (!origin) return true;
-    try {
-        return LOCAL_HOSTS.has(new URL(origin).hostname.toLowerCase());
-    } catch {
-        return false;
-    }
-};
+const LOCAL_HOSTS = localHosts(hostname(), networkInterfaces());
 
 const wss = new WebSocketServer({
     server: http,
     path: '/pty',
-    verifyClient: ({ origin }: { readonly origin?: string }) => localOrigin(origin),
+    verifyClient: ({ origin }: { readonly origin?: string }) => localOrigin(origin, LOCAL_HOSTS),
 });
 
 wss.on('connection', (ws: WebSocket) => {
