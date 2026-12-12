@@ -118,18 +118,19 @@ type Surface = {
     readonly noteShadow: string;
 };
 
+/** The light or dark value for the scheme this page loaded with. */
+const pick = <T>(light: T, dark: T): T => (LIGHT_SCHEME ? light : dark);
+
 const surfaceOf = (tokens: DesignTokens, friendly: boolean): Surface => ({
     card: tokens.colors.card,
-    panel: friendly ? (LIGHT_SCHEME ? '#fffdfa' : '#1b2029') : LIGHT_SCHEME ? '#ffffff' : '#1b1f24',
-    note: friendly ? (LIGHT_SCHEME ? '#fffdf9' : '#1a2029') : LIGHT_SCHEME ? '#ffffff' : '#1a1e24',
+    panel: friendly ? pick('#fffdfa', '#1b2029') : pick('#ffffff', '#1b1f24'),
+    note: friendly ? pick('#fffdf9', '#1a2029') : pick('#ffffff', '#1a1e24'),
     line: tokens.colors.border,
     text: tokens.colors.foreground,
     accent: tokens.colors.selection,
     noteRadius: friendly ? '10px' : '0',
     noteShadow: friendly
-        ? LIGHT_SCHEME
-            ? '0 10px 28px rgb(0 0 0 / 10%)'
-            : '0 12px 34px rgb(0 0 0 / 22%)'
+        ? pick('0 10px 28px rgb(0 0 0 / 10%)', '0 12px 34px rgb(0 0 0 / 22%)')
         : 'none',
 });
 

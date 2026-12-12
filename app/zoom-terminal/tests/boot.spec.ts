@@ -157,6 +157,13 @@ test('simulated shells keep the virtual shell working', async ({ page }) => {
     expect((await zt(page, 'status', 'shell')).scroll!.offset).toBeGreaterThan(0);
 });
 
+test('the boot status keeps its transport report beside the camera hint', async ({ page }) => {
+    await bootAt(page, '/?mode=sim');
+    // The camera hint used to overwrite the transport report before it painted.
+    await expect(page.locator('#status')).toContainText('simulated shells (?mode=sim)');
+    await expect(page.locator('#status')).toContainText('click a terminal to type');
+});
+
 test('the simulated shell guards its filesystem and clears the view', async ({ page }) => {
     await bootAt(page, '/?mode=sim');
     await typeIn(page, 'shell', 'mkdir drafts');

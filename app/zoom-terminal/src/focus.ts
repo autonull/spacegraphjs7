@@ -112,10 +112,11 @@ export const mountFocus = (host: FocusHost): Focus => {
                 focusPart(def);
             });
         }
-        if (key) host.space()?.focusTerminal(key);
-        // The IME composes into this textarea: focus follows the typing target.
-        if (key) host.overlays.focusIme();
-        else host.overlays.blurIme();
+        if (key) {
+            host.space()?.focusTerminal(key);
+            // The IME composes into this textarea: focus follows the typing target.
+            host.overlays.focusIme();
+        } else host.overlays.blurIme();
         host.frames()?.setFocused(key);
         host.repaint();
         host.status(

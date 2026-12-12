@@ -150,14 +150,19 @@ wss.on('connection', (ws: WebSocket) => {
         }, 16);
     };
 
+    /** Drop the pending push: a respawn or a shutdown owns the next frame. */
+    const stopPush = (): void => {
+        if (pushTimer) clearTimeout(pushTimer);
+        pushTimer = undefined;
+    };
+
     /** Start the program this connection asked for, replacing any previous one. */
     const start = (msg: ClientMessage): void => {
         const { cols, rows } = clampSize(msg);
         const [file, args] = msg.command ? [msg.command, [...(msg.args ?? [])]] : [SHELL, []];
         proc?.kill();
         proc = undefined;
-        if (pushTimer) clearTimeout(pushTimer);
-        pushTimer = undefined;
+        stopPush();
         resetMirror();
         let nextProc: pty.IPty;
         try {
@@ -274,8 +279,7 @@ wss.on('connection', (ws: WebSocket) => {
 
     /** Stop this connection: flush the pending push and end the program. */
     const shutdown = (): void => {
-        if (pushTimer) clearTimeout(pushTimer);
-        pushTimer = undefined;
+        stopPush();
         proc?.kill();
     };
 

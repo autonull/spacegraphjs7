@@ -183,6 +183,22 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   reopen. Tests drive through the pulldowns and pin the live switch.
   Verified: app typecheck, ESLint, Prettier, 48 unit tests, 74/74 e2e at
   2 workers in 2.7 min; `pnpm run check` exit 0. Commit `ecffa411`.
+- 2026-12-12 — Composition-root and seam cleanup: the URL inputs
+  (`?mode`, `?program`, `?args`) moved from `main.ts` into `boot.ts`, so
+  the composition root no longer parses the page's URL. One
+  `withFocused` action answers the duplicate, close and font menu paths
+  with one hint (`util.needFocus`), `overDomSurface` tests the live
+  window rects without copying them, the mode chip paints straight from
+  `terms`, and the boot status names the transport beside the camera
+  hint instead of overwriting it before it ever painted (new e2e
+  keeper). The theme surfaces share one light/dark `pick`, the frame
+  close button is built once, `shortcuts.ts` focuses and frames through
+  one helper, the docked plate content is the platform's
+  `PlateNodeData` shape (no re-declared field list), the PTY host stops
+  its pending push through one helper, and the simulated `mkdir`/`touch`
+  link the path they already resolved. Verified: app typecheck, ESLint,
+  Prettier, 48 unit tests, 75/75 e2e at 2 workers in 2.9 min;
+  `src/main.ts` 570 → 531 lines.
 
 ## Revision notes
 

@@ -156,12 +156,16 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         else host.status('nothing focused to close');
     };
 
-    /** Focus and frame one window by index, when it exists. */
+    /** Focus and frame one window. */
+    const focusAndFit = (key: string): void => {
+        host.setFocused(key);
+        host.fitTerminal(key);
+    };
+
+    /** Focus and frame the window at `index`, when it exists. */
     const focusIndex = (index: number): void => {
         const def = terms.defs[index];
-        if (!def) return;
-        host.setFocused(def.key);
-        host.fitTerminal(def.key);
+        if (def) focusAndFit(def.key);
     };
 
     const cycleFocus = (step: number): void => {
@@ -178,8 +182,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         for (let step = 1; step <= defs.length; step += 1) {
             const def = defs[(current + step) % defs.length];
             if (!def?.unread) continue;
-            host.setFocused(def.key);
-            host.fitTerminal(def.key);
+            focusAndFit(def.key);
             return;
         }
         host.status('no unread output');

@@ -1,5 +1,5 @@
 import type { TermDef } from './layout';
-import { barKeys, closeBar, openBar, setPressed } from './util';
+import { barKeys, closeBar, needFocus, openBar, setPressed } from './util';
 
 /**
  * Transient screen-space bars: the rename prompt and the shortcut help
@@ -79,7 +79,7 @@ export const mountBars = (host: BarsHost): Bars => {
     const openRename = (key?: string): void => {
         const def = host.defOf(key ?? host.focusedKey() ?? '');
         if (!def) {
-            host.status('focus a terminal first — then rename it');
+            needFocus(host.status, 'rename it');
             return;
         }
         host.closeFind();

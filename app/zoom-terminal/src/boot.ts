@@ -1,4 +1,4 @@
-import { el, storeJson, storedJson } from '@spacegraphjs/renderer';
+import { el, parseJson, storeJson, storedJson } from '@spacegraphjs/renderer';
 import type { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import { MinimapPlugin } from 'spacegraphjs/plugins/MinimapPlugin';
 import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
@@ -29,9 +29,6 @@ type BootHost = {
     readonly find: Pick<Find, 'refreshIfActive'>;
     readonly frames: () => FramesHandle | undefined;
     readonly space: () => TerminalTuiSpaceController | undefined;
-    readonly program?: string;
-    readonly args?: readonly string[];
-    readonly modeParam: string | null;
     projectWorld(point: readonly [number, number, number]): { x: number; y: number } | undefined;
     worldAt(clientX: number, clientY: number): { x: number; y: number } | undefined;
     pxPerUnit(): { readonly sx: number; readonly sy: number } | undefined;
@@ -72,8 +69,24 @@ const mountMinimap = async (renderer: SpaceGraphRenderer): Promise<void> => {
     });
 };
 
+/** Boot inputs from the URL: `?mode`, `?program` and `?args` (a JSON string array). */
+const bootParams = () => {
+    const params = new URLSearchParams(location.search);
+    const args = parseJson(params.get('args'));
+    return {
+        mode: params.get('mode'),
+        program: params.get('program') ?? undefined,
+        // `?args=["-u"]` — a JSON array, so arguments may contain spaces.
+        args:
+            Array.isArray(args) && args.every((arg) => typeof arg === 'string')
+                ? (args as string[])
+                : undefined,
+    };
+};
+
 export const mountBoot = async (host: BootHost): Promise<NotesController> => {
     const { renderer, terms } = host;
+    const { mode, program, args } = bootParams();
     await renderer.mount(host.stage, { theme: THEME, projection: '2d', a11yMirror: true });
     await mountMinimap(renderer);
 
@@ -94,23 +107,14 @@ export const mountBoot = async (host: BootHost): Promise<NotesController> => {
     // The URL picks the session kind; a plain URL always asks for the real
     // shell. A host that does not answer leaves its windows reporting a
     // disconnected transport, never a silent simulated substitute.
-    const sim = host.modeParam === 'sim';
+    const sim = mode === 'sim';
     terms.useMode(sim ? 'sim' : 'pty');
     const online = sim ? false : await terms.probePty();
-    terms.adoptInitial(
-        initialDefs({ makeDef: terms.makeDef, program: host.program, args: host.args }),
-    );
+    terms.adoptInitial(initialDefs({ makeDef: terms.makeDef, program, args }));
     host.paintMode();
     host.createSpace();
     host.reproject();
     for (const def of terms.defs) host.focus.wireScreen(def);
-    host.status(
-        sim
-            ? 'simulated shells (?mode=sim)'
-            : online
-              ? 'real shells via pty host — click a terminal to type'
-              : 'pty host not answering — windows report a disconnected session',
-    );
 
     // Affordance outlines are backend-drawn from declared affordances
     // (matrices select, frames move/resize/activate areas, notes select);
@@ -118,7 +122,13 @@ export const mountBoot = async (host: BootHost): Promise<NotesController> => {
     renderer.on('viewportChange', () => host.paintOverlays());
     host.frames()?.syncChrome();
     host.fitAll(0);
-    host.status('camera free — click a terminal to type · hover a head/corner for grips');
+    // One status line: the camera hint must not overwrite the transport report.
+    const transport = sim
+        ? 'simulated shells (?mode=sim)'
+        : online
+          ? 'real shells via pty host'
+          : 'pty host not answering — windows report a disconnected session';
+    host.status(`${transport} — click a terminal to type · hover a head/corner for grips`);
 
     requestAnimationFrame(() => host.paintOverlays());
 

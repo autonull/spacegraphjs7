@@ -22,11 +22,10 @@ export const mountChromeTheme = (host: ChromeThemeHost): void => {
     };
 
     const paint = (): void => {
-        const current = chromeTheme();
-        for (const name of ['minimal', 'friendly'] as const) {
-            const checked = name === current;
-            items[name].setAttribute('aria-checked', String(checked));
-            items[name].setAttribute('aria-pressed', String(checked));
+        for (const [name, item] of Object.entries(items)) {
+            const checked = name === chromeTheme();
+            item.setAttribute('aria-checked', String(checked));
+            item.setAttribute('aria-pressed', String(checked));
         }
     };
 

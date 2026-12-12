@@ -1,5 +1,5 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
-import type { PlateHeadItem, PlateItem, PlateRow } from 'spacegraphjs/types';
+import type { PlateNodeData } from 'spacegraphjs/types';
 import type { ChromeColors } from './theme';
 import { zAsc, type TermDef } from './layout';
 import { keyOfNode, screenId } from './node-ids';
@@ -51,18 +51,11 @@ export type DockedHost = {
     readonly reproject?: () => void;
 };
 
-/** The host-declared plate content (everything but size/colours, which the factory fills). */
-type DockedPlate = {
-    readonly title?: string;
-    readonly titleAct?: string;
-    readonly titleAriaLabel?: string;
-    readonly headItems?: readonly PlateHeadItem[];
-    readonly rows?: readonly PlateRow[];
-    readonly foot?: readonly PlateItem[];
-    readonly gap?: number;
-    readonly itemGap?: number;
-    readonly fontSize?: number;
-};
+/** The host-declared plate content (size, colours and font are the factory's). */
+type DockedPlate = Omit<
+    PlateNodeData,
+    'width' | 'height' | 'headH' | 'pad' | 'radius' | 'fontFamily' | 'colors' | 'fontSize'
+>;
 
 export type Docked = {
     nodes(defs: readonly TermDef[]): RenderModel['nodes'];

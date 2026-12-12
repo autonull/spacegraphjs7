@@ -2,7 +2,7 @@ import { clamp, type OverlayQuad } from '@spacegraphjs/renderer';
 import type { CellRectFn } from './geometry';
 import type { TermDef } from './layout';
 import { terminalFindInLines, type TerminalLineMatch } from 'spacegraphjs/terminal';
-import { barKeys, closeBar, openBar, setPressed } from './util';
+import { barKeys, closeBar, needFocus, openBar, setPressed } from './util';
 
 /**
  * Find-in-terminal: matches over a window's kept history (absolute line
@@ -154,7 +154,7 @@ export const mountFind = (host: FindHost): Find => {
     const open = (): void => {
         const key = host.focusedKey();
         if (!key) {
-            host.status('focus a terminal first — then find in it');
+            needFocus(host.status, 'find in it');
             return;
         }
         host.cancelRename();

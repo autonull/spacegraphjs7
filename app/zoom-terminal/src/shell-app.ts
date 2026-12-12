@@ -105,14 +105,18 @@ export const createShellApp = (
     if (opts.worker) startWorker();
 
     /** Link a new entry under its parent; a missing directory is reported. */
-    const linkNew = (arg: string, command: string, entry: (name: string) => string) => {
+    const linkNew = (
+        arg: string,
+        command: string,
+        entry: (name: string) => string,
+    ): string | undefined => {
         const path = resolvePath(state.cwd, arg);
         const { parent, name } = parentAndName(path);
         if (!linkEntry(state, parent, entry(name))) {
             push(`${command}: no such directory: ${arg}`);
             return undefined;
         }
-        return { path, name };
+        return path;
     };
 
     /** One built-in command: the raw argument text and its split words. */
@@ -165,18 +169,16 @@ export const createShellApp = (
             const path = resolvePath(state.cwd, arg);
             if (state.dirs.has(path) || state.files.has(path))
                 return push(`mkdir: ${arg}: already exists`);
-            const target = linkNew(arg, 'mkdir', (name) => `${name}/`);
-            if (!target) return;
-            state.dirs.set(target.path, []);
+            if (!linkNew(arg, 'mkdir', (name) => `${name}/`)) return;
+            state.dirs.set(path, []);
             push(`mkdir ${arg}`);
         },
         touch: (arg) => {
             if (!arg) return push('touch: usage: touch NAME');
             const path = resolvePath(state.cwd, arg);
             if (state.dirs.has(path)) return push(`touch: ${arg}: is a directory`);
-            const target = linkNew(arg, 'touch', (name) => name);
-            if (!target) return;
-            if (!state.files.has(target.path)) state.files.set(target.path, '');
+            if (!linkNew(arg, 'touch', (name) => name)) return;
+            if (!state.files.has(path)) state.files.set(path, '');
             push(`touch ${arg}`);
         },
         history: () => push(...state.history.map((entry, i) => `  ${i + 1}  ${entry}`)),

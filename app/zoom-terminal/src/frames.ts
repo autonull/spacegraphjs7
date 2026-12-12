@@ -155,11 +155,12 @@ const leftItemsOf = (def: TermDef | undefined, status: FrameStatus) =>
 
 const rightItemsOf = (def: TermDef | undefined, status: FrameStatus) => {
     const offset = scrollOffsetOf(status);
+    const close = button('close', '×', 'Close');
     if (!def)
         return [
             button('copy', '⧉', 'Copy note text'),
             button('pin', '⇲', 'Pin over the space'),
-            button('close', '×', 'Close'),
+            close,
         ];
     return [
         chip('size', `${def.columns}×${def.rows}`, 'muted'),
@@ -174,7 +175,7 @@ const rightItemsOf = (def: TermDef | undefined, status: FrameStatus) => {
         ),
         button('panel', '⚙', 'Toggle control satellite', def.panelOpen ?? false),
         button('focus', '⤢', 'Focus keyboard / dive (double-click head)'),
-        button('close', '×', 'Close'),
+        close,
     ];
 };
 

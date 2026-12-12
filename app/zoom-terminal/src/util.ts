@@ -129,6 +129,10 @@ export const setPressed = (el: HTMLElement, pressed: boolean): void => {
         el.setAttribute('aria-checked', String(pressed));
 };
 
+/** Say why an action did nothing: it needs a focused window first. */
+export const needFocus = (status: (text: string) => void, action: string): void =>
+    status(`focus a terminal first — then ${action}`);
+
 /** Copy text, announcing `done` (or the block) through `status`. */
 export const announceCopy = (status: (text: string) => void, text: string, done: string): void => {
     void copyToClipboard(text).then((ok) => status(ok ? done : 'clipboard blocked'));
@@ -188,6 +192,12 @@ export const fractionSize = (value: number, fraction: number, min: number, max: 
 /** Point in a world rect (x/y origin, y up), edges included. */
 export const insideRect = (x: number, y: number, rect: Rect): boolean =>
     x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
+
+/** Point in any of these world rects (no array copy on the pointer path). */
+export const insideAnyRect = (x: number, y: number, rects: Iterable<Rect>): boolean => {
+    for (const rect of rects) if (insideRect(x, y, rect)) return true;
+    return false;
+};
 
 /** The head strip above a window's rect: the frame's move and click area. */
 export const headRectOf = (rect: Rect, headHeight: number): Rect => ({

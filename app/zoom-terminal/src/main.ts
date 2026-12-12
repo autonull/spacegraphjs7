@@ -1,11 +1,5 @@
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
-import {
-    el,
-    parseJson,
-    supports,
-    type OverlayQuad,
-    type RenderModel,
-} from '@spacegraphjs/renderer';
+import { el, supports, type OverlayQuad, type RenderModel } from '@spacegraphjs/renderer';
 import {
     mountTerminalTuiSpace,
     type TerminalCell,
@@ -38,7 +32,7 @@ import { areaIdAt } from './live-node';
 import { createPageSink, rendererEvent } from './page-sink';
 import { mountModeChip } from './mode-chip';
 import { CHROME, THEME, applyTheme, type ChromeTheme } from './theme';
-import { insideRect, type Rect } from './util';
+import { insideAnyRect, needFocus, type Rect } from './util';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
@@ -51,17 +45,6 @@ const stage = el('graph');
 
 // ---------------------------------------------------------------------------
 // Terminal definitions + persistence
-
-const urlParams = new URLSearchParams(location.search);
-const modeParam = urlParams.get('mode');
-const programParam = urlParams.get('program') ?? undefined;
-/** `?args=["-u"]` — a JSON string array, so arguments may contain spaces. */
-const argsParam = ((): string[] | undefined => {
-    const value = parseJson(urlParams.get('args'));
-    return Array.isArray(value) && value.every((arg) => typeof arg === 'string')
-        ? (value as string[])
-        : undefined;
-})();
 
 let space: TerminalTuiSpaceController | undefined;
 let notes: NotesController | undefined;
@@ -103,6 +86,13 @@ const projectWorld = (point: readonly [number, number, number]) => renderer.proj
 const setFocused = (key: string | undefined): void => focus.set(key);
 const focusedKey = (): string | undefined => focus.key();
 
+/** Run an action on the focused window; say what needs one when none is focused. */
+const withFocused = (action: string, fn: (key: string) => void): void => {
+    const key = focusedKey();
+    if (key) fn(key);
+    else needFocus(status, action);
+};
+
 /** The hovered bare URL in a window (see link-hover.ts). */
 const linkHover = mountLinkHover({ snapshotOf, reproject: () => reproject() });
 
@@ -112,7 +102,7 @@ const terms = createTerms({
     setFocused,
     syncChrome: () => {
         frames?.syncChrome();
-        paintMode();
+        modeChip.paint();
     },
     saveLayout: () => saveLayout(),
     status,
@@ -133,9 +123,6 @@ const terms = createTerms({
 });
 
 const { defOf } = terms;
-
-/** The header mode chip, painted by its module (declared after `terms`). */
-const paintMode = (): void => modeChip.paint();
 
 const modeChip = mountModeChip({ chip: el('mode'), terms, status });
 
@@ -247,7 +234,7 @@ const overNote = (point: TerminalCell): boolean => notes?.contains(point) ?? fal
 
 /** Whether a world point is over a DOM card (matrix/note) that intercepts presses. */
 const overDomSurface = (point: { x: number; y: number }): boolean =>
-    overNote(point) || [...worldRects.values()].some((rect) => insideRect(point.x, point.y, rect));
+    overNote(point) || insideAnyRect(point.x, point.y, worldRects.values());
 
 /** Frame chrome, or a docked plate, at a world point: not terminal content. */
 const overChrome = (point: { x: number; y: number }): boolean =>
@@ -385,14 +372,8 @@ const bars = mountBars({
     status,
 });
 
-const adjustFont = (step: number): void => {
-    const key = focusedKey();
-    if (!key) {
-        status('focus a terminal first — then size its font');
-        return;
-    }
-    satellites.act(key, step > 0 ? 'font-up' : 'font-down');
-};
+const adjustFont = (step: number): void =>
+    withFocused('size its font', (key) => satellites.act(key, step > 0 ? 'font-up' : 'font-down'));
 
 const shortcuts = mountShortcuts({
     defOf,
@@ -439,18 +420,13 @@ mountPointer({
 // ---------------------------------------------------------------------------
 // Frames host
 
-/** Frame stacking order, mirroring projection: terminals by z, notes last. */
-const frameKeys = (): readonly string[] => [
-    ...zAsc(terms.defs).map((def) => def.key),
-    ...(notes?.keys() ?? []),
-];
-
 const frames = mountFrameHost({
     stage,
     renderer,
     colors: CHROME,
     fontFamily: THEME.fontFamily,
-    keys: frameKeys,
+    // Frame stacking order, mirroring projection: terminals by z, notes last.
+    keys: () => [...zAsc(terms.defs).map((def) => def.key), ...(notes?.keys() ?? [])],
     defOf,
     statusOf: (key) => focus.statusOf(key),
     worldRectOf: (key) => notes?.rectOf(key) ?? worldRects.get(key),
@@ -474,8 +450,7 @@ const frames = mountFrameHost({
 // Theme menu (live; canvas tokens, frame chrome and note cards follow)
 
 const applyChromeTheme = (name: ChromeTheme): void => {
-    const next = applyTheme(name);
-    renderer.setTheme(next);
+    renderer.setTheme(applyTheme(name));
     reproject();
     frames.syncChrome();
     paintOverlays();
@@ -500,16 +475,13 @@ const boot = async (): Promise<void> => {
         find,
         frames: () => frames,
         space: () => space,
-        program: programParam,
-        args: argsParam,
-        modeParam,
         projectWorld,
         worldAt,
         pxPerUnit,
         createSpace,
         reproject,
         paintOverlays,
-        paintMode,
+        paintMode: () => modeChip.paint(),
         fitAll,
         status,
         setNotes: (value) => {
@@ -545,21 +517,10 @@ for (const [id, onClick] of [
     ['add-terminal', () => terms.addTerminal(focusedKey())],
     [
         'duplicate-terminal',
-        () => {
-            const key = focusedKey();
-            if (key) terms.duplicateTerminal(key);
-            else status('focus a terminal first — then duplicate it');
-        },
+        () => withFocused('duplicate it', (key) => terms.duplicateTerminal(key)),
     ],
     ['rename-terminal', () => bars.openRename()],
-    [
-        'close-terminal',
-        () => {
-            const key = focusedKey();
-            if (key) terms.removeTerminal(key);
-            else status('nothing focused to close');
-        },
-    ],
+    ['close-terminal', () => withFocused('close it', (key) => terms.removeTerminal(key))],
     ['reopen-terminal', () => terms.reopenClosed()],
     ['add-note', addNote],
     ['tile', () => terms.tileAll()],

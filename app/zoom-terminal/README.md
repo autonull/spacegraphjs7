@@ -192,8 +192,9 @@ itself remains the trust boundary.
   satellites, shortcuts, theme, notes lock) plus the menubar items. Boot
   lives in `src/boot.ts` and frame gesture/action routing in
   `src/frame-host.ts`.
-- `src/boot.ts` — renderer mount, the minimap opt-in, notes, the PTY probe,
-  initial definitions and the clock; `src/frame-host.ts` — frame gestures and
+- `src/boot.ts` — URL inputs (`?mode`/`?program`/`?args`), renderer mount,
+  the minimap opt-in, notes, the PTY probe, initial definitions and the
+  clock; `src/frame-host.ts` — frame gestures and
   actions over `src/frames.ts`.
 - `src/initial-defs.ts` — saved-vs-seed window definitions (first window
   program/args, sim scrollback restore); `src/mode-chip.ts` — the header
