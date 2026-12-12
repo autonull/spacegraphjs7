@@ -158,26 +158,16 @@ export const framePointOf = async (page: Page, key: string, areaId: string) => {
     return point;
 };
 
-/** A frame node's render-model data field (title chips, pip, buttons). */
-export const frameDataOf = (page: Page, key: string) =>
-    page.evaluate(
-        (k) =>
-            (
-                window.__zt.renderer.getModel()?.nodes.find((n) => n.id === `${k}:frame`) as
-                    { label?: string; data?: Record<string, unknown> } | undefined
-            )?.data,
-        key,
-    );
+/** A projected node by id, once it exists. */
+export const modelNodeOf = (page: Page, id: string) =>
+    page.evaluate((i) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === i), id);
 
-export const frameLabelOf = (page: Page, key: string) =>
-    page.evaluate(
-        (k) =>
-            (
-                window.__zt.renderer.getModel()?.nodes.find((n) => n.id === `${k}:frame`) as
-                    { label?: string } | undefined
-            )?.label,
-        key,
-    );
+/** A frame node's render-model data field (title chips, pip, buttons). */
+export const frameDataOf = async (page: Page, key: string) =>
+    (await modelNodeOf(page, `${key}:frame`))?.data;
+
+export const frameLabelOf = async (page: Page, key: string) =>
+    (await modelNodeOf(page, `${key}:frame`))?.label;
 
 /** A docked plate area's screen box (core-generated areas, resolved live). */
 export const dockAreaOf = async (page: Page, id: string, areaId: string) => {
@@ -205,9 +195,6 @@ export const clickDock = async (page: Page, id: string, areaId: string): Promise
     await page.waitForTimeout(200);
 };
 
-export const modelNodeOf = (page: Page, id: string) =>
-    page.evaluate((i) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === i), id);
-
 /** The app mirror's item text for the item starting with `prefix` ('' while absent). */
 export const mirrorTextOf = (page: Page, prefix: string): Promise<string> =>
     page.evaluate(
@@ -217,6 +204,27 @@ export const mirrorTextOf = (page: Page, prefix: string): Promise<string> =>
                 .find((text) => text.startsWith(s)) ?? '',
         prefix,
     );
+
+/** The index of a window line whose text contains `text` (or equals it when `exact`). */
+export const lineIndexOf = async (
+    page: Page,
+    key: string,
+    text: string,
+    exact = false,
+): Promise<number> => {
+    const lines = await page.evaluate((k) => window.__zt.text(k).split('\n'), key);
+    const line = lines.findIndex((entry) => (exact ? entry.trim() === text : entry.includes(text)));
+    if (line < 0) throw new Error(`no line ${text} in ${key}`);
+    return line;
+};
+
+/** Open the find bar over a terminal, ready for a query. */
+export const openFind = async (page: Page, key: string): Promise<void> => {
+    await zt(page, 'setFocused', key);
+    await page.keyboard.press('Control+Shift+KeyF');
+    await expect(page.locator('#findbar')).toBeVisible();
+    await page.waitForTimeout(200);
+};
 
 /** A row's screen box, from the matrix's own pitch. */
 export const rowBox = async (page: Page, key: string, y: number) => {

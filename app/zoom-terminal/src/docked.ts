@@ -3,7 +3,7 @@ import type { PlateHeadItem, PlateItem, PlateRow } from 'spacegraphjs/types';
 import type { ChromeColors } from './theme';
 import { zAsc, type TermDef } from './layout';
 import { keyOfSuffixed, screenId } from './node-ids';
-import { forgetPresses, insideRect, offsetOrZero, type Rect } from './util';
+import { insideRect, offsetOrZero, trackPresses, type Rect } from './util';
 
 /** Gap between a terminal and its docked satellite, in world units. */
 export const DOCK_GAP = 12;
@@ -45,8 +45,10 @@ export type DockedHost = {
     /** Frame terminal + satellite together. */
     fit(key: string): void;
     status(text: string): void;
-    /** Re-project and re-sync chrome (and save) after any change. */
+    /** Re-project (and re-sync chrome, save) after any change. */
     settled(): void;
+    /** Re-project a parking drag without persisting; the drag end persists. */
+    readonly reproject?: () => void;
 };
 
 /** The host-declared plate content (everything but size/colours, which the factory fills). */
@@ -101,17 +103,14 @@ export type DockedConfig = DockedHost & {
 
 export const createDocked = (cfg: DockedConfig): Docked => {
     /** Defs from the latest projection, topmost first, for hit resolution. */
-    let known: readonly TermDef[] = [];
     let stacked: readonly TermDef[] = [];
-    /** Stacking rank per key from that projection (sorted once, not per node). */
+    /** Stacking rank per key from that projection. */
     let ranks = new Map<string, number>();
 
     const remember = (defs: readonly TermDef[]): void => {
-        if (known === defs) return;
-        known = defs;
         const asc = zAsc(defs);
         stacked = [...asc].reverse();
-        ranks = new Map(asc.map((def, index) => [def.key, index]));
+        ranks = new Map(asc.map((def, rank) => [def.key, rank]));
     };
 
     /** A plate's placement: world size, centre, and the rect hit tests use. */
@@ -220,30 +219,30 @@ export const createDocked = (cfg: DockedConfig): Docked => {
     // Stage capture records press points by pointerId (renderer presses
     // carry no client coords) and resolves presses the DOM layer would
     // intercept before the canvas (a plate parked over a matrix card).
-    const presses = new Map<number, { x: number; y: number }>();
+    const pressAt = trackPresses(cfg.stage);
     cfg.stage.addEventListener(
         'pointerdown',
         (event) => {
-            const client = { x: event.clientX, y: event.clientY };
-            presses.set(event.pointerId, client);
             const point = cfg.worldAt(event.clientX, event.clientY);
             if (!point || !cfg.overDom(point)) return;
             const def = defAt(point);
             if (!def) return;
             const areaId = cfg.areaAt(`${def.key}${cfg.suffix}`, point);
             if (!areaId) return;
-            handlePress(def.key, areaId, event.pointerId, client);
+            handlePress(def.key, areaId, event.pointerId, {
+                x: event.clientX,
+                y: event.clientY,
+            });
             event.preventDefault();
             event.stopPropagation();
         },
         true,
     );
-    forgetPresses(cfg.stage, presses);
 
     cfg.onNodePointerDown((payload) => {
         const key = keyOfSuffixed(payload.id, cfg.suffix);
         if (!key || !payload.areaId) return;
-        const client = presses.get(payload.pointerId ?? -1);
+        const client = pressAt(payload.pointerId);
         if (!client && (payload.areaId === 'head' || payload.areaId === 'title')) return;
         handlePress(key, payload.areaId, payload.pointerId, client ?? { x: 0, y: 0 });
     });
@@ -277,11 +276,13 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         def[cfg.parkField] = [offX + dx, offY + dy];
         parkDrag.x = event.clientX;
         parkDrag.y = event.clientY;
-        cfg.settled();
+        // Persisting every frame would write localStorage on each pointermove.
+        (cfg.reproject ?? cfg.settled)();
     });
     window.addEventListener('pointerup', (event) => {
         if (parkDrag && event.pointerId === parkDrag.pointerId) {
             if (!parkDrag.moved && parkDrag.fromTitle) cfg.tap?.(parkDrag.key);
+            if (parkDrag.moved) cfg.settled();
             parkDrag = undefined;
         }
         // The trailing click (if any) was emitted before this bubble handler
@@ -290,7 +291,10 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         consumed.delete(event.pointerId);
     });
     window.addEventListener('pointercancel', (event) => {
-        if (parkDrag?.pointerId === event.pointerId) parkDrag = undefined;
+        if (parkDrag?.pointerId === event.pointerId) {
+            if (parkDrag.moved) cfg.settled();
+            parkDrag = undefined;
+        }
         consumed.delete(event.pointerId);
     });
 

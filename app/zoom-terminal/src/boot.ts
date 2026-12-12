@@ -9,7 +9,7 @@ import type { FramesHandle } from './frames';
 import { initialDefs } from './initial-defs';
 import { mountNotes, type NotesController } from './notes';
 import type { Terms } from './terms';
-import { LIGHT_SCHEME, THEME } from './theme';
+import { MINIMAP_BG, THEME } from './theme';
 import { setPressed } from './util';
 
 /**
@@ -59,7 +59,7 @@ const mountMinimap = async (renderer: SpaceGraphRenderer): Promise<void> => {
         alpha: 0.92,
         enabled,
         // Theme canvas colour, so the card thumbnails read against it.
-        bgColor: LIGHT_SCHEME ? 0xeceff3 : 0x0e1013,
+        bgColor: MINIMAP_BG,
     });
     await sg.pluginManager.use(minimap);
     const toggle = el<HTMLButtonElement>('minimap-toggle');

@@ -3,6 +3,7 @@ import {
     defOf,
     expect,
     frameDataOf,
+    lineIndexOf,
     overlayPaintedIn,
     rowBox,
     test,
@@ -190,13 +191,7 @@ test('dragging selects text and Ctrl+Shift+C copies it', async ({ page }) => {
     await allowClipboard(page);
     await typeIn(page, 'shell', 'clear; echo ZT_SELECT_ME');
     await page.waitForTimeout(700);
-    const line = await page.evaluate(() =>
-        window.__zt
-            .text('shell')
-            .split('\n')
-            .findIndex((text) => text.includes('ZT_SELECT_ME')),
-    );
-    expect(line).toBeGreaterThanOrEqual(0);
+    const line = await lineIndexOf(page, 'shell', 'ZT_SELECT_ME');
     const first = await rowBox(page, 'shell', line);
     const middle = first.y + first.height / 2;
     await page.mouse.move(first.x + 2, middle);
@@ -258,13 +253,7 @@ test('paste carries no bracketed framing into a program that never asked', async
 test('double-clicking text selects a word; the title bar still dives', async ({ page }) => {
     await typeIn(page, 'shell', 'clear; echo alpha_beta-1.md');
     await page.waitForTimeout(700);
-    const line = await page.evaluate(() =>
-        window.__zt
-            .text('shell')
-            .split('\n')
-            .findIndex((text) => text.includes('alpha_beta-1.md')),
-    );
-    expect(line).toBeGreaterThanOrEqual(0);
+    const line = await lineIndexOf(page, 'shell', 'alpha_beta-1.md');
     const text = (await zt(page, 'text', 'shell')).split('\n')[line]!;
     const matrix = await matrixOf(page, 'shell');
     const row = await rowBox(page, 'shell', line);
@@ -278,13 +267,7 @@ test('double-clicking text selects a word; the title bar still dives', async ({ 
 test('triple-clicking text selects the whole line', async ({ page }) => {
     await typeIn(page, 'shell', 'clear; echo alpha_beta-1.md');
     await page.waitForTimeout(700);
-    const line = await page.evaluate(() =>
-        window.__zt
-            .text('shell')
-            .split('\n')
-            .findIndex((text) => text.includes('alpha_beta-1.md')),
-    );
-    expect(line).toBeGreaterThanOrEqual(0);
+    const line = await lineIndexOf(page, 'shell', 'alpha_beta-1.md');
     const text = (await zt(page, 'text', 'shell')).split('\n')[line]!;
     const matrix = await matrixOf(page, 'shell');
     const row = await rowBox(page, 'shell', line);

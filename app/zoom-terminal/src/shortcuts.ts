@@ -248,7 +248,8 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     );
 
     document.addEventListener('keyup', (event) => {
-        if (!focusedKey()) return;
+        const key = focusedKey();
+        if (!key) return;
         // Key releases are kitty held-key events: only simulated TUI apps track
         // them. A real PTY never negotiated release reporting, and fish/bash
         // re-read the release CSI as a second keypress.
@@ -257,7 +258,6 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
                 if (def.kind === 'sim') host.controllerOf(def.key)?.keyup(event);
             return;
         }
-        const key = focusedKey()!;
         if (host.defOf(key)?.kind === 'sim') host.controllerOf(key)?.keyup(event);
     });
 

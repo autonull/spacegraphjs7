@@ -3,7 +3,14 @@ import { cellBlockRect, cellInGrid, type CellSize, type Grid } from './cell-math
 import type { TermDef } from './layout';
 import { cellHeight, cellWidth, type WorldRect } from './render';
 import { invertProjectWorld, pixelsPerUnit, projectWorldRect } from '@spacegraphjs/renderer';
-import { CHROME_SELECTOR, insideEvent, insideRect, type Rect, type ScreenRect } from './util';
+import {
+    CHROME_SELECTOR,
+    headRectOf,
+    insideEvent,
+    insideRect,
+    type Rect,
+    type ScreenRect,
+} from './util';
 
 /**
  * World/screen geometry for the host: the renderer's projection becomes
@@ -85,15 +92,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
             if (!rect) continue;
             if (insideRect(point.x, point.y, rect)) return def.key;
             // The head strip rides above the plate: still this window's click.
-            if (
-                host.headHeight &&
-                insideRect(point.x, point.y, {
-                    x: rect.x,
-                    y: rect.y + rect.height,
-                    width: rect.width,
-                    height: host.headHeight,
-                })
-            )
+            if (host.headHeight && insideRect(point.x, point.y, headRectOf(rect, host.headHeight)))
                 return def.key;
         }
         return undefined;

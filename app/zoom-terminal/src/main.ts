@@ -256,6 +256,7 @@ const dockedHost = {
     fit: (key: string) => fitPanel(key),
     status,
     settled: settleLayout,
+    reproject,
 };
 
 const satellites = createSatellites({
@@ -307,7 +308,7 @@ const overlays = mountOverlays({
         return rect ? worldRectToScreen(rect) : undefined;
     },
     snapshotOf,
-    typeText: (text) => typeText(text),
+    typeText: (text) => focus.typeText(text),
     repaint: () => paintOverlays(),
 });
 
@@ -348,10 +349,6 @@ const focus = mountFocus({
     status,
 });
 
-/** The sessions a paste or composed input goes to (see focus.ts). */
-const focusedDefs = (): readonly TermDef[] => focus.focusedDefs();
-const typeText = (text: string): void => focus.typeText(text);
-
 const addNote = (): void => notes?.add(camera.centre());
 
 // ---------------------------------------------------------------------------
@@ -385,7 +382,7 @@ const shortcuts = mountShortcuts({
     defOf,
     focusedKey,
     broadcastOn: () => focus.broadcastOn(),
-    focusedDefs,
+    focusedDefs: () => focus.focusedDefs(),
     setFocused,
     controllerOf,
     keyAtPointer,

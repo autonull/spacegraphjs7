@@ -65,6 +65,26 @@ test('the control satellite is a graph node with font and grid steppers', async 
     await expect.poll(() => modelNodeOf(page, 'build:panel')).toBeUndefined();
 });
 
+test('raising a terminal restacks its open panel with the window', async ({ page }) => {
+    await zt(page, 'togglePanel', 'build');
+    await zt(page, 'togglePanel', 'shell');
+    await waitNode(page, 'build:panel');
+    await waitNode(page, 'shell:panel');
+    const panelZ = () =>
+        page.evaluate(() => {
+            const nodes = window.__zt.renderer.getModel()?.nodes ?? [];
+            const z = (id: string) => nodes.find((node) => node.id === id)?.position[2] ?? NaN;
+            return { build: z('build:panel'), shell: z('shell:panel') };
+        });
+    // Seed order: build sits below shell in the stack.
+    const initial = await panelZ();
+    expect(initial.shell).toBeGreaterThan(initial.build);
+    await zt(page, 'setFocused', 'build');
+    await page.waitForTimeout(300);
+    const raised = await panelZ();
+    expect(raised.build).toBeGreaterThan(raised.shell);
+});
+
 test('the control satellite copies the terminal working directory', async ({ page }) => {
     await allowClipboard(page);
     await zt(page, 'togglePanel', 'shell');

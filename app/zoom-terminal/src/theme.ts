@@ -7,7 +7,7 @@ import {
 import { TERMINAL_FONT_FAMILY } from 'spacegraphjs/terminal';
 
 /** True under a light system scheme (guarded for non-DOM runtimes). */
-export const LIGHT_SCHEME =
+const LIGHT_SCHEME =
     typeof globalThis.matchMedia === 'function' &&
     globalThis.matchMedia('(prefers-color-scheme: light)').matches;
 
@@ -98,3 +98,6 @@ export const CHROME: ChromeColors = {
     muted: THEME.textMuted,
     text: SURFACE.text,
 };
+
+/** The minimap canvas backdrop: the space's own background, as 0xRRGGBB. */
+export const MINIMAP_BG = Number.parseInt(TOKENS.colors.background.slice(1), 16);

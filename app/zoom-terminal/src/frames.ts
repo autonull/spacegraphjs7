@@ -24,8 +24,9 @@ import {
     MIN_ROWS,
     MIN_SCALE,
     NOTE_MIN_HEIGHT,
-    forgetPresses,
+    headRectOf,
     insideRect,
+    trackPresses,
 } from './util';
 
 export const HEAD_H = FRAME_METRICS.headH;
@@ -179,7 +180,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     let prevSpecs = new Map<string, string>();
     let gesture: Gesture | undefined;
     let hover: { key: string; areaId?: string } | undefined;
-    const presses = new Map<number, { x: number; y: number; shift: boolean }>();
+    const pressAt = trackPresses(host.stage);
 
     /** World rects of a frame's chrome parts (y-up min corner), for hit tests. */
     const chromeRectsOf = (key: string) => {
@@ -193,7 +194,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             scrollOffset > 0 ? String(scrollOffset).length * 7 + 16 : FRAME_METRICS.pipSize;
         return {
             rect,
-            head: { x: rect.x, y: top, width: rect.width, height: HEAD_H },
+            head: headRectOf(rect, HEAD_H),
             grip: {
                 x: right - FRAME_METRICS.gripSize,
                 y: rect.y - FRAME_METRICS.gripOverhang,
@@ -269,7 +270,6 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         'pointerdown',
         (event) => {
             const press = { x: event.clientX, y: event.clientY, shift: event.shiftKey };
-            presses.set(event.pointerId, press);
             const point = host.worldAt(event.clientX, event.clientY);
             if (!point) return;
             // Keys arrive bottom-to-top; grips and pips are hit topmost-first.
@@ -294,7 +294,6 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         },
         true,
     );
-    forgetPresses(host.stage, presses);
 
     const buildSpec = (key: string, index: number): RenderNode | undefined => {
         const rect = host.worldRectOf(key);
@@ -360,7 +359,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             return;
         }
         if (payload.areaId !== 'move' && payload.areaId !== 'resize') return;
-        const press = presses.get(payload.pointerId ?? -1);
+        const press = pressAt(payload.pointerId);
         if (!press) return;
         const mode = gestureModeOf(key, payload.areaId, press.shift);
         if (!mode) return;

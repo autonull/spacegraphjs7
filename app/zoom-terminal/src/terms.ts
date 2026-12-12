@@ -125,6 +125,12 @@ export const createTerms = (host: TermsHost): Terms => {
             return suffix ? Math.max(max, Number(suffix)) : max;
         }, defs.length);
 
+    /** A fresh window number and key: one past the highest `term-N` in play. */
+    const freshTerm = (): { key: string; n: number } => {
+        const n = nextTermNumber() + 1;
+        return { key: `term-${n}`, n };
+    };
+
     const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
     /** A pending ready promise, consumed once; undefined when there is none. */
@@ -198,10 +204,10 @@ export const createTerms = (host: TermsHost): Terms => {
         size?: { readonly columns?: number; readonly rows?: number },
     ): TermDef | undefined => {
         const anchor = afterKey ? defOf(afterKey) : defs.at(-1);
-        const n = nextTermNumber() + 1;
+        const { key, n } = freshTerm();
         return spawn(
             {
-                key: `term-${n}`,
+                key,
                 title: `term ${n}`,
                 columns: size?.columns ?? DEFAULT_COLUMNS,
                 rows: size?.rows ?? DEFAULT_ROWS,
@@ -220,7 +226,7 @@ export const createTerms = (host: TermsHost): Terms => {
         if (!source) return undefined;
         return spawn(
             {
-                key: `term-${nextTermNumber() + 1}`,
+                key: freshTerm().key,
                 title: `${source.title} copy`,
                 columns: source.columns,
                 rows: source.rows,
@@ -247,7 +253,7 @@ export const createTerms = (host: TermsHost): Terms => {
             host.status('nothing to reopen');
             return;
         }
-        const key = defOf(closed.key) ? `term-${nextTermNumber() + 1}` : closed.key;
+        const key = defOf(closed.key) ? freshTerm().key : closed.key;
         const def = makeDef({ ...closed, key, boot: bootBanner(closed.title) });
         if (!launch(def)) {
             host.status(`could not reopen ${closed.title}`);
@@ -271,7 +277,7 @@ export const createTerms = (host: TermsHost): Terms => {
         // An accidental close is recoverable until the stack rolls over; a
         // program that exited on its own is gone for good.
         if (!exited) {
-            closedStack.push({ ...savedTermOf(def), titleCustom: def.titleCustom });
+            closedStack.push(savedTermOf(def));
             if (closedStack.length > 10) closedStack.shift();
         }
         defs.splice(index, 1);

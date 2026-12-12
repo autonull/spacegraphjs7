@@ -140,15 +140,43 @@ export const actButton = (
     }>${glyph}</button>`;
 
 /** Forget recorded press points as their pointers end (stage capture). */
-export const forgetPresses = (
-    stage: HTMLElement,
-    presses: { delete(pointerId: number): void },
-): void => {
+const forgetPresses = (stage: HTMLElement, presses: { delete(pointerId: number): void }): void => {
     const drop = (event: PointerEvent): void => {
         presses.delete(event.pointerId);
     };
     stage.addEventListener('pointerup', drop, true);
     stage.addEventListener('pointercancel', drop, true);
+};
+
+/** A stage press point by pointerId (renderer presses carry no client coords). */
+type PressPoint = {
+    readonly x: number;
+    readonly y: number;
+    readonly shift: boolean;
+};
+
+/**
+ * Record stage press points, because renderer press/click events only carry
+ * the pointer id. Answers a pointer's last press point, until that pointer
+ * ends.
+ */
+export const trackPresses = (
+    stage: HTMLElement,
+): ((pointerId: number | undefined) => PressPoint | undefined) => {
+    const presses = new Map<number, PressPoint>();
+    stage.addEventListener(
+        'pointerdown',
+        (event) => {
+            presses.set(event.pointerId, {
+                x: event.clientX,
+                y: event.clientY,
+                shift: event.shiftKey,
+            });
+        },
+        true,
+    );
+    forgetPresses(stage, presses);
+    return (pointerId) => (pointerId === undefined ? undefined : presses.get(pointerId));
 };
 
 /** A docked satellite's extent: a clamped fraction of its terminal's. */
@@ -158,3 +186,11 @@ export const fractionSize = (value: number, fraction: number, min: number, max: 
 /** Point in a world rect (x/y origin, y up), edges included. */
 export const insideRect = (x: number, y: number, rect: Rect): boolean =>
     x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
+
+/** The head strip above a window's rect: the frame's move and click area. */
+export const headRectOf = (rect: Rect, headHeight: number): Rect => ({
+    x: rect.x,
+    y: rect.y + rect.height,
+    width: rect.width,
+    height: headHeight,
+});
