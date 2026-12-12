@@ -96,6 +96,17 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   restart can no longer empty the space. Verified: app typecheck, ESLint,
   Prettier, 40 unit tests, 67/67 e2e at 2 workers in 2.6 min; a page with
   every `/pty` socket refused boots four visible sim windows.
+- 2026-12-12 — Remote PTY access: with the dev page opened at the
+  machine's LAN address, the browser's Origin is that address, the PTY
+  host refused it with a 401, and every window fell back to the
+  simulated shell (`zoom-shell`, not the system shell). The origin gate
+  now admits loopback, every non-internal interface address and this
+  host's name; other sites stay refused and port 5190 stays loopback.
+  The stamped disconnect notice also paints now (one default-styled
+  run plus a forced re-read on exit). Verified: app typecheck, ESLint,
+  Prettier, 40 unit tests, 67/67 e2e at 2 workers in 2.4 min; the LAN
+  URL boots `pty · fish` with the fish prompt
+  (`shots/proof-pty-remote.png`). Tagged `zoom-terminal-working-2026-12-12`.
 
 - 2026-12-12 — Refactor pass on top of the Phase 2 cleanup: overlays paint
   find matches through one quad sink (no module-level collector), docked
