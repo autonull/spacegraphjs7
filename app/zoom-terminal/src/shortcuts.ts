@@ -95,24 +95,28 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         else announceCopy(host.status, text, `copied note ${noteIndexOf(key)}`);
     };
 
+    /**
+     * The window a click belongs to: its screen node's raise-aware owner,
+     * else the chrome owner (frame/docked plate), else the point itself.
+     * A screen node's DOM ancestry is creation order, not raise order.
+     */
+    const clickKeyOf = (event: MouseEvent): string | undefined => {
+        const id = nodeIdOf(event);
+        const screen = id?.endsWith(SCREEN_SUFFIX)
+            ? host.keyAtPointer(event.clientX, event.clientY)
+            : undefined;
+        return screen ?? ownerKeyOf(event) ?? host.keyAtPointer(event.clientX, event.clientY);
+    };
+
     document.addEventListener(
         'click',
         (event) => {
             // The minimap owns its corner: a pan-drag there never refocuses.
             if (insideEvent(event, MINIMAP_SELECTOR)) return;
-            // A screen node's DOM ancestry is creation order, not raise
-            // order: when the click owner is a screen node, the geometry
-            // (raise-aware) decides which window was clicked. Native chrome
-            // (frame/docked plates, incl. parked over a screen) never
-            // refocuses from the click: its own press owns the gesture, and
-            // window focus moves on grab (frames) or not at all (plates).
-            const key =
-                (nodeIdOf(event)?.endsWith(SCREEN_SUFFIX)
-                    ? host.keyAtPointer(event.clientX, event.clientY)
-                    : undefined) ||
-                ownerKeyOf(event) ||
-                host.keyAtPointer(event.clientX, event.clientY) ||
-                '';
+            // Native chrome (frame/docked plates, incl. parked over a screen)
+            // never refocuses from the click: its own press owns the gesture,
+            // and window focus moves on grab (frames) or not at all (plates).
+            const key = clickKeyOf(event);
             if (key && host.defOf(key)) {
                 if (!host.inFrameChrome(event.clientX, event.clientY)) host.setFocused(key);
                 return;

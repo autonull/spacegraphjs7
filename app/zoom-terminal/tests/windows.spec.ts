@@ -1,6 +1,7 @@
 import {
     bootAt,
     clickDock,
+    cursorOf,
     defOf,
     drag,
     expect,
@@ -226,16 +227,7 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
         return stripHasPixels(top + 3 * scale, 20 * scale);
     });
     expect(chip).toBe(true);
-    await expect
-        .poll(() =>
-            page.evaluate(() => {
-                const renderer = window.__zt.renderer as unknown as {
-                    getSpaceGraph(): { renderer: { renderer: { domElement: HTMLElement } } } | null;
-                };
-                return renderer.getSpaceGraph()?.renderer.renderer.domElement.style.cursor;
-            }),
-        )
-        .toBe('grab');
+    await expect.poll(() => cursorOf(page)).toBe('grab');
 
     await page.mouse.click(probe.grip.x, probe.grip.y);
     await page.waitForFunction(() =>
@@ -297,16 +289,7 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
     // rect (not the node) and the cursor follows the area (pointer), while
     // the node's own move affordance would give grab + node outline.
     await page.mouse.move(probe.btn.x, probe.btn.y);
-    await expect
-        .poll(() =>
-            page.evaluate(() => {
-                const renderer = window.__zt.renderer as unknown as {
-                    getSpaceGraph(): { renderer: { renderer: { domElement: HTMLElement } } } | null;
-                };
-                return renderer.getSpaceGraph()?.renderer.renderer.domElement.style.cursor;
-            }),
-        )
-        .toBe('pointer');
+    await expect.poll(() => cursorOf(page)).toBe('pointer');
     const btnPixels = await page.evaluate((box) => {
         const canvas = document.querySelector<HTMLCanvasElement>(
             'canvas[data-sg-affordance-overlay]',

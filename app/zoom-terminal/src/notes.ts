@@ -6,6 +6,7 @@ import {
     storedJson,
     type MetaWidgetHandle,
     type RenderModel,
+    type RenderNode,
 } from '@spacegraphjs/renderer';
 import { finiteNumber } from './layout';
 import { NOTE_PREFIX, noteId, noteIndexOf } from './node-ids';
@@ -129,29 +130,24 @@ export const mountNotes = (host: NotesHost): NotesController => {
         scheduleSave();
     };
 
-    const widgetTemplate = (n: number): HTMLElement => {
+    const mountWidget = (
+        note: Note,
+        initial?: { left: number; top: number; width: number; height: number },
+    ): void => {
         const root = document.createElement('div');
         root.className = 'meta-widget zt-sticky';
-        root.dataset['ztNote'] = String(n);
+        root.dataset['ztNote'] = String(note.n);
+        root.style.left = '16px';
+        root.style.bottom = '16px';
         root.innerHTML =
             `<div class="meta-head" data-meta-drag>` +
-            `<span class="pane-title">note ${n}</span>` +
+            `<span class="pane-title">note ${note.n}</span>` +
             `<span class="pane-spacer"></span>` +
             actButton('copy', '⧉', 'Copy note text') +
             actButton('pin', '⇱', 'Drop the note into the space') +
             actButton('close', '×', 'Delete note') +
             `</div><div class="meta-body" data-meta-body contenteditable="true" tabindex="0"></div>` +
             `<div class="meta-resize" data-meta-resize aria-hidden="true"></div>`;
-        root.style.left = '16px';
-        root.style.bottom = '16px';
-        return root;
-    };
-
-    const mountWidget = (
-        note: Note,
-        initial?: { left: number; top: number; width: number; height: number },
-    ): void => {
-        const root = widgetTemplate(note.n);
         const body = root.querySelector<HTMLElement>('.meta-body')!;
         body.textContent = note.text;
         host.stage.append(root);
@@ -174,47 +170,54 @@ export const mountNotes = (host: NotesHost): NotesController => {
         widgets.set(note.n, { handle, dispose: () => root.remove() });
     };
 
+    /** Pin a world note where the eye left it: world → screen, keeping its box. */
+    const pin = (note: Note): void => {
+        const screen = projectWorldRect(host.projectWorld, {
+            x: note.x,
+            y: note.y,
+            width: note.width,
+            height: note.height,
+        });
+        note.pinned = true;
+        disposeWidget(note.n);
+        mountWidget(
+            note,
+            screen
+                ? {
+                      left: Math.round(screen.left),
+                      top: Math.round(screen.top),
+                      width: Math.round(screen.width),
+                      height: Math.round(screen.height),
+                  }
+                : undefined,
+        );
+    };
+
+    /**
+     * Drop a pinned note back into the space: screen → world, the widget's
+     * live centre (measured by its mounter) becomes the node's centre.
+     */
+    const unpin = (note: Note): void => {
+        const rect = widgets.get(note.n)?.handle.rect();
+        const scale = host.pxPerUnit();
+        const centre = rect
+            ? host.worldAt(rect.left + rect.width / 2, rect.top + rect.height / 2)
+            : undefined;
+        if (rect && centre && scale) {
+            note.width = Math.max(NOTE_MIN_WIDTH, Math.abs(rect.width / scale.sx));
+            note.height = Math.max(NOTE_MIN_HEIGHT, Math.abs(rect.height / scale.sy));
+            note.x = centre.x - note.width / 2;
+            note.y = centre.y - note.height / 2;
+        }
+        note.pinned = false;
+        disposeWidget(note.n);
+    };
+
     const togglePin = (key: string): void => {
         const note = findNote(key);
         if (!note) return;
-        if (!note.pinned) {
-            // World → screen: keep the note where the eye left it.
-            const screen = projectWorldRect(host.projectWorld, {
-                x: note.x,
-                y: note.y,
-                width: note.width,
-                height: note.height,
-            });
-            note.pinned = true;
-            disposeWidget(note.n);
-            mountWidget(
-                note,
-                screen
-                    ? {
-                          left: Math.round(screen.left),
-                          top: Math.round(screen.top),
-                          width: Math.round(screen.width),
-                          height: Math.round(screen.height),
-                      }
-                    : undefined,
-            );
-        } else {
-            // Screen → world: the widget's centre becomes the node's centre.
-            // The rect is the pinned widget's live screen rect (its mounter measures it).
-            const rect = widgets.get(note.n)?.handle.rect();
-            const scale = host.pxPerUnit();
-            const centre = rect
-                ? host.worldAt(rect.left + rect.width / 2, rect.top + rect.height / 2)
-                : undefined;
-            if (rect && centre && scale) {
-                note.width = Math.max(NOTE_MIN_WIDTH, Math.abs(rect.width / scale.sx));
-                note.height = Math.max(NOTE_MIN_HEIGHT, Math.abs(rect.height / scale.sy));
-                note.x = centre.x - note.width / 2;
-                note.y = centre.y - note.height / 2;
-            }
-            note.pinned = false;
-            disposeWidget(note.n);
-        }
+        if (note.pinned) unpin(note);
+        else pin(note);
         changed();
     };
 
@@ -277,16 +280,13 @@ export const mountNotes = (host: NotesHost): NotesController => {
         const legacy = Array.isArray(saved) ? undefined : storedJson(LEGACY_KEY);
         const source = Array.isArray(saved) ? saved : Array.isArray(legacy) ? legacy : [];
         const seen = new Set<number>();
-        const adopt = (note: Note): void => {
-            if (seen.has(note.n)) return;
+        for (const entry of source) {
+            const note = saneNote(entry, legacy !== undefined);
+            if (!note || seen.has(note.n)) continue;
             seen.add(note.n);
             notes.push(note);
             counter = Math.max(counter, note.n);
             if (note.pinned) mountWidget(note);
-        };
-        for (const entry of source) {
-            const note = saneNote(entry, legacy !== undefined);
-            if (note) adopt(note);
         }
         if (Array.isArray(saved)) return;
         if (source.length) {
@@ -294,7 +294,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             return;
         }
         counter = 1;
-        adopt({
+        const welcome: Note = {
             n: 1,
             text: [
                 'welcome to the zooming terminal',
@@ -307,7 +307,9 @@ export const mountNotes = (host: NotesHost): NotesController => {
             y: 0,
             width: DEFAULT_WIDTH,
             height: DEFAULT_HEIGHT,
-        });
+        };
+        notes.push(welcome);
+        mountWidget(welcome);
         save();
     };
 
@@ -334,18 +336,14 @@ export const mountNotes = (host: NotesHost): NotesController => {
 
     return {
         nodes: () =>
-            worldNotes().map((note) => ({
+            worldNotes().map((note): RenderNode => ({
                 id: noteId(note.n),
                 kind: 'note',
                 label: `note ${note.n}`,
-                position: [note.x + note.width / 2, note.y + note.height / 2, 0] as [
-                    number,
-                    number,
-                    number,
-                ],
-                size: [note.width, note.height, 1] as [number, number, number],
-                shape: 'card' as const,
-                affordances: ['select'] as const,
+                position: [note.x + note.width / 2, note.y + note.height / 2, 0],
+                size: [note.width, note.height, 1],
+                shape: 'card',
+                affordances: ['select'],
                 data: {
                     editable: true,
                     content: note.text,

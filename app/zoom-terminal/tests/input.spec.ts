@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import {
     allowClipboard,
     defOf,
@@ -11,6 +12,18 @@ import {
     zt,
 } from './support';
 import { cellCenter, matrixOf } from '../scripts/harness';
+
+/** Echo the sample filename, then its line text, cell width and screen row. */
+const alphaRow = async (page: Page) => {
+    const sample = 'alpha_beta-1.md';
+    await typeIn(page, 'shell', `clear; echo ${sample}`);
+    await page.waitForTimeout(700);
+    const line = await lineIndexOf(page, 'shell', sample);
+    const text = (await zt(page, 'text', 'shell')).split('\n')[line]!;
+    const matrix = await matrixOf(page, 'shell');
+    const row = await rowBox(page, 'shell', line);
+    return { text, matrix, row, word: text.indexOf(sample) };
+};
 
 test('the a11y mirror lists native widgets and button areas, and activates them', async ({
     page,
@@ -251,13 +264,7 @@ test('paste carries no bracketed framing into a program that never asked', async
 });
 
 test('double-clicking text selects a word; the title bar still dives', async ({ page }) => {
-    await typeIn(page, 'shell', 'clear; echo alpha_beta-1.md');
-    await page.waitForTimeout(700);
-    const line = await lineIndexOf(page, 'shell', 'alpha_beta-1.md');
-    const text = (await zt(page, 'text', 'shell')).split('\n')[line]!;
-    const matrix = await matrixOf(page, 'shell');
-    const row = await rowBox(page, 'shell', line);
-    const word = text.indexOf('alpha_beta-1.md');
+    const { word, matrix, row } = await alphaRow(page);
     await page.mouse.dblclick(row.x + (word + 4) * matrix.width, row.y + row.height / 2);
     await page.waitForTimeout(300);
     expect(await (await zt(page, 'selection'))?.text).toBe('alpha_beta-1.md');
@@ -265,12 +272,7 @@ test('double-clicking text selects a word; the title bar still dives', async ({ 
 });
 
 test('triple-clicking text selects the whole line', async ({ page }) => {
-    await typeIn(page, 'shell', 'clear; echo alpha_beta-1.md');
-    await page.waitForTimeout(700);
-    const line = await lineIndexOf(page, 'shell', 'alpha_beta-1.md');
-    const text = (await zt(page, 'text', 'shell')).split('\n')[line]!;
-    const matrix = await matrixOf(page, 'shell');
-    const row = await rowBox(page, 'shell', line);
+    const { text, matrix, row } = await alphaRow(page);
     await page.mouse.click(row.x + 4 * matrix.width, row.y + row.height / 2, { clickCount: 3 });
     await page.waitForTimeout(300);
     expect(await (await zt(page, 'selection'))?.text).toBe(text.trimEnd());

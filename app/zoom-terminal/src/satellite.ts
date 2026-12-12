@@ -93,6 +93,14 @@ const stepperRow = (label: string, value: string, down: SatelliteAct, up: Satell
     ],
 });
 
+const footButton = (act: SatelliteAct, label: string, ariaLabel: string) => ({
+    type: 'button' as const,
+    act,
+    label,
+    ariaLabel,
+    flex: 1,
+});
+
 /** Satellite plate content: steppers and foot buttons as declared items. */
 const plateOf = (def: TermDef) => ({
     title: `${def.title} controls`,
@@ -105,41 +113,11 @@ const plateOf = (def: TermDef) => ({
         stepperRow('Rows', `${def.rows}`, 'rows-down', 'rows-up'),
     ],
     foot: [
-        {
-            type: 'button' as const,
-            act: 'side',
-            label: 'Side',
-            flex: 1,
-            ariaLabel: 'Move panel to the other side (also unparks it)',
-        },
-        {
-            type: 'button' as const,
-            act: 'fit',
-            label: '⛶ Fit',
-            flex: 1,
-            ariaLabel: 'Fit terminal and panel',
-        },
-        {
-            type: 'button' as const,
-            act: 'duplicate',
-            label: 'Duplicate',
-            flex: 1,
-            ariaLabel: 'Duplicate this terminal',
-        },
-        {
-            type: 'button' as const,
-            act: 'cwd',
-            label: 'Copy cwd',
-            flex: 1,
-            ariaLabel: "Copy this terminal's working directory",
-        },
-        {
-            type: 'button' as const,
-            act: 'reset',
-            label: 'Reset',
-            flex: 1,
-            ariaLabel: 'Reset font and grid',
-        },
+        footButton('side', 'Side', 'Move panel to the other side (also unparks it)'),
+        footButton('fit', '⛶ Fit', 'Fit terminal and panel'),
+        footButton('duplicate', 'Duplicate', 'Duplicate this terminal'),
+        footButton('cwd', 'Copy cwd', "Copy this terminal's working directory"),
+        footButton('reset', 'Reset', 'Reset font and grid'),
     ],
 });
 

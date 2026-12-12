@@ -5,7 +5,7 @@ import type { FrameStatus, FramesHandle } from './frames';
 import type { TermDef } from './layout';
 import type { Overlays } from './overlays';
 import type { Terms } from './terms';
-import { setPressed } from './util';
+import { focusPart, setPressed } from './util';
 
 /**
  * Focus and presence: which window the keyboard is bound to (or every
@@ -88,11 +88,6 @@ export const mountFocus = (host: FocusHost): Focus => {
         });
     };
 
-    /** A sim app's prompt part takes the keys; a PTY reads raw input itself. */
-    const focusPart = (def: TermDef): void => {
-        if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
-    };
-
     const set = (key: string | undefined): void => {
         focusedKey = key;
         const def = key ? host.defOf(key) : undefined;
@@ -104,11 +99,9 @@ export const mountFocus = (host: FocusHost): Focus => {
             // Deferred: re-projecting now would rebuild the node DOM under an
             // in-flight pointerdown and swallow the press this focus came from.
             // The sim part focus is set now (typing right after the click must
-            // not race it) and re-asserted in the same frame as the
-            // reproject: a click's mouse-down focuses the part under the
-            // pointer (the log viewport), and the prompt part must win after
-            // that press and the redraw settle. The part is set now and
-            // re-asserted in the same frame as the reproject.
+            // not race it) and re-asserted in the same frame as the reproject:
+            // a press focuses the part under the pointer (the log viewport),
+            // and the prompt part must win after that press and the redraw.
             focusPart(def);
             requestAnimationFrame(() => {
                 host.reproject();

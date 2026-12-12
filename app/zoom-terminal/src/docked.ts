@@ -75,7 +75,6 @@ export type Docked = {
 };
 
 type DockedConfig = DockedHost & {
-    /** The plate's node id and edge id/kind per terminal. */
     /** The plate's node id for a terminal key (`build:panel`). */
     readonly nodeId: (key: string) => string;
     readonly edgeId: (key: string) => string;
@@ -180,15 +179,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
     // A pointer owns one active press, so one stamp per pointer covers the
     // press that already acted and the trailing renderer click it consumes.
     const consumed = new Map<number, string>();
-    const pressStamp = (id: string, areaId: string): string => `${id}:${areaId}`;
-    const rememberPress = (pointerId: number, id: string, areaId: string): void => {
-        consumed.set(pointerId, pressStamp(id, areaId));
-    };
-    const consumePress = (pointerId: number, id: string, areaId: string): boolean => {
-        if (consumed.get(pointerId) !== pressStamp(id, areaId)) return false;
-        consumed.delete(pointerId);
-        return true;
-    };
+    const stampOf = (id: string, areaId: string): string => `${id}:${areaId}`;
 
     const handlePress = (
         key: string,
@@ -208,7 +199,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
             return;
         }
         if (areaId === 'body') return;
-        if (pointerId !== undefined) rememberPress(pointerId, cfg.nodeId(key), areaId);
+        if (pointerId !== undefined) consumed.set(pointerId, stampOf(cfg.nodeId(key), areaId));
         cfg.press(key, areaId, true, { setOpen });
     };
 
@@ -259,7 +250,11 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         }
         if (payload.areaId === 'head' || payload.areaId === 'body') return;
         if (payload.pointerId !== undefined) {
-            if (consumePress(payload.pointerId, cfg.nodeId(key), payload.areaId)) return;
+            const stamp = stampOf(cfg.nodeId(key), payload.areaId);
+            if (consumed.get(payload.pointerId) === stamp) {
+                consumed.delete(payload.pointerId);
+                return;
+            }
         }
         cfg.press(key, payload.areaId, false, { setOpen });
     });
@@ -281,9 +276,10 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         // Persisting every frame would write localStorage on each pointermove.
         (cfg.reproject ?? cfg.settled)();
     });
-    window.addEventListener('pointerup', (event) => {
+    /** End this pointer's parking drag: a settled move persists, a title tap renames. */
+    const endPark = (event: PointerEvent, tapped: boolean): void => {
         if (parkDrag && event.pointerId === parkDrag.pointerId) {
-            if (!parkDrag.moved && parkDrag.fromTitle) cfg.tap?.(parkDrag.key);
+            if (!parkDrag.moved && tapped && parkDrag.fromTitle) cfg.tap?.(parkDrag.key);
             if (parkDrag.moved) cfg.settled();
             parkDrag = undefined;
         }
@@ -291,14 +287,9 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         // ran; stamps left over belong to DOM-intercepted presses whose click
         // never synthesizes. Clear this pointer's either way.
         consumed.delete(event.pointerId);
-    });
-    window.addEventListener('pointercancel', (event) => {
-        if (parkDrag?.pointerId === event.pointerId) {
-            if (parkDrag.moved) cfg.settled();
-            parkDrag = undefined;
-        }
-        consumed.delete(event.pointerId);
-    });
+    };
+    window.addEventListener('pointerup', (event) => endPark(event, true));
+    window.addEventListener('pointercancel', (event) => endPark(event, false));
 
     const openDefs = (defs: readonly TermDef[]): TermDef[] =>
         defs.filter((def) => def[cfg.openField]);

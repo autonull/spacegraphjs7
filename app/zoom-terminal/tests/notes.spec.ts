@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import {
     allowClipboard,
     bootAt,
@@ -10,17 +11,30 @@ import {
     zt,
 } from './support';
 
-test('a note is a node in the space: editable, movable, pinnable', async ({ page }) => {
+const NOTE_TEXT = 'ship the retry loop';
+
+/** Add a note, type its text, and answer the new note's key. */
+const addNote = async (page: Page): Promise<string> => {
     await page.locator('#add-note').click();
     await page.waitForTimeout(400);
     const [key] = await zt(page, 'notes');
-    expect(key).toMatch(/^note:/);
-
-    await page.keyboard.type('ship the retry loop');
+    await page.keyboard.type(NOTE_TEXT);
     await page.waitForTimeout(400);
-    expect(await page.locator(`[data-node-id="${key}"] .node-content`).textContent()).toBe(
-        'ship the retry loop',
-    );
+    return key!;
+};
+
+/** The world node's editable body text. */
+const noteTextOf = (page: Page, key: string) =>
+    page.locator(`[data-node-id="${key}"] .node-content`).textContent();
+
+/** The pinned widget's body for a note key. */
+const stickyBodyOf = (page: Page, key: string) =>
+    page.locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] .meta-body`);
+
+test('a note is a node in the space: editable, movable, pinnable', async ({ page }) => {
+    const key = await addNote(page);
+    expect(key).toMatch(/^note:/);
+    expect(await noteTextOf(page, key)).toBe(NOTE_TEXT);
 
     const before = await page.locator(`[data-node-id="${key}"]`).boundingBox();
     // Grab the title end of the head: at this width the head's exact centre
@@ -39,24 +53,19 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     await page.mouse.click(pinPoint.x, pinPoint.y);
     await page.waitForTimeout(400);
     expect(await zt(page, 'notes')).toHaveLength(0);
-    const sticky = page.locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] .meta-body`);
-    await expect(sticky).toHaveText('ship the retry loop');
+    await expect(stickyBodyOf(page, key)).toHaveText(NOTE_TEXT);
 
     await page.locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] [data-act="pin"]`).click();
     await page.waitForTimeout(500);
     expect(await zt(page, 'notes')).toEqual([key]);
-    expect(await page.locator(`[data-node-id="${key}"] .node-content`).textContent()).toBe(
-        'ship the retry loop',
-    );
+    expect(await noteTextOf(page, key)).toBe(NOTE_TEXT);
 
     // Notes persistence is on (TODO7 §1 step 2): text and the dragged
     // position survive a reload.
     await reload(page);
     await page.waitForTimeout(600);
     expect(await zt(page, 'notes')).toEqual([key]);
-    expect(await page.locator(`[data-node-id="${key}"] .node-content`).textContent()).toBe(
-        'ship the retry loop',
-    );
+    expect(await noteTextOf(page, key)).toBe(NOTE_TEXT);
     const restoredPos = (await modelNodeOf(page, key))?.position;
     expect(Math.abs(restoredPos![0] - draggedPos![0])).toBeLessThan(25);
     expect(Math.abs(restoredPos![1] - draggedPos![1])).toBeLessThan(25);
@@ -64,16 +73,12 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
 
 test('a note copies its text from the frame head and the pinned widget', async ({ page }) => {
     await allowClipboard(page);
-    await page.locator('#add-note').click();
-    await page.waitForTimeout(400);
-    const [key] = await zt(page, 'notes');
-    await page.keyboard.type('ship the retry loop');
-    await page.waitForTimeout(400);
+    const key = await addNote(page);
 
     const copyPoint = await framePointOf(page, key, 'copy');
     await page.mouse.click(copyPoint.x, copyPoint.y);
     await page.waitForTimeout(300);
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ship the retry loop');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(NOTE_TEXT);
     expect(await page.locator('#status').textContent()).toContain('copied note');
 
     const pinPoint = await framePointOf(page, key, 'pin');
@@ -83,7 +88,7 @@ test('a note copies its text from the frame head and the pinned widget', async (
     await page.evaluate(() => navigator.clipboard.writeText('stale'));
     await page.locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] [data-act="copy"]`).click();
     await page.waitForTimeout(300);
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ship the retry loop');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(NOTE_TEXT);
 });
 
 test('a note dragged over a window head owns the overlap cleanly', async ({ page }) => {

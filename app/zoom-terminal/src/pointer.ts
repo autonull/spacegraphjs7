@@ -8,6 +8,7 @@ import {
     type TerminalTuiLinkHit,
 } from 'spacegraphjs/terminal';
 import { wheelLines, type Grid } from './cell-math';
+import { focusPart } from './util';
 
 /**
  * Pointer gestures over the space: press-to-focus, drag-select, mouse
@@ -76,7 +77,7 @@ export const mountPointer = (host: PointerHost): void => {
                 // (the log viewport), stealing keys from its prompt part;
                 // the click that focuses the window must land typing in the
                 // prompt, so re-assert it after the press is forwarded.
-                if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
+                focusPart(def);
             }
             event.preventDefault();
             event.stopPropagation();
@@ -93,10 +94,10 @@ export const mountPointer = (host: PointerHost): void => {
             overlays.select({ ...current, focus: point });
             return;
         }
+        const cell = host.cellAtPointer(event);
         if (!mouseDragging) {
             // Hovered URL segments underline (host state; the screen node
             // repaints only when the hovered range actually changes).
-            const cell = host.cellAtPointer(event);
             const link = cell ? host.linkAt(cell.key, cell.x, cell.y) : undefined;
             host.setHoverLink(
                 cell && link
@@ -105,7 +106,6 @@ export const mountPointer = (host: PointerHost): void => {
             );
             return;
         }
-        const cell = host.cellAtPointer(event);
         if (cell) cell.target.mouseMove(cell.x, cell.y, 'left');
     });
 

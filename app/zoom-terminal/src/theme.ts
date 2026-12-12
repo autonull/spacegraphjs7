@@ -18,46 +18,44 @@ const LIGHT_SCHEME =
  * HtmlNode chrome never fall back to the sans default.
  */
 
-const DARK_TOKENS: DesignTokens = {
+/** A token set carrying the host's own colours over the shared defaults. */
+const tokensOf = (colors: Partial<DesignTokens['colors']>): DesignTokens => ({
     ...defaultTokens,
-    colors: {
-        ...defaultTokens.colors,
-        background: '#0e1013',
-        card: '#16191d',
-        muted: '#14171b',
-        foreground: '#c7cdd5',
-        mutedForeground: '#8b949e',
-        border: '#30353c',
-        accent: '#9aa4b2',
-        success: '#8fae93',
-        warning: '#b6a276',
-        destructive: '#c17d7d',
-        edge: '#606a75',
-        selection: '#7cc4ff',
-        ring: '#7cc4ff',
-        canvasText: '#c7cdd5',
-    },
-};
-const LIGHT_TOKENS: DesignTokens = {
-    ...defaultTokens,
-    colors: {
-        ...defaultTokens.colors,
-        background: '#f3f4f6',
-        card: '#ffffff',
-        muted: '#eceff3',
-        foreground: '#20262e',
-        mutedForeground: '#5f6b78',
-        border: '#d9dee6',
-        accent: '#5b6770',
-        success: '#4d7a57',
-        warning: '#8a6d2f',
-        destructive: '#b35454',
-        edge: '#9aa5b1',
-        selection: '#1f6feb',
-        ring: '#1f6feb',
-        canvasText: '#20262e',
-    },
-};
+    colors: { ...defaultTokens.colors, ...colors },
+});
+
+const DARK_TOKENS = tokensOf({
+    background: '#0e1013',
+    card: '#16191d',
+    muted: '#14171b',
+    foreground: '#c7cdd5',
+    mutedForeground: '#8b949e',
+    border: '#30353c',
+    accent: '#9aa4b2',
+    success: '#8fae93',
+    warning: '#b6a276',
+    destructive: '#c17d7d',
+    edge: '#606a75',
+    selection: '#7cc4ff',
+    ring: '#7cc4ff',
+    canvasText: '#c7cdd5',
+});
+const LIGHT_TOKENS = tokensOf({
+    background: '#f3f4f6',
+    card: '#ffffff',
+    muted: '#eceff3',
+    foreground: '#20262e',
+    mutedForeground: '#5f6b78',
+    border: '#d9dee6',
+    accent: '#5b6770',
+    success: '#4d7a57',
+    warning: '#8a6d2f',
+    destructive: '#b35454',
+    edge: '#9aa5b1',
+    selection: '#1f6feb',
+    ring: '#1f6feb',
+    canvasText: '#20262e',
+});
 /**
  * Graph-node surface colours, derived from the active token set: card/line/text
  * are the tokens themselves; panel and note are the one-step-up surfaces the

@@ -1,6 +1,7 @@
 /** Shared helpers for the zoom-terminal host modules. */
 
 import { clamp, copyToClipboard } from '@spacegraphjs/renderer';
+import type { TermDef } from './layout';
 import { keyOfNode } from './node-ids';
 
 /** An axis-aligned box in model space: a min corner plus a size. */
@@ -192,3 +193,8 @@ export const headRectOf = (rect: Rect, headHeight: number): Rect => ({
     width: rect.width,
     height: headHeight,
 });
+
+/** A sim app's prompt part takes the keys; a PTY reads raw input itself. */
+export const focusPart = (def: TermDef): void => {
+    if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
+};

@@ -228,10 +228,8 @@ const onNodeClick = rendererEvent(renderer, 'nodeClick');
 const overNote = (point: TerminalCell): boolean => notes?.contains(point) ?? false;
 
 /** Whether a world point is over a DOM card (matrix/note) that intercepts presses. */
-const overDomSurface = (point: { x: number; y: number }): boolean => {
-    for (const rect of worldRects.values()) if (insideRect(point.x, point.y, rect)) return true;
-    return overNote(point);
-};
+const overDomSurface = (point: { x: number; y: number }): boolean =>
+    overNote(point) || [...worldRects.values()].some((rect) => insideRect(point.x, point.y, rect));
 
 /** Frame chrome, or a docked plate, at a world point: not terminal content. */
 const overChrome = (point: { x: number; y: number }): boolean =>

@@ -83,19 +83,28 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     /** Screen point → world point, through the renderer's own projection. */
     const worldAt = (clientX: number, clientY: number) => invert(clientX, clientY);
 
-    /** Which terminal's surface holds this point (model-space test, topmost first). */
-    const keyAtPointer = (clientX: number, clientY: number): string | undefined => {
-        const point = worldAt(clientX, clientY);
-        if (!point || host.overNote(point)) return undefined;
+    /** The topmost window whose plate — or, when `head`, head strip — holds this point. */
+    const defAt = (point: { x: number; y: number }, head = true): TermDef | undefined => {
+        if (host.overNote(point)) return undefined;
         for (const def of host.defsDesc()) {
             const rect = rectOf(def.key);
             if (!rect) continue;
-            if (insideRect(point.x, point.y, rect)) return def.key;
+            if (insideRect(point.x, point.y, rect)) return def;
             // The head strip rides above the plate: still this window's click.
-            if (host.headHeight && insideRect(point.x, point.y, headRectOf(rect, host.headHeight)))
-                return def.key;
+            if (
+                head &&
+                host.headHeight &&
+                insideRect(point.x, point.y, headRectOf(rect, host.headHeight))
+            )
+                return def;
         }
         return undefined;
+    };
+
+    /** Which terminal's surface holds this point (model-space test, topmost first). */
+    const keyAtPointer = (clientX: number, clientY: number): string | undefined => {
+        const point = worldAt(clientX, clientY);
+        return point ? defAt(point)?.key : undefined;
     };
 
     /** The rendered grid of a window: its node rect divided into whole cells. */
@@ -124,17 +133,14 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
         if (insideEvent(event, CHROME_SELECTOR)) return undefined;
         const point = worldAt(event.clientX, event.clientY);
-        if (!point || host.overNote(point) || host.inFrameChrome?.(point)) return undefined;
-        for (const def of host.defsDesc()) {
-            const rect = rectOf(def.key);
-            const grid = gridOf(def, rect);
-            if (!rect || !grid || !insideRect(point.x, point.y, rect)) continue;
-            const controller = host.controllerOf(def.key);
-            if (!controller) return undefined;
-            const cell = cellOf(def, point, rect, grid);
-            if (cell) return { ...cell, key: def.key, target: controller };
-        }
-        return undefined;
+        if (!point || host.inFrameChrome?.(point)) return undefined;
+        const def = defAt(point, false);
+        if (!def) return undefined;
+        const controller = host.controllerOf(def.key);
+        if (!controller) return undefined;
+        const cell = cellOf(def, point);
+        // The matrix is a plain plate: its head strip holds no cells.
+        return cell ? { ...cell, key: def.key, target: controller } : undefined;
     };
 
     /** A cell block's world rect, from the window's model rect and grid metrics. */

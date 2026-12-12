@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import {
     allowClipboard,
     clickDock,
@@ -16,6 +17,14 @@ import {
     zt,
 } from './support';
 import { matrixOf } from '../scripts/harness';
+
+/** Focus a terminal and open its on-screen keyboard. */
+const openKeyboard = async (page: Page, key = 'notes'): Promise<void> => {
+    await zt(page, 'setFocused', key);
+    await page.keyboard.press('Control+Shift+KeyK');
+    await page.waitForTimeout(500);
+    await waitNode(page, `${key}:keyboard`);
+};
 
 test('the control satellite is a graph node with font and grid steppers', async ({ page }) => {
     expect(await modelNodeOf(page, 'build:panel')).toBeUndefined();
@@ -109,10 +118,7 @@ test('the control satellite copies the terminal working directory', async ({ pag
 test('the on-screen keyboard types with sticky modifiers and survives reload', async ({ page }) => {
     // The notes terminal docks its keyboard below every seeded window, so
     // no neighbour frame plate can cover the keys at any viewport.
-    await zt(page, 'setFocused', 'notes');
-    await page.keyboard.press('Control+Shift+KeyK');
-    await page.waitForTimeout(500);
-    await waitNode(page, 'notes:keyboard');
+    await openKeyboard(page);
     expect(await zt(page, 'keyboards')).toEqual(['notes']);
     await zt(page, 'fitPanel', 'notes');
     await page.waitForTimeout(800);
@@ -168,10 +174,7 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
     await page.waitForTimeout(400);
     await expect.poll(() => modelNodeOf(page, 'notes:keyboard')).toBeUndefined();
 
-    await zt(page, 'setFocused', 'notes');
-    await page.keyboard.press('Control+Shift+KeyK');
-    await page.waitForTimeout(400);
-    await waitNode(page, 'notes:keyboard');
+    await openKeyboard(page);
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(400);
     await expect.poll(() => modelNodeOf(page, 'notes:keyboard')).toBeUndefined();
@@ -179,10 +182,7 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
 });
 
 test('the on-screen keyboard navigates the line and repeats held keys', async ({ page }) => {
-    await zt(page, 'setFocused', 'notes');
-    await page.keyboard.press('Control+Shift+KeyK');
-    await page.waitForTimeout(500);
-    await waitNode(page, 'notes:keyboard');
+    await openKeyboard(page);
     await zt(page, 'fitPanel', 'notes');
     await page.waitForTimeout(800);
 

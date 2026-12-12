@@ -123,6 +123,15 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   `pty · connecting` and no `zoom-shell` window appears; a dummy 5190
   occupant stops the dev server with the port message. App typecheck,
   ESLint, Prettier, 40 unit tests, 69/69 e2e at 2 workers in 2.4 min.
+- 2026-12-12 — Cleanup pass on the module seams: the saved layout and its
+  sanitizer now share one field list, one `defAt` resolves pointer hits
+  (plate only, or with the head strip), frame presses take one `beginAt`
+  path, docked presses keep one stamp map and one parking end, notes
+  pin/unpin and the welcome note share one mount path, `makeDef` builds
+  its session inline, and the theme, satellite and page-sink tables lose
+  their repeated shapes. `focusPart` lives in `util.ts` for focus and
+  pointer. Verified: app typecheck, ESLint, Prettier, 40 unit tests,
+  69/69 e2e at 2 workers in 2.5 min.
 
 ## Revision notes
 

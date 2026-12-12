@@ -67,32 +67,20 @@ export const createTerms = (host: TermsHost): Terms => {
     let sessionMode: 'sim' | 'pty' = 'sim';
     let ptyShell: string | undefined;
 
-    const makeSimSession = (
-        key: string,
-        columns: number,
-        rows: number,
-        boot: readonly string[],
-        worker = false,
-    ): TermSession =>
-        createShellApp(key, columns, rows, {
-            boot,
-            worker,
-            onExit: () => removeTerminal(key),
-        });
-
     const makeDef = (opts: MakeDef): TermDef => {
         const { boot, worker, cwd, ...base } = opts;
         const isPty = sessionMode === 'pty';
-        let shell: TermSession;
-        if (isPty) {
-            shell = createPtySession(base.columns, base.rows, {
-                command: base.command,
-                args: base.args,
-                cwd,
-            });
-        } else {
-            shell = makeSimSession(base.key, base.columns, base.rows, boot, worker ?? false);
-        }
+        const shell: TermSession = isPty
+            ? createPtySession(base.columns, base.rows, {
+                  command: base.command,
+                  args: base.args,
+                  cwd,
+              })
+            : createShellApp(base.key, base.columns, base.rows, {
+                  boot,
+                  worker: worker ?? false,
+                  onExit: () => removeTerminal(base.key),
+              });
         return {
             ...base,
             shell,
@@ -110,12 +98,11 @@ export const createTerms = (host: TermsHost): Terms => {
 
     /** A fresh window key: one past the highest `term-N` in play. */
     const freshTerm = (): { key: string; n: number } => {
-        const n =
-            defs.reduce((max, def) => {
-                const suffix = /^term-(\d+)$/.exec(def.key)?.[1];
-                return suffix ? Math.max(max, Number(suffix)) : max;
-            }, defs.length) + 1;
-        return { key: `term-${n}`, n };
+        const highest = defs.reduce((max, def) => {
+            const suffix = Number(/^term-(\d+)$/.exec(def.key)?.[1] ?? 0);
+            return Math.max(max, suffix);
+        }, defs.length);
+        return { key: `term-${highest + 1}`, n: highest + 1 };
     };
 
     const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);

@@ -222,6 +222,24 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         };
     };
 
+    /** Act on a press in a frame area: grab on the pip, else begin its gesture. */
+    const beginAt = (
+        key: string,
+        areaId: string,
+        pointerId: number,
+        press: { x: number; y: number; shift: boolean } | undefined,
+    ): void => {
+        if (areaId === 'pip') {
+            host.onGrab?.(key);
+            return;
+        }
+        if (!press) return;
+        const mode = gestureModeOf(key, areaId, press.shift);
+        if (!mode) return;
+        if (mode === 'move') host.onGrab?.(key);
+        beginGesture(key, mode, pointerId, press);
+    };
+
     // Renderer presses carry no client coordinates; the stage capture record
     // (which fires before the canvas handler) supplies them by pointerId.
     // Grip/pip presses are also resolved here: they sit over the matrix DOM,
@@ -237,18 +255,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 const areaId = host.areaAt(frameId(key), point);
                 // Only grip and pip presses reach here: everything else in
                 // the head belongs to the node's own press handler.
-                if (!areaId) continue;
-                if (areaId === 'resize') {
-                    beginGesture(
-                        key,
-                        gestureModeOf(key, 'resize', event.shiftKey) ?? 'resize',
-                        event.pointerId,
-                        press,
-                    );
-                    return;
-                }
-                if (areaId === 'pip') {
-                    host.onGrab?.(key);
+                if (areaId === 'resize' || areaId === 'pip') {
+                    beginAt(key, areaId, event.pointerId, press);
                     return;
                 }
             }
@@ -314,18 +322,9 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
 
     host.onNodePointerDown((payload) => {
         const key = keyOfSuffixed(payload.id, FRAME_SUFFIX);
-        if (!key) return;
-        if (payload.areaId === 'pip') {
-            host.onGrab?.(key);
-            return;
-        }
-        if (payload.areaId !== 'move' && payload.areaId !== 'resize') return;
-        const press = pressAt(payload.pointerId);
-        if (!press) return;
-        const mode = gestureModeOf(key, payload.areaId, press.shift);
-        if (!mode) return;
-        if (mode === 'move') host.onGrab?.(key);
-        beginGesture(key, mode, payload.pointerId ?? -1, press);
+        const areaId = payload.areaId;
+        if (!key || !areaId) return;
+        beginAt(key, areaId, payload.pointerId ?? -1, pressAt(payload.pointerId));
     });
 
     host.onNodeClick((payload) => {

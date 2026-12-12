@@ -9,6 +9,9 @@ import { FRAME_SUFFIX, KEYBOARD_SUFFIX, PANEL_SUFFIX } from './node-ids';
  * renderer's own events.
  */
 
+/** Node-id suffixes whose clicks belong to their own modules, not the space. */
+const CHROME_SUFFIXES: readonly string[] = [FRAME_SUFFIX, PANEL_SUFFIX, KEYBOARD_SUFFIX];
+
 export const createPageSink = (renderer: SpaceGraphRenderer): TerminalSink<RenderModel> => ({
     render: (model) => renderer.setModel(model),
     show: () => undefined,
@@ -17,12 +20,7 @@ export const createPageSink = (renderer: SpaceGraphRenderer): TerminalSink<Rende
         // Frame/docked chrome clicks are frames.ts/docked.ts business;
         // forwarding them to the space would blur typing focus.
         const off = renderer.on('nodeClick', ({ id }) => {
-            if (
-                !id.endsWith(FRAME_SUFFIX) &&
-                !id.endsWith(PANEL_SUFFIX) &&
-                !id.endsWith(KEYBOARD_SUFFIX)
-            )
-                callback(id);
+            if (!CHROME_SUFFIXES.some((suffix) => id.endsWith(suffix))) callback(id);
         });
         return () => off();
     },

@@ -162,13 +162,14 @@ export const savedTermOf = (def: TermDef): SavedTerm => ({
     offset: def.offset,
     panelOpen: def.panelOpen,
     panelSide: def.panelSide,
-    ...(def.panelOffset ? { panelOffset: def.panelOffset } : {}),
-    ...(def.command ? { command: def.command } : {}),
-    ...(def.args?.length ? { args: def.args } : {}),
-    ...(def.titleCustom ? { titleCustom: true } : {}),
-    ...(def.keyboardOpen ? { keyboardOpen: true } : {}),
-    ...(def.keyboardOffset ? { keyboardOffset: def.keyboardOffset } : {}),
-    ...(def.worker ? { worker: true } : {}),
+    panelOffset: def.panelOffset,
+    command: def.command,
+    args: def.args,
+    titleCustom: def.titleCustom,
+    keyboardOpen: def.keyboardOpen,
+    keyboardOffset: def.keyboardOffset,
+    worker: def.worker,
+    // Undefined fields drop out of the stored JSON: absent means default.
     ...(def.kind === 'sim' ? def.shell.snapshotState() : { cwd: def.shell.cwd?.() }),
 });
 
@@ -204,6 +205,8 @@ const sanitizeSavedTerm = (value: unknown, seen: Set<string>): SavedTerm | undef
     const keyboardOffset = pairOf(value['keyboardOffset']);
     const lines = stringsOf(value['lines']);
     const args = stringsOf(value['args']);
+    const panelSide = value['panelSide'];
+    const command = value['command'];
     return {
         key,
         title,
@@ -213,21 +216,18 @@ const sanitizeSavedTerm = (value: unknown, seen: Set<string>): SavedTerm | undef
         rows: clamp(Math.round(grid.rows), MIRROR_MIN_ROWS, MIRROR_MAX_ROWS),
         scale: clamp(grid.scale, 0.4, 2.5),
         offset,
-        ...(panelOffset ? { panelOffset } : {}),
-        ...(value['keyboardOpen'] === true ? { keyboardOpen: true } : {}),
-        ...(keyboardOffset ? { keyboardOffset } : {}),
-        ...(typeof value['cwd'] === 'string' ? { cwd: value['cwd'] } : {}),
-        ...(lines?.length ? { lines } : {}),
-        ...(value['panelOpen'] === true ? { panelOpen: true } : {}),
-        ...(value['panelSide'] === 'left' || value['panelSide'] === 'right'
-            ? { panelSide: value['panelSide'] }
-            : {}),
-        ...(typeof value['command'] === 'string' && value['command']
-            ? { command: value['command'] }
-            : {}),
-        ...(args?.length ? { args } : {}),
-        ...(value['titleCustom'] === true ? { titleCustom: true } : {}),
-        ...(value['worker'] === true ? { worker: true } : {}),
+        // Undefined entries are not stored, and read back as the default.
+        panelOffset,
+        keyboardOffset,
+        lines: lines?.length ? lines : undefined,
+        args: args?.length ? args : undefined,
+        cwd: typeof value['cwd'] === 'string' ? value['cwd'] : undefined,
+        panelSide: panelSide === 'left' || panelSide === 'right' ? panelSide : undefined,
+        command: typeof command === 'string' && command ? command : undefined,
+        panelOpen: value['panelOpen'] === true ? true : undefined,
+        keyboardOpen: value['keyboardOpen'] === true ? true : undefined,
+        titleCustom: value['titleCustom'] === true ? true : undefined,
+        worker: value['worker'] === true ? true : undefined,
     };
 };
 

@@ -237,6 +237,15 @@ export const drag = async (
 /** The renderer's live viewport (camera zoom and centre). */
 export const viewportOf = (page: Page) => page.evaluate(() => window.__zt.renderer.getViewport());
 
+/** The canvas element's CSS cursor: the face of the hovered affordance. */
+export const cursorOf = (page: Page) =>
+    page.evaluate(() => {
+        const renderer = window.__zt.renderer as unknown as {
+            getSpaceGraph(): { renderer: { renderer: { domElement: HTMLElement } } } | null;
+        };
+        return renderer.getSpaceGraph()?.renderer.renderer.domElement.style.cursor;
+    });
+
 export const typeIn = async (page: Page, key: string, text: string): Promise<void> => {
     const row = await cellCenter(page, key, 0, 2);
     await page.mouse.click(row.x, row.y);
