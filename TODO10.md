@@ -100,6 +100,16 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   New e2e: stale modifiers after reopen, find closes rename. Verified:
   app typecheck, ESLint, Prettier, 40 unit tests, 69/69 e2e at 2 workers
   in 2.4 min.
+- 2026-12-12 — Refactor pass on native chrome and host seams: frames
+  resolve head/grip/pip hit areas and their anchors from the live core
+  areas (one geometry, and the drawn pip width replaces the estimate that
+  disagreed with it), docked plates build and match node ids through
+  `node-ids.ts`, the `__zt` surface drops seven uncalled methods, 28
+  single-file types leave the module surface, and scale labels,
+  focus-and-frame, `cd` and the test canvas sampling each keep one seam.
+  Verified: app typecheck, ESLint, Prettier, 40 unit tests, 69/69 e2e at
+  2 workers in 2.7 min (an alternate port; the 5188 dev server kept
+  running).
 
 ## Revision notes
 
