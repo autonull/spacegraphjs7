@@ -36,7 +36,7 @@ const SHORTCUT_HELP: readonly (readonly [string, string])[] = [
     ['wheel', 'scroll history · <kbd>Shift</kbd>+wheel pages'],
 ];
 
-export type BarsHost = {
+type BarsHost = {
     readonly bar: HTMLElement;
     readonly input: HTMLInputElement;
     readonly okButton: HTMLElement;

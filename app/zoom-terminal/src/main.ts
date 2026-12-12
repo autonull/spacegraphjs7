@@ -502,7 +502,6 @@ const boot = async (): Promise<void> => {
         fitAll,
         fitTerminal,
         fitPanel,
-        toggleBroadcast: () => focus.toggleBroadcast(),
         addNote,
     });
 };

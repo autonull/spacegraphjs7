@@ -20,15 +20,16 @@ import type { Terms } from './terms';
  * same seams the UI does; nothing reaches past them.
  */
 
-export type ApiHost = {
+type ApiHost = {
     readonly renderer: SpaceGraphRenderer;
+    /** The live space, for terminal screen text. */
     space(): TerminalTuiSpaceController | undefined;
     metaframes(): { pointerId: number; affordance: string; key: string }[];
     notes(): NotesController | undefined;
     terms: Terms;
     satellites: Satellites;
     keyboards: Keyboards;
-    bars: Pick<Bars, 'toggleHelp' | 'rename'>;
+    bars: Pick<Bars, 'rename'>;
     shortcuts: Pick<Shortcuts, 'copySelection'>;
     overlays: Pick<Overlays, 'getSelection' | 'textOf'>;
     frames: Pick<FramesHandle, 'anchorPoint' | 'hoverState'>;
@@ -40,7 +41,6 @@ export type ApiHost = {
     fitAll(): void;
     fitTerminal(key: string): void;
     fitPanel(key: string): void;
-    toggleBroadcast(): void;
     addNote(): void;
 };
 
@@ -111,6 +111,11 @@ const createApi = (host: ApiHost) => {
     const { terms, satellites, keyboards } = host;
     const areaRectOf = (nodeId: string, areaId: string) =>
         areaWorldRect(host.renderer, nodeId, areaId);
+    /** A live node area's centre on screen. */
+    const centreOfArea = (nodeId: string, areaId: string) => {
+        const rect = areaRectOf(nodeId, areaId);
+        return rect ? centreOf(rect) : undefined;
+    };
     const screenPointOf = (world: { x: number; y: number }) => {
         const point = host.renderer.projectWorld?.([world.x, world.y, 0]);
         const rect = host.renderer
@@ -137,7 +142,6 @@ const createApi = (host: ApiHost) => {
     return {
         ready: true,
         renderer: host.renderer,
-        space: () => host.space(),
         metaframes: () => host.metaframes(),
         mode: () => terms.mode(),
         defs: () =>
@@ -150,7 +154,6 @@ const createApi = (host: ApiHost) => {
                 offset,
                 kind,
             })),
-        active: () => host.space()?.active() ?? '',
         focused: () => host.focusedKey(),
         text: (key: string) =>
             (host.space()?.snapshot(key)?.lines ?? []).map((line) => line.text).join('\n'),
@@ -159,9 +162,6 @@ const createApi = (host: ApiHost) => {
         duplicate: (key: string) => terms.duplicateTerminal(key),
         rename: (key: string, title: string) => host.bars.rename(key, title),
         severPty: (key: string) => host.defOf(key)?.shell.sever?.(),
-        toggleHelp: () => host.bars.toggleHelp(),
-        removeTerminal: (key: string) => terms.removeTerminal(key),
-        reopenClosed: () => terms.reopenClosed(),
         closedCount: () => terms.closedCount(),
         fitAll: () => host.fitAll(),
         fitTerminal: (key: string) => host.fitTerminal(key),
@@ -194,21 +194,16 @@ const createApi = (host: ApiHost) => {
                 const world = host.frames.anchorPoint(key, areaId);
                 return world ? screenPointOf(world) : undefined;
             }
-            const rect = areaRectOf(frameId(key), areaId);
-            return rect ? centreOf(rect) : undefined;
+            return centreOfArea(frameId(key), areaId);
         },
-        dockPoint: (id: string, areaId: string) => {
-            // Docked plate areas are core-generated, resolved live like frame areas.
-            const rect = areaRectOf(id, areaId);
-            return rect ? centreOf(rect) : undefined;
-        },
+        // Docked plate areas are core-generated, resolved live like frame areas.
+        dockPoint: centreOfArea,
         dockArea: (id: string, areaId: string) => {
             const rect = areaRectOf(id, areaId);
             return rect ? screenBoxOf(rect) : undefined;
         },
         frameHover: () => host.frames.hoverState(),
         capabilities: () => [...CAPABILITIES],
-        toggleBroadcast: () => host.toggleBroadcast(),
         addNote: () => host.addNote(),
         panels: () => satellites.openKeys(terms.defs),
         panelOpen: (key: string) => host.defOf(key)?.panelOpen ?? false,

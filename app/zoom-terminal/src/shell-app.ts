@@ -104,11 +104,6 @@ export const createShellApp = (
     const startWorker = (): void => startJob('worker', [], 2000);
     if (opts.worker) startWorker();
 
-    const resolveDir = (arg: string): string | undefined => {
-        const path = resolvePath(state.cwd, arg);
-        return state.dirs.has(path) ? path : undefined;
-    };
-
     /** Link a new entry under its parent; a missing directory is reported. */
     const linkNew = (arg: string, command: string, entry: (name: string) => string) => {
         const path = resolvePath(state.cwd, arg);
@@ -138,8 +133,8 @@ export const createShellApp = (
             else push(`ls: no such path: ${arg}`);
         },
         cd: (arg) => {
-            const target = resolveDir(arg || '~');
-            if (target) state.cwd = target;
+            const target = resolvePath(state.cwd, arg || '~');
+            if (state.dirs.has(target)) state.cwd = target;
             else push(`cd: no such directory: ${arg}`);
         },
         pwd: () => push(state.cwd),

@@ -30,7 +30,7 @@ type OverlaySnapshot = {
     readonly cursor: { readonly x: number; readonly y: number } | null | undefined;
 };
 
-export type OverlaysHost = {
+type OverlaysHost = {
     readonly stage: HTMLElement;
     defOf(key: string): TermDef | undefined;
     focusedDef(): TermDef | undefined;

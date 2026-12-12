@@ -2,7 +2,7 @@ import type { RenderModel } from '@spacegraphjs/renderer';
 import type { PlateHeadItem, PlateItem, PlateRow } from 'spacegraphjs/types';
 import type { ChromeColors } from './theme';
 import { zAsc, type TermDef } from './layout';
-import { keyOfSuffixed, screenId } from './node-ids';
+import { keyOfNode, screenId } from './node-ids';
 import { insideRect, offsetOrZero, trackPresses, type Rect } from './util';
 
 /** Gap between a terminal and its docked satellite, in world units. */
@@ -74,9 +74,10 @@ export type Docked = {
     contains(point: { x: number; y: number }): boolean;
 };
 
-export type DockedConfig = DockedHost & {
-    /** Node-id suffix (`:panel`) and edge id/kind per terminal. */
-    readonly suffix: string;
+type DockedConfig = DockedHost & {
+    /** The plate's node id and edge id/kind per terminal. */
+    /** The plate's node id for a terminal key (`build:panel`). */
+    readonly nodeId: (key: string) => string;
     readonly edgeId: (key: string) => string;
     readonly edgeKind: string;
     readonly noun: string;
@@ -135,7 +136,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         // Per-window z band (see render.ts): the satellite rides just above
         // its owner's screen (rank + 0.5), below the next window (rank + 1).
         return {
-            id: `${def.key}${cfg.suffix}`,
+            id: cfg.nodeId(def.key),
             kind: 'plate',
             label: cfg.labelOf(def),
             position: [position[0], position[1], (ranks.get(def.key) ?? 0) + 0.9],
@@ -207,7 +208,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
             return;
         }
         if (areaId === 'body') return;
-        if (pointerId !== undefined) rememberPress(pointerId, `${key}${cfg.suffix}`, areaId);
+        if (pointerId !== undefined) rememberPress(pointerId, cfg.nodeId(key), areaId);
         cfg.press(key, areaId, true, { setOpen });
     };
 
@@ -222,7 +223,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
             if (!point || !cfg.overDom(point)) return;
             const def = defAt(point);
             if (!def) return;
-            const areaId = cfg.areaAt(`${def.key}${cfg.suffix}`, point);
+            const areaId = cfg.areaAt(cfg.nodeId(def.key), point);
             if (!areaId) return;
             handlePress(def.key, areaId, event.pointerId, {
                 x: event.clientX,
@@ -234,15 +235,21 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         true,
     );
 
+    /** A docked plate id's terminal key; other surfaces (frames) are not ours. */
+    const keyOf = (id: string | undefined): string | undefined => {
+        const key = id && keyOfNode(id);
+        return key && cfg.nodeId(key) === id ? key : undefined;
+    };
+
     cfg.onNodePointerDown((payload) => {
-        const key = keyOfSuffixed(payload.id, cfg.suffix);
+        const key = keyOf(payload.id);
         if (!key || !payload.areaId) return;
         const client = pressAt(payload.pointerId);
         if (!client && (payload.areaId === 'head' || payload.areaId === 'title')) return;
         handlePress(key, payload.areaId, payload.pointerId, client ?? { x: 0, y: 0 });
     });
     cfg.onNodeClick((payload) => {
-        const key = keyOfSuffixed(payload.id, cfg.suffix);
+        const key = keyOf(payload.id);
         if (!key || !payload.areaId) return;
         // A title tap lands at pointerup (window handler below); the click
         // path here is the mirror's synthesized activation only.
@@ -252,7 +259,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         }
         if (payload.areaId === 'head' || payload.areaId === 'body') return;
         if (payload.pointerId !== undefined) {
-            if (consumePress(payload.pointerId, `${key}${cfg.suffix}`, payload.areaId)) return;
+            if (consumePress(payload.pointerId, cfg.nodeId(key), payload.areaId)) return;
         }
         cfg.press(key, payload.areaId, false, { setOpen });
     });
@@ -305,7 +312,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
             return openDefs(defs).map((def) => ({
                 id: cfg.edgeId(def.key),
                 source: screenId(def.key),
-                target: `${def.key}${cfg.suffix}`,
+                target: cfg.nodeId(def.key),
                 kind: cfg.edgeKind,
             }));
         },

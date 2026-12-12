@@ -11,7 +11,7 @@ import { barKeys, closeBar, openBar, setPressed } from './util';
  * geometry; this module owns the find bar, its state, and the scan cache.
  */
 
-export type FindHost = {
+type FindHost = {
     readonly bar: HTMLElement;
     readonly input: HTMLInputElement;
     readonly count: HTMLElement;

@@ -40,7 +40,7 @@ export const cellBlockRect = (
 });
 
 /** One selected row: its first cell and its end (exclusive). */
-export type CellRun = { readonly y: number; readonly from: number; readonly to: number };
+type CellRun = { readonly y: number; readonly from: number; readonly to: number };
 
 /**
  * A selection as its covered rows: the tail of the first, whole middle rows,

@@ -28,7 +28,7 @@ const DEFAULT_CELL: TerminalTuiCell = {
     link: '',
 };
 
-export type PtySessionHandle = TermSession & { readonly ready: Promise<boolean> };
+type PtySessionHandle = TermSession & { readonly ready: Promise<boolean> };
 
 export const createPtySession = (
     columns: number,

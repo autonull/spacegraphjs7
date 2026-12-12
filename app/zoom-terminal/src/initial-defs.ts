@@ -7,7 +7,7 @@ import {
     type TermDef,
 } from './layout';
 
-export type InitialDefsHost = {
+type InitialDefsHost = {
     makeDef(opts: MakeDef): TermDef;
     /** URL program override for the first window (`?program` / `?args`). */
     readonly program?: string;

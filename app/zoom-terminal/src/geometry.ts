@@ -19,7 +19,7 @@ import {
  * the projection the host lends in — no element measurements anywhere.
  */
 
-export type GeometryHost = {
+type GeometryHost = {
     projectWorld(point: readonly [number, number, number]): { x: number; y: number } | undefined;
     /** Model-space bounds per terminal, filled by each projection. */
     worldRects: Map<string, WorldRect>;

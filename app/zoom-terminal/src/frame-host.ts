@@ -10,7 +10,8 @@ import type { Satellites } from './satellite';
 import type { Shortcuts } from './shortcuts';
 import type { Terms } from './terms';
 import type { ChromeColors } from './theme';
-import type { Rect } from './util';
+import { scaleLabel, type Rect } from './util';
+import { areaIdAt, areaWorldRect } from './live-node';
 
 /**
  * The frame host: mounts the window frames and owns every frame action
@@ -19,7 +20,7 @@ import type { Rect } from './util';
  * construction and the shared mode chip.
  */
 
-export type FrameHostContext = {
+type FrameHostContext = {
     readonly stage: HTMLElement;
     readonly renderer: SpaceGraphRenderer;
     readonly colors: ChromeColors;
@@ -82,6 +83,8 @@ export const mountFrameHost = (host: FrameHostContext): FramesHandle => {
         worldRectOf: host.worldRectOf,
         pxPerUnit: host.pxPerUnit,
         worldAt: host.worldAt,
+        areaAt: (nodeId, point) => areaIdAt(host.renderer, nodeId, point),
+        areaRectOf: (nodeId, areaId) => areaWorldRect(host.renderer, nodeId, areaId),
         colors: host.colors,
         fontFamily: host.fontFamily,
         onNodePointerDown: rendererEvent(host.renderer, 'nodePointerDown'),
@@ -126,7 +129,7 @@ export const mountFrameHost = (host: FrameHostContext): FramesHandle => {
             if (!def) return;
             def.scale = scale;
             host.relayout();
-            host.status(`${def.title} font ${scale.toFixed(2)}×`);
+            host.status(`${def.title} font ${scaleLabel(scale)}`);
         },
         onSettled: host.saveLayout,
         onAction: (key, action) => actions[action](key, host.defOf(key)),

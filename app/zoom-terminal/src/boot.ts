@@ -21,7 +21,7 @@ import { setPressed } from './util';
 
 const MINIMAP_KEY = 'zoom-terminal:minimap-v1';
 
-export type BootHost = {
+type BootHost = {
     readonly renderer: SpaceGraphRenderer;
     readonly stage: HTMLElement;
     readonly terms: Terms;

@@ -24,8 +24,7 @@ import {
     MIN_ROWS,
     MIN_SCALE,
     NOTE_MIN_HEIGHT,
-    headRectOf,
-    insideRect,
+    scaleLabel,
     trackPresses,
 } from './util';
 
@@ -48,7 +47,7 @@ export type FrameAction =
 type FramePress = { id: string; areaId?: string; pointerId?: number };
 type FrameHover = { id?: string; areaId?: string };
 
-export type FramesHost = {
+type FramesHost = {
     readonly stage: HTMLElement;
     readonly keys: () => readonly string[];
     defOf(key: string): TermDef | undefined;
@@ -57,6 +56,10 @@ export type FramesHost = {
     readonly worldRectOf: (key: string) => WorldRect | undefined;
     readonly pxPerUnit: () => { readonly sx: number; readonly sy: number } | undefined;
     readonly worldAt: (clientX: number, clientY: number) => { x: number; y: number } | undefined;
+    /** The winning area id of a live frame node at a world point (`move`, `resize`, …). */
+    areaAt(nodeId: string, point: { x: number; y: number }): string | undefined;
+    /** A live frame node's area rect in world units, for anchors. */
+    areaRectOf(nodeId: string, areaId: string): WorldRect | undefined;
     readonly colors: ChromeColors;
     readonly fontFamily: string;
     onMove(key: string, dxWorld: number, dyWorld: number): void;
@@ -145,7 +148,7 @@ const leftItemsOf = (def: TermDef | undefined, status: FrameStatus) =>
                   : []),
               ...(status.idle ? [chip('idle', status.idle, 'muted')] : []),
               button('font-down', '−', 'Decrease font size (Ctrl+Shift+-)'),
-              chip('scale', `${def.scale.toFixed(2)}×`, 'accent'),
+              chip('scale', scaleLabel(def.scale), 'accent'),
               button('font-up', '+', 'Increase font size (Ctrl+Shift+=)'),
           ]
         : [];
@@ -181,49 +184,6 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     let gesture: Gesture | undefined;
     let hover: { key: string; areaId?: string } | undefined;
     const pressAt = trackPresses(host.stage);
-
-    /** World rects of a frame's chrome parts (y-up min corner), for hit tests. */
-    const chromeRectsOf = (key: string) => {
-        const rect = host.worldRectOf(key);
-        if (!rect) return undefined;
-        const right = rect.x + rect.width;
-        const top = rect.y + rect.height;
-        const status = host.statusOf(key);
-        const scrollOffset = scrollOffsetOf(status);
-        const pipW =
-            scrollOffset > 0 ? String(scrollOffset).length * 7 + 16 : FRAME_METRICS.pipSize;
-        return {
-            rect,
-            head: headRectOf(rect, HEAD_H),
-            grip: {
-                x: right - FRAME_METRICS.gripSize,
-                y: rect.y - FRAME_METRICS.gripOverhang,
-                width: FRAME_METRICS.gripSize + FRAME_METRICS.gripOverhang,
-                height: FRAME_METRICS.gripSize + FRAME_METRICS.gripOverhang,
-            },
-            pip:
-                status.unread || status.busy || scrollOffset > 0
-                    ? {
-                          x: right - FRAME_METRICS.pipPad - pipW,
-                          y: top - FRAME_METRICS.pipPad - FRAME_METRICS.pipSize,
-                          width: pipW,
-                          height: FRAME_METRICS.pipSize,
-                      }
-                    : undefined,
-        };
-    };
-
-    /** The chrome part a world point lands on: grip and pip first, the head last. */
-    const hitAreaOf = (
-        point: { x: number; y: number },
-        chrome: NonNullable<ReturnType<typeof chromeRectsOf>>,
-    ): 'grip' | 'pip' | 'head' | undefined => {
-        for (const part of ['grip', 'pip'] as const) {
-            const rect = chrome[part];
-            if (rect && insideRect(point.x, point.y, rect)) return part;
-        }
-        return insideRect(point.x, point.y, chrome.head) ? 'head' : undefined;
-    };
 
     /** The gesture a press on `areaId` starts; Shift grows a terminal's font. */
     const gestureModeOf = (
@@ -274,10 +234,11 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             if (!point) return;
             // Keys arrive bottom-to-top; grips and pips are hit topmost-first.
             for (const key of [...host.keys()].reverse()) {
-                const chrome = chromeRectsOf(key);
-                if (!chrome) continue;
-                const hit = hitAreaOf(point, chrome);
-                if (hit === 'grip') {
+                const areaId = host.areaAt(frameId(key), point);
+                // Only grip and pip presses reach here: everything else in
+                // the head belongs to the node's own press handler.
+                if (!areaId) continue;
+                if (areaId === 'resize') {
                     beginGesture(
                         key,
                         gestureModeOf(key, 'resize', event.shiftKey) ?? 'resize',
@@ -286,7 +247,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                     );
                     return;
                 }
-                if (hit === 'pip') {
+                if (areaId === 'pip') {
                     host.onGrab?.(key);
                     return;
                 }
@@ -439,13 +400,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     window.addEventListener('pointerup', endGesture);
     window.addEventListener('pointercancel', endGesture);
 
-    const chromeAt = (point: { x: number; y: number }): boolean => {
-        for (const key of host.keys()) {
-            const chrome = chromeRectsOf(key);
-            if (chrome && hitAreaOf(point, chrome)) return true;
-        }
-        return false;
-    };
+    const chromeAt = (point: { x: number; y: number }): boolean =>
+        host.keys().some((key) => host.areaAt(frameId(key), point) !== undefined);
 
     return {
         nodes,
@@ -456,14 +412,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         },
         chromeAt,
         anchorPoint: (key, part) => {
-            const rect = host.worldRectOf(key);
-            if (!rect) return undefined;
-            return part === 'head'
-                ? { x: rect.x + rect.width / 2, y: rect.y + rect.height + HEAD_H / 2 }
-                : {
-                      x: rect.x + rect.width - FRAME_METRICS.gripSize / 2,
-                      y: rect.y + FRAME_METRICS.gripSize / 2,
-                  };
+            const rect = host.areaRectOf(frameId(key), part === 'head' ? 'move' : 'resize');
+            return rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : undefined;
         },
         hoverState: () => hover,
     };

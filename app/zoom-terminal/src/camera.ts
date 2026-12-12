@@ -10,7 +10,7 @@ import { keyboardId, panelId, screenId } from './node-ids';
  * the core snaps them under reduced motion; boot passes 0.
  */
 
-export type CameraHost = {
+type CameraHost = {
     readonly renderer: SpaceGraphRenderer;
     defs(): readonly TermDef[];
     noteKeys(): readonly string[];

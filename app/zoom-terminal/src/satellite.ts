@@ -1,9 +1,10 @@
 import { clamp } from '@spacegraphjs/renderer';
 import { createDocked, DOCK_GAP, type Docked, type DockedHost } from './docked';
-import { PANEL_SUFFIX } from './node-ids';
+import { panelId } from './node-ids';
 import type { TermDef } from './layout';
 import {
     fractionSize,
+    scaleLabel,
     offsetOrZero,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
@@ -39,7 +40,7 @@ type SatelliteAct =
     | 'duplicate'
     | 'rename';
 
-export type SatelliteHost = DockedHost & {
+type SatelliteHost = DockedHost & {
     resize(key: string, columns: number, rows: number): void;
     /** Clone a terminal (cwd/grid/font/side); its satellite starts closed. */
     duplicate?(key: string): void;
@@ -99,7 +100,7 @@ const plateOf = (def: TermDef) => ({
     titleAriaLabel: `${def.title} controls — rename terminal`,
     headItems: [{ act: 'hide', label: '×', ariaLabel: 'Hide panel' }],
     rows: [
-        stepperRow('Font', `${def.scale.toFixed(2)}×`, 'font-down', 'font-up'),
+        stepperRow('Font', scaleLabel(def.scale), 'font-down', 'font-up'),
         stepperRow('Cols', `${def.columns}`, 'cols-down', 'cols-up'),
         stepperRow('Rows', `${def.rows}`, 'rows-down', 'rows-up'),
     ],
@@ -152,7 +153,7 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
             if (action === 'fit') host.fit(key);
             else if (action === 'hide') host.status(`${def.title} panel closed`);
             else if (action.startsWith('font'))
-                host.status(`${def.title} font ${def.scale.toFixed(2)}×`);
+                host.status(`${def.title} font ${scaleLabel(def.scale)}`);
             else if (action === 'reset') host.status(`${def.title}: size and look reset`);
         };
         const stepper = STEPPERS[action];
@@ -193,7 +194,7 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
 
     const docked = createDocked({
         ...host,
-        suffix: PANEL_SUFFIX,
+        nodeId: panelId,
         edgeId: (key) => `${key}:satellite-link`,
         edgeKind: 'satellite',
         noun: 'panel',

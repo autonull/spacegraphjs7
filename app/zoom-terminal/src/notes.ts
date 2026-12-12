@@ -42,7 +42,7 @@ type Note = {
     height: number;
 };
 
-export type NotesHost = {
+type NotesHost = {
     readonly stage: HTMLElement;
     /** World point → the stage's own screen space (the canvas origin). */
     readonly projectWorld: (

@@ -10,7 +10,7 @@ import {
  * it. The snapshot comes from the host; a changed range re-projects once.
  */
 
-export type LinkHover = {
+type LinkHover = {
     /** The bare-URL range under the pointer in this window, if any. */
     of(key: string): TerminalLinkRange | null;
     /** Underline state for the hovered segment (`undefined` clears). */

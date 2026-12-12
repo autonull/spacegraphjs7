@@ -58,7 +58,7 @@ const SHIFTED: Readonly<Record<string, string>> = {
     '`': '~',
 };
 
-export type KeySequenceMods = {
+type KeySequenceMods = {
     readonly shift?: boolean;
     readonly ctrl?: boolean;
     readonly alt?: boolean;

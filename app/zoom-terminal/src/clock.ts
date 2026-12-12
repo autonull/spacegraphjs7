@@ -12,7 +12,7 @@ import { announceCopy } from './util';
  * the host callbacks; this module owns only the cadence and the sweep.
  */
 
-export type ClockHost = {
+type ClockHost = {
     terms: Terms;
     space(): TerminalTuiSpaceController | undefined;
     find: Pick<Find, 'refreshIfActive'>;

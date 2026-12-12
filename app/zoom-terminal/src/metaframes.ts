@@ -6,7 +6,7 @@ import { FRAME_SUFFIX, NOTE_PREFIX, SCREEN_SUFFIX } from './node-ids';
  * changes become the declared affordance of each hovered node, keyed by pointer.
  */
 
-export type MetaFrameHover = { id?: string; areaId?: string };
+type MetaFrameHover = { id?: string; areaId?: string };
 
 /** The affordance a hovered node offers, when it declares one. */
 export const affordanceOf = (hover: MetaFrameHover): string | undefined => {
@@ -16,7 +16,7 @@ export const affordanceOf = (hover: MetaFrameHover): string | undefined => {
     return undefined;
 };
 
-export type Metaframes = {
+type Metaframes = {
     active(): { pointerId: number; affordance: string; key: string }[];
 };
 

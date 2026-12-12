@@ -15,7 +15,7 @@ import { setPressed } from './util';
  * space, chrome, overlays and clock surfaces these ride on.
  */
 
-export type FocusHost = {
+type FocusHost = {
     defOf(key: string): TermDef | undefined;
     terms: Pick<Terms, 'raise' | 'defs'>;
     space(): TerminalTuiSpaceController | undefined;

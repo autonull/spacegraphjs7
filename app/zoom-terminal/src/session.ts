@@ -4,7 +4,7 @@ import type { TerminalMirrorSnapshot, TerminalTuiApp } from 'spacegraphjs/termin
 export type ScreenCause = 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title';
 
 /** The listener set behind `TermSession.onScreen`: one registry per session. */
-export type ScreenEmitter = {
+type ScreenEmitter = {
     onScreen(listener: (cause: ScreenCause) => void): void;
     notify(cause: ScreenCause): void;
     clear(): void;

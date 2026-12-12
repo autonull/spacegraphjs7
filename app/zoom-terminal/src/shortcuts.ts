@@ -27,7 +27,7 @@ import {
 
 type Controller = NonNullable<ReturnType<TerminalTuiSpaceController['controller']>>;
 
-export type ShortcutsHost = {
+type ShortcutsHost = {
     defOf(key: string): TermDef | undefined;
     focusedKey(): string | undefined;
     broadcastOn(): boolean;
@@ -152,21 +152,19 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         else host.status('nothing focused to close');
     };
 
-    const cycleFocus = (step: number): void => {
-        if (!terms.defs.length) return;
-        const index = terms.defs.findIndex((def) => def.key === focusedKey());
-        const next = terms.defs[(index + step + terms.defs.length) % terms.defs.length];
-        if (next) {
-            host.setFocused(next.key);
-            host.fitTerminal(next.key);
-        }
-    };
-
-    const focusNth = (n: number): void => {
-        const def = terms.defs[n - 1];
+    /** Focus and frame one window by index, when it exists. */
+    const focusIndex = (index: number): void => {
+        const def = terms.defs[index];
         if (!def) return;
         host.setFocused(def.key);
         host.fitTerminal(def.key);
+    };
+
+    const cycleFocus = (step: number): void => {
+        const count = terms.defs.length;
+        if (!count) return;
+        const index = terms.defs.findIndex((def) => def.key === focusedKey());
+        focusIndex((index + step + count) % count);
     };
 
     /** Ctrl+Shift chords reach the app; everything else belongs to the terminal.
@@ -196,7 +194,8 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         if (event.code === 'Minus') return () => host.adjustFont(-1);
         if (event.code === 'Slash') return () => host.bars.toggleHelp();
         const digit = /^Digit(\d)$/.exec(event.code);
-        if (digit) return digit[1] === '0' ? () => host.fitAll() : () => focusNth(Number(digit[1]));
+        if (digit)
+            return digit[1] === '0' ? () => host.fitAll() : () => focusIndex(Number(digit[1]) - 1);
         return CHORDS[event.key.toLowerCase()];
     };
 

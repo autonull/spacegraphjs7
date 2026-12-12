@@ -1,5 +1,5 @@
 import { createDocked, DOCK_GAP, type Docked, type DockedHost } from './docked';
-import { KEYBOARD_SUFFIX } from './node-ids';
+import { keyboardId } from './node-ids';
 import { sequenceForToken } from './keys';
 import type { TermDef } from './layout';
 import { fractionSize, offsetOrZero } from './util';
@@ -12,7 +12,7 @@ import { fractionSize, offsetOrZero } from './util';
  * Shift/Ctrl/Alt are sticky one-shot modifiers: tap ⌃ then C for Ctrl+C.
  */
 
-export type KeyboardHost = DockedHost & {
+type KeyboardHost = DockedHost & {
     /** Send text to a terminal as typed input (focus follows). */
     input(key: string, text: string): void;
 };
@@ -155,7 +155,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
 
     return createDocked({
         ...host,
-        suffix: KEYBOARD_SUFFIX,
+        nodeId: keyboardId,
         edgeId: (key) => `${key}:keyboard-link`,
         edgeKind: 'keyboard',
         noun: 'keyboard',

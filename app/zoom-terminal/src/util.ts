@@ -118,6 +118,9 @@ export const barKeys = (
     });
 };
 
+/** A font scale as its chrome label: two decimals and the × glyph. */
+export const scaleLabel = (scale: number): string => `${scale.toFixed(2)}×`;
+
 /** Set an aria-pressed toggle to `pressed`. */
 export const setPressed = (el: HTMLElement, pressed: boolean): void =>
     el.setAttribute('aria-pressed', String(pressed));
@@ -138,15 +141,6 @@ export const actButton = (
     `<button type="button" ${attr}="${act}" title="${title}"${
         ariaLabel ? ` aria-label="${ariaLabel}"` : ''
     }>${glyph}</button>`;
-
-/** Forget recorded press points as their pointers end (stage capture). */
-const forgetPresses = (stage: HTMLElement, presses: { delete(pointerId: number): void }): void => {
-    const drop = (event: PointerEvent): void => {
-        presses.delete(event.pointerId);
-    };
-    stage.addEventListener('pointerup', drop, true);
-    stage.addEventListener('pointercancel', drop, true);
-};
 
 /** A stage press point by pointerId (renderer presses carry no client coords). */
 type PressPoint = {
@@ -175,7 +169,11 @@ export const trackPresses = (
         },
         true,
     );
-    forgetPresses(stage, presses);
+    const drop = (event: PointerEvent): void => {
+        presses.delete(event.pointerId);
+    };
+    stage.addEventListener('pointerup', drop, true);
+    stage.addEventListener('pointercancel', drop, true);
     return (pointerId) => (pointerId === undefined ? undefined : presses.get(pointerId));
 };
 

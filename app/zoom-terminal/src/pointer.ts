@@ -19,7 +19,7 @@ import { wheelLines, type Grid } from './cell-math';
 
 type PointerCell = NonNullable<ReturnType<Geometry['cellAtPointer']>>;
 
-export type PointerHost = {
+type PointerHost = {
     readonly stage: HTMLElement;
     defOf(key: string): TermDef | undefined;
     setFocused(key: string): void;

@@ -6,9 +6,9 @@ import type { Terms } from './terms';
  * without replacing existing simulated windows.
  */
 
-export type ModeChip = { paint(): void };
+type ModeChip = { paint(): void };
 
-export type ModeChipHost = {
+type ModeChipHost = {
     readonly chip: HTMLElement;
     terms: Pick<Terms, 'mode' | 'ptyShell' | 'defs' | 'probePty'>;
     status(text: string): void;

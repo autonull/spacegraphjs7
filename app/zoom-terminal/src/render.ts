@@ -23,7 +23,7 @@ import type { Rect } from './util';
 
 export type WorldRect = Rect;
 
-export type ProjectionHost = {
+type ProjectionHost = {
     defs(): readonly TermDef[];
     snapshotOf(key: string): TerminalTuiSnapshot | undefined;
     extraNodes(defs: readonly TermDef[]): RenderModel['nodes'];
