@@ -112,10 +112,14 @@ export const createTerms = (host: TermsHost): Terms => {
      * Returns false (and unregisters) when the space refuses the terminal. */
     const launch = (def: TermDef): boolean => {
         const space = host.space();
-        if (!space) return false;
+        if (!space) {
+            def.shell.dispose();
+            return false;
+        }
         defs.push(def);
         if (!space.addTerminal(toSpaceTerminal(def))) {
             defs.splice(defs.indexOf(def), 1);
+            def.shell.dispose();
             return false;
         }
         host.wireScreen(def);
