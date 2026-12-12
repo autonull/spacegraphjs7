@@ -73,8 +73,16 @@ const liveEl = el('a11y-live');
 
 /** The menubar line, mirrored to the polite live region for screen readers. */
 const status = (text: string): void => {
-    statusEl.textContent = text;
-    liveEl.textContent = text;
+    if (statusEl.textContent !== text) {
+        statusEl.textContent = text;
+        // One short fade per change: a cue for status, never a loop.
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+            statusEl.animate?.([{ opacity: 0.55 }, { opacity: 1 }], {
+                duration: 140,
+                easing: 'ease-out',
+            });
+    }
+    if (liveEl.textContent !== text) liveEl.textContent = text;
 };
 
 /** The space's live views and focus seams, shared by every mount below. */
