@@ -1,11 +1,17 @@
-# TODO11 — Zoom-terminal: finish the cleanup, then lift the reusable seams
+# TODO11 — Zoom-terminal: cleanup, product track and growth
 
 Purpose: TODO10 closed shell-first startup, the smaller roots and the
-fast loop. This plan finishes the remaining refactor register from the
-2026-12-12 survey (duplicated text internals, press attribution, field
-enumeration, shortcut knowledge) and then lifts the seams that other
-SpaceGraph hosts can reuse. The app stays the reference consumer; the
-library gains only what a second consumer or a renderer gap justifies.
+fast loop. This plan has two tracks. **Cleanup** finishes the duplicate
+register from the 2026-12-12 survey where it still pays. **Product**
+turns the app into a daily driver: sessions that survive a reload,
+workspace documents, a command palette, profiles, annotations, layout
+craft, and finally a desktop shell. A **growth** section says how the
+same card contract reaches review, agent and nested-space walls through
+the SpaceGraph packages and the zooming-UI methodology.
+
+The app stays the reference consumer; the library gains only what a
+second consumer or a renderer gap justifies. Cleanup phases 0–7 keep
+their numbers; the product track is P0–P7.
 
 Read `TODO9.md` §1/§2/§6/§7 for the principles, architecture map, DOM
 island register and decision register; `TODO10.md` §Status log for the
@@ -16,12 +22,12 @@ useful, flexible, reliable, beautiful).
 # app/zoom-terminal/
 pnpm run dev            # pty host + vite
 pnpm run typecheck
-pnpm run test:e2e       # 75 tests, 8 spec files (~2.9 min)
+pnpm run test:e2e       # 75 tests, 8 spec files (~4.2 min, one worker)
 pnpm run shot
 pnpm run render-bench
 
 # repo root
-pnpm exec vitest run app/zoom-terminal/tests   # 52 tests, 12 files
+pnpm exec vitest run app/zoom-terminal/tests   # 56 tests, 14 files
 pnpm run typecheck:root
 pnpm run check
 ```
@@ -47,7 +53,7 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   one terminal layout per projection; shared "no focus" report for
   duplicate/keyboard/panel chords; debug logs dropped; type-only Three
   imports; app typecheck now follows `src/terminal/*` source.
-- A second survey (below) adds items 14–36: hot-path allocations,
+- A second survey (below) adds items 14–38: hot-path allocations,
   five small correctness gaps, test/CI drift, package hygiene and two
   lift candidates (`terminalCellMetrics`, a generic find bar).
 - Remaining known duplication (all confirmed by the survey):
@@ -70,6 +76,65 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
     - The lift register below is a list of opportunities, not a
       contract. Nothing here is promoted without a named second
       consumer or a renderer leak.
+
+## Design after the 2026-12-12 pass
+
+The plan is one design, not a backlog. Four primitives carry every
+feature, and one surface rule keeps the UI coherent.
+
+| Primitive            | Owner    | Holds                                    | Consumers                           |
+| -------------------- | -------- | ---------------------------------------- | ----------------------------------- |
+| **Workspace**        | app      | terms, notes, camera, profiles, theme    | layout, notes, profiles, export     |
+| **Session** registry | PTY host | id → pty, mirror, scrollback, title, cwd | every window, reattach, stats       |
+| **Command** table    | app      | id, label, keys, run, when               | router, help, README check, palette |
+| **Projection**       | app      | one `RenderModel` per document           | windows, notes, guides, satellites  |
+
+**One command palette.** Command palette, window switcher, unread
+digest, global find and jump are one overlay with prefixes (`>`
+commands, `@` windows, `#` notes, `?` text in all windows). One muscle
+memory, three UIs removed.
+
+**Surface rule.** World things live in the world (windows, notes,
+guides, labels). Chrome carries state (frames, pips, minimap). Text
+entry lives in sanctioned DOM islands (find, rename, palette, IME,
+SR). The menubar holds discovery and rare actions. A new feature picks
+its surface before its design.
+
+### Data model
+
+- `TermDef` gains `sessionId?` and `profileId?`; `SavedTerm` gains
+  `sessionId?`.
+- `Workspace` = `{v: 3, name, terms, notes, camera, profiles}` in one
+  storage entry plus an index; `?workspace=<slug>`; export strips
+  `sessionId`.
+- `Annotation` (notes) = `{id, target, body, data}` using the generic
+  `overlays/annotations` contract; `target` is the window key; `data`
+  keeps placement, pin and read-only.
+- `Command` = `{id, label, keys, run, when?}`; the router, help card,
+  README guard and palette all derive from it.
+- `Session` = host-side `{id, pty, mirror, rev, title, cwd, clients,
+detachedAt}`; the page holds only the id and a client adapter.
+
+### Session lifetime
+
+`dispose` means the user closed the window (kill). Socket close means
+the page went away (detach). The host keeps a detached session for
+`ZOOM_TERMINAL_SESSION_TTL` (default 10 min, cap 8) and replays the
+mirror on attach. One client per session; a second tab detaches the
+first with a notice. `sever` is a detach; `reconnect` reattaches. A
+failed attach launches the saved command fresh and reports
+`session lost`. The suite sets the TTL to 0 and asserts `/pty-stats`
+reports zero live sessions after each spec.
+
+### Growth in one line
+
+The app is a **card host**, not a terminal app: the terminal is its
+first card kind, notes the second. A card kind declares its LOD
+(dot = state, glyph = label + badge, card = live surface), its world
+size, its hit areas, its persistence schema and its commands. That is
+what lets the same wall become a review wall, an agent wall or a
+nested project wall without a second architecture. See the growth
+section after the product track.
 
 ## Status log
 
@@ -133,6 +198,13 @@ the `main.ts` budget. Next: Phase 1 chrome batch (`docked`, `satellite`,
 `keyboard`, `frames`, `frame-host`, `geometry`, `page-sink`), then
 interaction, then the budget.
 
+**2026-12-12 — plan reshaped into cleanup, product and growth.** No
+code. Records the four primitives, the one-palette consolidation, the
+session-lifetime split (`dispose` = kill, socket close = detach), the
+palette prefixes and the card-kind contract; reorders the sessions and
+folds the remaining seam batches into the product modules. Landed in
+`PENDING`.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
@@ -195,32 +267,53 @@ re-opens an item already landed.
 | 37  | One `TermsHost` test stub                                                  | `tests/initial-defs.test.ts`; `tests/overlays.test.ts`                               | ~15 test  | tests only                        | 4     |
 | 38  | One affordance-overlay read in `windows.spec`                              | `tests/windows.spec.ts` repeats the canvas query 3×                                  | ~10 test  | tests only                        | 4     |
 
+Cuts and closures after the design pass (2026-12-12):
+
+- Closed by Phase 0 numbers: 14, 15, 16, 17 (no cache pays) and the
+  TODO10 Phase 4 find trigger. Keep the rows as survey evidence; do
+  not implement them.
+- Cut: 2.3 (palette) keeps the sim table and shares only the colour
+  math; no visible change and no shot delta.
+- Deferred: 5.1 until pi-repl adopts `terminalTuiSink`; the remaining
+  lift gates stay a list, not work.
+- Re-scoped: 24 clamps legacy saves on load and documents it.
+- Folded into the product track: 1 with P2/P4, 18 with P0, 20/21 with
+  P0/P5, 22 with P4, 23 with P1, 25 with P2, 26/33 with P7, 29 with
+  P4, 36 with P4, 37/38 with the module that touches them.
+- Items 2.1, 2.2, 6, 7, 8, 10 and 11 land when their file is touched.
+- Kept as written: 19 (landed), 27 (flake-driven only), 30, 31, 32,
+  34, 35 (gated).
+
 The point-helper item (#11) stays as written; #30 is the readback
 helper, not the coordinate wrappers. Item #12 remains local-only.
 
 ## Success criteria
 
-- `pnpm run check` clean at every phase boundary; package
+- `pnpm run check` clean at every session boundary; package
   `typecheck` clean while iterating.
-- The app's own ~6,670 source lines do not grow; the target after
-  Phase 1–4 is **≤ 6,150 lines** with `main.ts` **≤ 420**.
-- No duplicated block remains from the register: one styled-row
-  coalescer, one match-markup helper, one palette, one find hit path,
-  one stage press path, one shortcut table.
+- Cleanup does not grow the app: the kept cleanup items land inside
+  the product modules, `main.ts` ends **≤ 500**, and the source total
+  is measured per session. Product modules may add lines by design;
+  every one lands with the seam groups it needs.
+- One source of truth per primitive: one workspace document, one
+  session registry, one command table, one command palette, one
+  projection.
+- No duplicated block remains from the kept register: one styled-row
+  coalescer when touched, one match-markup helper, one find hit path,
+  one stage press path.
 - Behaviour is pinned by tests, not timing: existing e2e stays green
-  with at most the same count; every new pure rule lands with a unit
-  test; every native gesture change lands with an e2e pin.
+  at one worker; every new pure rule lands with a unit test; every
+  native gesture change lands with an e2e pin. The host reports zero
+  live sessions after each spec (TTL 0).
 - Every lift is either (a) consumed by a second app in this repo, or
   (b) closes a renderer gap where a host reaches through
   `renderer.getSpaceGraph()`. A lift must delete more host lines than
-  it adds library lines, and must ship with the consumer migration in
-  the same change.
-- Shots recaptured and reviewed whenever at-rest UI changes (palette,
-  frame/dock labels, notes). A live theme switch leaves no chrome in
-  the old palette, minimap backdrop included.
-- Test waits wait on an observable condition unless a camera glide,
-  typing or animation genuinely needs to settle; the full-run page
-  crash has a recorded cause and fix, not a retry.
+  it adds library lines, and ship with the consumer migration.
+- Shots recaptured and reviewed whenever at-rest UI changes (glyph
+  labels, annotations, frames, minimap). The terminal palette stays
+  visibly unchanged.
+- The renderer page crash has a recorded cause and fix, not a retry;
+  `workers: 1` stays only until that cause is named.
 
 ## Phase 0 — Baseline, measurement and local hygiene (S)
 
@@ -253,15 +346,16 @@ stats surface (the e2e worker count is the one test-infra change).
 
 ## Phase 1 — One seam vocabulary (M)
 
-Batch 1 landed (leaf modules). Chrome and interaction batches are
-next: `FocusSeam`, `ChromeSeam` and `SettleSeam` land with their first
-consumer, not before.
+Batch 1 landed (leaf modules). The rest does not run as its own
+sweep: a seam group lands with the first product module that needs
+it, and each converted module is a separate commit. That is what
+keeps the plan free of refactor-only changes.
 
 The repeated host declarations are real coupling, but a single
-`AppContext` would become a god object. Extract narrow grouped seams in
+`AppContext` would become a god object. Narrow groups live in
 `src/host.ts` (`DefSeam`, `FocusSeam`, `SpaceSeam`, `ChromeSeam`,
-`StatusSeam`, `SettleSeam`, `ProjectionSeam`) and let each module take
-the groups it needs:
+`StatusSeam`, `SettleSeam`, `ProjectionSeam`); a module intersects
+the groups it reads:
 
 ```ts
 type FocusSeam = DefSeam & {
@@ -270,21 +364,20 @@ type FocusSeam = DefSeam & {
 };
 ```
 
-1. Add the seam module and convert the leaf modules first: `camera`,
-   `clock`, `mode-chip`, `notes-lock`, `link-hover`, `metaframes`.
-2. Convert the chrome modules: `docked`, `satellite`, `keyboard`,
-   `frames`, `frame-host`, `geometry`, `page-sink`.
-3. Convert the interaction modules: `shortcuts`, `pointer`, `overlays`,
-   `find`, `bars`, `notes`, `terms`, `api`, `notes-lock`.
-4. In `main.ts`, build one `seams` object and pass `{ ...seams, … }`
-   as each mount's config; keep module-specific config separate
-   (elements, geometry callbacks, bars/find state).
-5. Delete every duplicated `defOf`/`focusedKey`/`status`/`settled`
+1. Done: the leaf modules (`camera`, `clock`, `mode-chip`,
+   `notes-lock`, `link-hover`; `metaframes` has no host seam).
+2. P2 builds one `seams` object in `main.ts` and passes
+   `{ ...seams, … }` as each mount's config; keep module-specific
+   config separate (elements, geometry callbacks, bars/find state).
+3. Convert each remaining module when its product phase touches it:
+   `docked`, `satellite`, `keyboard`, `frames`, `frame-host`,
+   `geometry`, `page-sink` in P2/P5; `shortcuts`, `pointer`,
+   `overlays`, `find`, `bars`, `notes`, `terms`, `api` in P2/P4.
+4. Delete every duplicated `defOf`/`focusedKey`/`status`/`settled`
    declaration that is now a `Pick`/intersection.
 
-Budgets: `main.ts` ≤ 420 lines; host declarations ≤ 180 lines.
-Gate: typecheck + unit tests; no e2e change is expected, but the full
-suite runs once before the commit.
+Budgets: `main.ts` ≤ 500 lines; host declarations ≤ 180 lines.
+Gate: typecheck + unit tests; the full suite once per session.
 
 ## Phase 2 — Renderer text internals (M)
 
@@ -324,30 +417,28 @@ equal the cell-scan snapshot.
 - Unit test: a row with adjacent runs, a match crossing a run boundary
   and a row containing markup characters round-trips identically.
 
-### 2.3 One ANSI palette
+### 2.3 One ANSI palette — cut (design pass)
 
-- Add `src/terminal/palette.ts` with `terminalPaletteColor(index:
-number)` and the canonical 256-colour table. Take the **mirror's**
-  xterm base 16 (`#cd0000`, `#5c5cff`, …) as canonical: it matches the
-  real PTY mirror; the sim table's `#800000`/`#0000ff` is the CSS
-  basic set.
-- `mirror.ts` and `tui.ts` both resolve palette indices through it;
-  delete their private tables and colour math.
-- This is a visible change for simulated shells: recapture shots,
-  record the before/after in the commit body, and keep the PTY window
-  visually unchanged.
+- Cut: no visible palette change. The PTY mirror's xterm table and the
+  sim table's CSS basic 16 both stay.
+- Share only the colour math (`terminalPaletteColor(index)` and the
+  index parsing) between `mirror.ts` and `tui.ts`; that removes the
+  duplication without changing a pixel and needs no shots.
+- Re-open only if a user reports a colour bug or the two tables need a
+  new index (256-colour cube edges).
 
 ### 2.4 Find scanner decision (measure)
 
-- Measure `terminalFindInLines` (plain rows, non-overlapping) against
-  `terminalSearch` (IDs/spans/regex/scope). If a shared hit generator
-  removes the scan loop without adding an adapter, do it; otherwise
-  keep both and record why in the status log. Do not grow the API just
-  to satisfy a line count.
+- Measured: one `terminalFindInLines` scan of 5,024 rows costs
+  0.34–0.62 ms. Decided: both stay. No shared hit generator is
+  justified; `terminalSearch` carries the richer contract and the
+  plain scan is already below the frame budget. Re-open only if a
+  scan crosses ~2 ms or a new matcher must reach scrollback.
+- Do not grow the API just to satisfy a line count.
 
-Exit: styled rows, markup and palette each have one implementation;
-`render.ts`/`tui.ts`/`mirror.ts` shrink; PTY projections stop rescanning
-cells; shots reviewed.
+Exit: styled rows, markup and palette math each have one
+implementation (2.3 shares math only); `render.ts`/`tui.ts` shrink when
+touched; PTY projections stop rescanning cells; no shots change.
 
 ## Phase 3 — App gesture, field and hot-path helpers (L)
 
@@ -414,15 +505,17 @@ cells; shots reviewed.
 - **Minimap background:** `boot.ts` passes `MINIMAP_BG` once and the
   plugin keeps it. Return the plugin handle (or a `setMinimapBackground`
   callback) from boot and update `settings.bgColor` from the theme
-  apply path; a dark→light switch must repaint the map light.
+  apply path; a dark→light switch must repaint the map light. Lands in
+  P4 with unread dots on the same pass.
 - **Legacy notes:** `notes.restore` returns early for any saved v2
   array (empty means none), but a corrupt v1 set sanitizes to zero and
   leaves a blank space. Keep "empty v2 means none"; seed the welcome
-  when the _legacy_ source had entries and all were dropped. Unit test.
-- **Saved bounds:** decide whether a loaded scale 2.5/columns 400 is
-  deliberate legacy tolerance (document it) or must clamp to the
-  interactive 0.55–1.9/180×60 bounds. Do not silently change the
-  existing layout test; make the decision explicit in the status log.
+  when the _legacy_ source had entries and all were dropped. This
+  migration lands once with the workspace document (P1).
+- **Saved bounds:** decided: a loaded scale/grid clamps to the
+  interactive bounds on load (0.55–1.9, 180×60); the layout test pins
+  the clamp and the README documents it. A legacy 2.5 window shrinks
+  once, and no interactive value is re-clamped.
 
 ### 3.8 Hot-path caches and pointer coalescing
 
@@ -450,17 +543,17 @@ cells; shots reviewed.
 
 ## Phase 4 — Shortcut, capability and test knowledge (M)
 
-### 4.1 One shortcut table
+### 4.1 One shortcut table — keystone
 
-- Add `src/shortcuts-table.ts`: one entry per binding
-  (`key`/`code`, help label, run action id, `app`|`gesture` kind).
-  `shortcuts.ts` builds its command map from it (including the
-  `Digit`/`Equal`/`Minus`/`Slash` code special cases), `bars.ts`
-  renders `SHORTCUT_HELP` from it, and the README rows are checked
-  against it (a test or `script/check-docs-commands.ts` style guard).
+- Add `src/commands.ts`: one entry per action (`id`, label, keys,
+  run, when). `shortcuts.ts` builds its command map from it (including
+  the `Digit`/`Equal`/`Minus`/`Slash` code special cases), `bars.ts`
+  renders the help card from it, the README rows are checked against
+  it (`script/check-docs-commands.ts` style), and the palette lists it
+  (P2). This is the product's single command source, not a cleanup.
 - This removes the two-route `?` drift (`CHORDS['?']` vs
-  `event.code === 'Slash'`) and makes the help card the router's
-  single source.
+  `event.code === 'Slash'`) and makes the help card and palette the
+  router's views.
 
 ### 4.2 Capability parity
 
@@ -533,21 +626,22 @@ cells; shots reviewed.
   three times. Extract the overlay-pixel read used by those three
   assertions into `tests/support.ts`; keep the assertions themselves.
 
-## Phase 5 — Lift A: the seams with a second consumer (M)
+## Phase 5 — Lift A: renderer leaks and shared math (M)
 
 Lift rule: one library commit adds the seam + tests + docs; one host
 commit migrates the consumers and deletes local code. A lift without a
 consumer migration does not land.
 
-### 5.1 `terminalTuiSink` + one zoom-band mapping
+### 5.1 `terminalTuiSink` + one zoom-band mapping — deferred
 
 Evidence: `app/zoom-terminal/src/page-sink.ts` and
 `app/pi-repl/src/tui.ts` carry the same `0.3`/`0.45` band thresholds
-and the same click/band adapter. Lift
+and the same click/band adapter. Deferred until pi-repl actually
+adopts the sink; the lift rule needs a consumer migration in the same
+change, and pi-repl's chrome is not moving yet. If it lands, lift
 `terminalTuiSink(renderer, options?)` into `spacegraphjs/terminal`
-(beside `TerminalSink`), with optional click-filter suffixes and the
-one band mapping. Migrate zoom-terminal and pi-repl; delete both local
-`onZoomBand` blocks and the duplicate `rendererEvent` helper.
+(beside `TerminalSink`) with optional click-filter suffixes and the
+one band mapping, then migrate both apps.
 
 ### 5.2 Renderer hit-area queries
 
@@ -628,86 +722,308 @@ Rules for every gate:
 
 ## Phase 7 — Polish, docs and shots (S)
 
-- Update `README.md` "How it works" only for moved seams, not for
-  internal renames. Keep the controls and themes tables exact.
+- Update `README.md` "How it works" only for moved seams and new
+  product surfaces (workspace, palette, annotations, session
+  reattach); keep the controls and themes tables exact.
 - Audit the claims the second survey put at risk: the PTY working
   directory (Linux `/proc` today; OSC 7 makes it portable), the minimap
   following a live theme switch, and `?program`/`?args` precedence when
   a saved command exists. Align the code or the doc, not both ways.
-- Recapture shots after the palette change (Phase 2.3) and after any
-  dock/frame label change; review the seed wall, friendly theme,
-  pinned notes and the keyboard satellite. Add a light-theme shot with
-  the minimap open once bug 22 is fixed.
+- Recapture shots after glyph labels, annotations, frame/dock changes,
+  the light-theme minimap and the palette; review the seed wall, the
+  friendly theme, pinned notes and the keyboard satellite. The terminal
+  palette itself does not change (2.3 cut).
 - Record the removed line counts and the new hot-path numbers in the
   status log.
-- Close this file only when Phase 1–4 are done and the lift register is
-  either landed or explicitly re-gated in a new `TODO12.md`.
+- Close this file when the kept cleanup items and P0–P6 are done; carry
+  P7 and the growth register into `TODO12.md`.
+
+## Product track (P0–P7)
+
+The product is the daily loop: open your wall → dive into the window
+you need → reload does not kill it → the note beside it still applies
+→ the palette finds the rest → the wall tells you what changed while
+you were away. Each phase lands the seam groups its module needs; no
+phase is a refactor-only commit.
+
+### P0 — Session registry and lifetime (M)
+
+- Host: `server/sessions.ts` keyed by an unguessable id;
+  `server/protocol.ts` for spawn/attach/detach/kill/resize/history;
+  the push loop and mirror replay move behind it. `attach` replays a
+  screen snapshot and the retained dump; `detach` keeps the session
+  for `ZOOM_TERMINAL_SESSION_TTL` (default 10 min, cap 8 detached);
+  `kill` terminates.
+- Client: `pty-app` gains `attach(id)` / `detach()`; `dispose` kills;
+  socket close detaches. `SavedTerm`/`TermDef` carry `sessionId`. A
+  failed attach relaunches the saved command and reports
+  `session lost`; a second tab detaches the first with a notice;
+  `sever` is a detach; `reconnect` reattaches.
+- Stats: `/pty-stats` reports `{sessions, detached, clients, shells}`;
+  the suite sets `ZOOM_TERMINAL_SESSION_TTL=0` and asserts zero live
+  sessions after each spec.
+- Crash triage (Phase 0 item 6): one run with `--disable-gpu`, one
+  with per-worker servers, RSS/fd/child counts. A recorded cause and
+  fix; if the cause is client GL, keep `workers: 1` and say so. Do not
+  claim the registry fixes it.
+- Gate: `persistence`, `satellites`, `find` and the new attach spec
+  green; zero-session assertion green.
+
+### P1 — Workspace document (M)
+
+- One `Workspace` document (`v: 3`) with terms, notes, camera,
+  profiles and theme; an index key; `?workspace=<slug>`; save-as,
+  switch, reset to the seed “Welcome”, export/import JSON with
+  `sessionId` stripped.
+- Migration: the v2 layout key and the notes keys become the first
+  workspace; the legacy-note fix (3.7) lands here once, not twice.
+- A second tab on the same workspace is last-write-wins with a
+  notice; the camera restores on switch; note ids are per workspace.
+- Gate: migration unit tests; e2e switch/reload/export round trip; old
+  saves boot unchanged.
+
+### P2 — Command table and palette (M)
+
+- `src/commands.ts`: one entry per action (`id`, label, keys, run,
+  when). The router, help card, README guard and palette derive from
+  it. This is Phase 4.1, now a keystone.
+- Palette: one DOM overlay (focus trap, listbox, fuzzy input) on
+  `Ctrl+Shift+Space` (`Ctrl+Shift+P` is the panel), with prefixes:
+  `>` commands, `@` windows (title, cwd, unread count, last line),
+  `#` notes, `?` text in all windows. Global find streams per window
+  on demand, no cache, no server search.
+- One `seams` object in `main.ts`, passed as `{...seams, …}` to each
+  mount; module-specific config stays separate. Target `main.ts` ≤500.
+- Gate: unit tests for command matching; e2e palette jump, digest and
+  find; help card and README still agree.
+
+### P3 — Profiles and restart (S)
+
+- A profile is a `SavedTerm` minus identity (command, args, cwd, size,
+  scale, side, title). “Save as profile”, “New from profile” and
+  “Restart” live in the Terminal menu.
+- Uses the one duplicate projection (3.2) and its completeness check;
+  profiles are the third consumer after duplicate and saved layout.
+- Gate: unit test for the projection; e2e profile launch and restart.
+
+### P4 — Annotations, labels and attention (S/M)
+
+- Notes become the generic annotation model dropped in a world card:
+  `{id, target, body, data}` with `target` the window key; anchored
+  notes follow their window and break free by dragging; an orphan
+  stays at its last position. “Send line” (`Ctrl+Enter`) sends the
+  last line or the selection to the anchored terminal. Plain text
+  only — no markdown editor.
+- Glyph-band labels: the frame spec draws a short title and the unread
+  dot at the glyph band, nothing at dot; shots at 0.35 zoom.
+- Minimap background follows a live theme switch (item 22); the
+  minimap shows unread dots on the same pass.
+- Gate: unit tests for annotation anchoring and send targets; shots;
+  chrome sync stays under 4 ms at 25 windows (`__zt.stats`).
+
+### P5 — Snap, undo and focus (M)
+
+- `snap.ts`: pure `snapTo(rect, others, 8 screen px)` returning the
+  offset and guide lines; `Alt` disables; guides are overlay quads.
+- Undo: layout-only history through `overlays/manual-positions`
+  (`maxHistory` 50, not persisted); one entry per completed gesture;
+  close/reopen and note placement included; terminal text keeps the
+  shell’s own undo. `Ctrl+Z` / `Ctrl+Shift+Z`.
+- Focus/back: a camera stack for dive and palette jumps; `F` fits the
+  focused window, `Shift+F` fits all.
+- Gate: pure snap tests; e2e guides, undo and back; no cache without
+  a `__zt.stats` number.
+
+### P6 — Global find, notifications and a11y (S)
+
+- Global find in the palette streams per window, sequential, capped;
+  a result jumps and fits.
+- Notifications: only when `document.hidden`, coalesced, one
+  permission ask, a menubar toggle; never for the focused window.
+- A11y: palette listbox semantics; SR announcements for unread and
+  session lost; a keyboard-only pass.
+- Gate: e2e hidden-tab notification (stubbed permission), a11y
+  attributes, palette keyboard path.
+
+### P7 — Desktop shell (M/L)
+
+- First a host URL and a launch token (`?host=`, token in the
+  handshake) so the page can point at a sidecar or a remote host; the
+  PTY host stays loopback by default.
+- Then a Tauri/PWA shell: global hotkey summon, native notifications,
+  tray, and a workspace per window. `node-pty` never enters a browser
+  entrypoint.
+- Gate: sidecar handshake test; shell smoke; no new package for one
+  app.
+
+## Growth: SpaceGraph packages and the zooming-UI methodology
+
+The app is a **card host**. A card kind declares:
+
+- **LOD contract**: dot = colour/shape state, glyph = short label +
+  badge, card = live surface. World size and insets belong to the
+  kind.
+- **One projection**: state projects into the single `RenderModel`;
+  DOM content exists only at the card band (sanctioned islands),
+  never as a node per character.
+- **Hit areas and commands**: areas resolve through the renderer
+  (5.2); actions run through the command table (P2).
+- **Persistence**: a schema fragment of the workspace document; no
+  private storage.
+- **Cost**: `__zt.stats` counters, not guesses.
+
+Terminals are the first kind, notes the second. The registry is a
+plain table in the app, not a plugin loader: a new kind lands only
+with a named use-case, a schema fragment, an LOD spec and one test.
+
+### Adopt what SpaceGraph already owns
+
+| Need                                                   | Package API                                         | When  |
+| ------------------------------------------------------ | --------------------------------------------------- | ----- |
+| Notes and annotations                                  | `overlays/annotations` (`Annotation`, store)        | P4    |
+| Layout undo                                            | `overlays/manual-positions`                         | P5    |
+| Focus opacity                                          | `overlays/focus` (`getFocusOpacity`)                | P5    |
+| Permalinks                                             | `navigation/deep-link`                              | P1/P7 |
+| Global search                                          | `search` core                                       | P6    |
+| Export                                                 | `export`, composition `serialization`               | P1    |
+| Parking/window state                                   | `window-manager` core                               | gate  |
+| Semantic levels and depth                              | `spacegraphjs/levels`, `/depth`, `/representations` | gate  |
+| Graph history                                          | `spacegraph-composition` kernel `GraphHistory`      | gate  |
+| Solid widgets (minimap, breadcrumbs, popover, toolbar) | `navigation`, `overlays`, `toolbar`, `controls`     | gate  |
+| SR mirror                                              | `a11y`                                              | P6    |
+
+Framework-agnostic cores are adopted now. The Solid components need a
+Solid chrome layer; the app's chrome is hand-rolled DOM. Adopt them
+only if the chrome moves to Solid — a real option, but its own
+decision. Do not rewrite the app to Solid for a minimap.
+
+No new library API lands in this plan except 5.2, 5.3 and 5.5, all
+additive; the card-kind table stays app-local.
+
+### Use-cases the same wall grows into
+
+1. **Project wall** (today): shells, notes, profiles, workspaces.
+2. **Review wall**: diff, compare and inspector cards (`diff`,
+   `compare`, `inspector`); dive from a failing job to its log; the
+   palette finds files and cards.
+3. **Agent/task wall**: `turn-map` and the agent/workflow packages as
+   card kinds; zoom levels are task → turn → tool call — semantic
+   zoom applied to work, not pixels.
+4. **Nested project wall**: `fractal-workspace` — a workspace card
+   that zooms into another wall; breadcrumbs and the camera stack
+   keep the nesting legible; one session registry per host still owns
+   the shells.
+5. **Multi-host wall**: a host registry beside the session registry;
+   local and remote cards in one workspace; a launch token; the PTY
+   host stays loopback-only.
+6. **Shared read-only wall**: export or permalink plus annotations;
+   never share a terminal session.
+7. **Tablet/touch wall**: the on-screen keyboard satellite, touch
+   pan/zoom/select, the palette; the host runs on the dev box.
+8. **Desktop wall**: P7's shell.
+
+### Zooming-UI rules
+
+- Bands are the app's (0.3/0.45); a kind may add a band but cannot
+  re-define the camera.
+- At dot and glyph bands content must be meaningful without text
+  layout: colour, badge, short label. Live content appears at card
+  band only.
+- One projection per document; a projection never walks cells per
+  frame. The styled-row coalescer (2.1) and `rows()` serve every card
+  that shares terminal text.
+- Camera: fit, dive, back; deep links encode workspace, band and card.
+- Spatial memory: the workspace document remembers camera, placement
+  and notes; templates are seed walls.
+- The palette is the universal entry; the menubar is discovery.
+- DOM at card scale only; no host measurement beyond the sanctioned
+  islands.
+
+### Growth gates
+
+- A new card kind needs a real use-case, a schema fragment, an LOD
+  spec and one test; otherwise it is a wish.
+- No new package for one app. The host becomes
+  `@spacegraphjs/terminal-host` only when a second app needs a local
+  shell; the registry is structured so that lift is mechanical.
+- No Solid rewrite for one widget; move the chrome as its own
+  decision.
+- No shared terminals, no server-side find, no markdown editor, no
+  plugin marketplace.
 
 ## Sequencing and effort
 
-```text
-0 baseline + measure
-  └─ 1 seams
-       └─ 2 text internals
-            └─ 3 press + field helpers
-                 └─ 4 shortcut/capability/test knowledge
-                      └─ 5 lift A (sink, hit areas, chrome colours)
-                           └─ 6 gates (conditional)
-                                └─ 7 polish/docs/shots
-```
+| Session | Work                                                                         | Exit                                                     |
+| ------- | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 1       | P0 registry + lifetime + suite TTL/assert; crash flags, RSS/fd, smoke script | attach spec; zero sessions; crash cause or a stated plan |
+| 2       | P1 workspace document + migration + switcher/export                          | old saves boot; switch/round-trip e2e                    |
+| 3       | P2 command table + seams + palette (commands, `@`, digest)                   | palette finds/jumps; help/README agree                   |
+| 4       | P3 profiles + restart                                                        | profile launch/restart e2e                               |
+| 5       | P4 annotations + send line; glyph labels; minimap theme                      | shots; chrome budget                                     |
+| 6       | P5 snap + undo + focus/back                                                  | pure snap tests; undo e2e                                |
+| 7       | P6 global find + notifications + a11y                                        | palette find; hidden-tab notice                          |
+| 8–9     | P7 host URL/token, then desktop shell                                        | handshake; shell smoke                                   |
 
-- Phase 1 precedes everything: the lift work re-uses the seam
-  vocabulary and gets cheaper once `main.ts` is small.
-- Phase 2 is library-internal and the largest single line win; it goes
-  before the lift so the ANSI/palette duplication is gone before a
-  second consumer arrives.
-- Phase 3 stays app-local until Phase 6; do not lift the press helper
-  early.
-- Phase 5 has two confirmed consumers for 5.1 (zoom-terminal,
-  pi-repl) and a renderer leak for 5.2/5.3; it can start after Phase 1
-  without waiting for Phase 4.
-- Phase 6 gates run only after their named consumer appears.
+Cleanup runs inside these sessions, not as a track of its own: 3.6
+with P0/P5, 3.9 with P4, 4.2–4.4 and 4.6–4.8 with the module that
+touches them, 18 with P0, 25 with P2. Phase 1's remaining seam groups
+land with their first product module; there is no separate seam
+sweep, and `main.ts ≤500` is a side effect.
 
-Effort: Phase 0 S, Phase 1 M, Phase 2 M, Phase 3 L, Phase 4 M,
-Phase 5 M, Phase 6 M each, Phase 7 S.
+Cuts: 2.3 (no visible palette change), 2.1/2.2 until a file is
+touched, 4.5 waits on flake only, lifts without a consumer. Effort:
+P0 M, P1 M, P2 M, P3 S, P4 S/M, P5 M, P6 S, P7 M/L; cleanup is
+absorbed, not scheduled.
 
 ## Decisions
 
 - **Grouped seams, not one AppContext.** A single object with every
   host method would be the same coupling with a new name. Modules take
-  the groups they use (`DefSeam`, `FocusSeam`, …).
-- **Canonical palette is xterm's mirror table.** The PTY mirror is the
-  real terminal; simulated shells move to it, not the reverse. The
-  change is visible and gets shots + a commit-body note.
-- **`rows()` is optional.** The existing `cell()` contract stays for
-  any app that only implements cells; the bridge falls back to the
-  scan. No capability flag: this is a performance seam, not a backend
-  feature.
-- **Stage press stays app-local until a second native-frame host.**
-  Phase 3 dedupes it inside the app; Phase 6 decides promotion.
-- **Lift with a consumer or not at all.** The precedent is the
-  instrument kit (`src/widgets/instrument-kit.ts`, promoted after Graph
-  IDE became the second consumer). The renderer hit-area query is the
-  exception: it closes a host reach-through and belongs on the
-  renderer regardless.
-- **No new package for the PTY host yet.** When a second app needs it,
-  create `@spacegraphjs/terminal-host`; never import `node-pty` into a
+  the groups they use (`DefSeam`, `FocusSeam`, …), and a group lands
+  with its first consumer.
+- **One workspace document, not many keys.** Terms, notes, camera,
+  profiles and theme travel together; export strips machine-local
+  session ids.
+- **Session lifetime is not socket lifetime.** `dispose`/`kill` is
+  user intent; socket close is a detach; the host keeps the mirror for
+  the TTL. One client per session.
+- **Tests opt out of reattach.** The suite runs with
+  `ZOOM_TERMINAL_SESSION_TTL=0` and asserts zero live sessions after
+  each spec; a dedicated spec covers the TTL and attach path.
+- **One command palette, four prefixes.** Commands, windows, notes and
+  text in all windows are one overlay; the menubar stays discovery. No
+  second switcher, digest or find panel.
+- **The command table is the only command source.** Router, help card,
+  README guard and palette read `src/commands.ts`.
+- **The sim colour table stays.** Both tables remain; only the colour
+  math is shared. A visible palette change needs a user-reported bug,
+  not a line count.
+- **Profiles are the third consumer of one projection.** Duplicate,
+  saved layout and profile share `duplicateSettingsOf` and its
+  completeness check.
+- **Undo is layout-only.** It uses `overlays/manual-positions`; text
+  undo stays with the shell; one entry per completed gesture.
+- **Notes are annotations, plain text.** Anchoring uses the generic
+  annotation target; no markdown editor, no rich-text migration.
+- **`rows()` is optional.** The existing `cell()` contract stays; the
+  bridge falls back to the scan. No capability flag.
+- **Lift with a consumer or not at all.** 5.1 waits for pi-repl; the
+  renderer hit-area query is the exception (it closes a host
+  reach-through).
+- **No new package for the PTY host yet.** A second app triggers
+  `@spacegraphjs/terminal-host`; never import `node-pty` into a
   browser entrypoint.
-- **Measurement before chrome/find optimisation.** TODO10 Phase 4/5
-  remain measure-first; Phase 0 supplies the numbers and this plan
-  does not change those code paths without a crossed budget.
-- **Correctness before caches.** Phase 3 fixes the session leak,
-  pointer cancel, IME fallback, minimap theme and legacy-note restore
-  before adding the z-order/dock/hover caches. A cache that does not
-  move the Phase 0 counter is deleted in the same commit.
-- **Per-window chrome sync is not assumed.** A `syncChrome(key)` split
-  is a measured optimisation; the current full sync stays until the
-  Phase 0 budget says otherwise.
+- **Measurement, then a cache — or no cache.** The Phase 0 numbers
+  close 14–17 and the find trigger. A cache that does not move
+  `__zt.stats` is deleted with the commit that adds it.
+- **No Solid rewrite for one widget.** Framework-agnostic package
+  cores now; Solid components only if the chrome moves as its own
+  decision.
 - **The pinned-note press guard gets a test.** A fix without a test is
   not done; the new e2e must fail on the pre-fix code.
-- **No retries to mask infra.** The page crash is triaged as a
-  suspected leak/resource issue; `retries: 1` is a last resort with a
-  recorded reason, not a silent suite setting.
+- **No retries to mask infra.** `workers: 1` is a measured
+  mitigation; the page crash gets a cause and a fix, and `retries: 1`
+  is a last resort with a recorded reason.
 
 ## Standing triggers and deliberate non-goals
 
@@ -715,24 +1031,30 @@ Carried from TODO8/TODO9/TODO10:
 
 - **Pinned terminal** — only on a concrete daily-use miss; the pip and
   focus chords remain the answer.
-- **PTY find efficiency** — measure; no server-side search unless the
-  Phase 0 scan crosses a named budget.
-- **Frame chrome sync** — measure; TODO10 Phase 5 stays a measurement
-  gate.
+- **PTY find efficiency** — closed by measurement: 0.34–0.62 ms per
+  5,024-line scan, 0.3–0.7 ms per in-app update. No server-side search.
+- **Frame chrome sync** — closed by measurement: 1.55–2.35 ms at 9–25
+  windows, under the 4 ms trigger. The full sync stays; split it only
+  if a new surface crosses the budget.
 - **Mode** — a plain URL asks for the system shell; `?mode=sim` is the
   only simulated mode; a dead host reports a disconnected transport,
   never a simulated substitute.
 - **DOM islands** — the IME textarea, find/rename inputs, editable note
-  bodies and the SR live region stay the sanctioned set (TODO9 §6); no
-  new host measurement enters the app.
+  bodies, the SR live region and (P2) the palette input/listbox stay
+  the sanctioned set (TODO9 §6); no new host measurement enters the
+  app.
 
 Deliberately not now:
 
 - Lifting `frames`, `docked`, `keyboard`, `notes`, `bars` or `menus`
   without a named second consumer.
-- A new `@spacegraphjs/terminal-ui` package for one app.
+- A new `@spacegraphjs/terminal-ui` package for one app; the host
+  becomes its own package only with a second app.
 - Auto-upgrading live simulated windows to PTY after a retry.
-- A pinned/HUD terminal mirror.
+- A pinned/HUD terminal mirror; a second client per session.
+- Shared terminals, server-side find, a markdown note editor, a Solid
+  rewrite for one widget, or a plugin marketplace. The card-kind table
+  stays in the app.
 - New renderer contract surface: everything in Phase 2 is
   library-internal and every lift in Phase 5 is host-side API.
 - Rewriting Playwright interaction tests as unit tests; keep both
@@ -745,45 +1067,37 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 - `pnpm run check` clean (or the package-scoped equivalent while
   iterating); Playwright green with a behavioural test for new
   behaviour and no brittle timing.
-- Shots recaptured and reviewed when at-rest UI changes (palette,
-  chrome labels, notes).
-- App source at rest smaller; `main.ts` ≤ 420; the register item's
-  duplicate is gone, not just moved.
+- One invariant per primitive holds: a workspace round-trips, the host
+  reports zero live sessions after a spec, one command table feeds
+  router/help/README/palette, and one projection serves the document.
+- Shots recaptured and reviewed when at-rest UI changes (glyph
+  labels, annotations, chrome labels, minimap); the terminal palette
+  is unchanged.
+- App source at rest smaller for cleanup; `main.ts` ≤ 500; a product
+  module lands with the seams it needs, so no refactor-only commit.
 - The status log updated with evidence, line counts and commit hashes.
 - A lift lands as two commits (library API + tests/docs; consumer
   migration + host deletion), and the consumer's e2e stays green.
-- If this file closes, write `TODO12.md` for remaining triggers rather
-  than appending wishes here.
+- If this file closes, write `TODO12.md` for P7 and the growth
+  register rather than appending wishes here.
 
-## Next session — remaining triggers
+## Next session — start here
 
-- Phase 0 is landed (numbers in the status log). Re-run `__zt.stats()`
-  only when Phase 3.8 or Phase 7 needs fresh numbers.
-- Phase 1 batch 1 landed in `dc19875b` (`src/host.ts` + the leaf
-  modules). Next is the chrome batch (`docked`, `satellite`,
-  `keyboard`, `frames`, `frame-host`, `geometry`, `page-sink`), which
-  adds `FocusSeam`, `ChromeSeam` and `SettleSeam` with their first
-  consumer; then the interaction batch (`shortcuts`, `pointer`,
-  `overlays`, `find`, `bars`, `notes`, `terms`, `api`), then the
-  shared `seams` object and the `main.ts` budget. Keep each converted
-  module batch a separate commit so a type regression is bisectable.
-- The Phase 3 small fixes (session leak, pointer cancel, IME fallback,
-  minimap theme, legacy notes) can land as individual commits before
-  the Phase 1 seam sweep if a session wants quick wins; they do not
-  depend on the seams. The refused-session dispose is done
-  (`b55f68b0`).
-- The Phase 3 caches wait for the Phase 0 pointer/sync counters; those
-  numbers now show no trigger (items 14–17 stay measurement-only), so
-  delete a cache that does not move them.
-- E2E now runs one worker (4.2 min, `6b877a15`). Do not edit source
-  while it runs: Vite reloads every page and the run fails.
+- Session 1 is P0: the session registry + attach/detach/TTL, the
+  suite TTL=0 and zero-session assertion, then one crash measurement
+  pass (`--disable-gpu`, per-worker servers, RSS/fd/child counts).
+  Do not start with a seam sweep; the seam groups land with the
+  modules that need them.
+- Re-run `__zt.stats()` only when P4/P5 or Phase 7 needs fresh
+  numbers; the Phase 0 numbers close 14–17 and the find trigger.
+- E2E runs one worker (4.2 min, `6b877a15`). Do not edit source while
+  it runs: Vite reloads every page and the run fails.
 - The renderer page crash is still open: `workers: 1` is a measured
-  mitigation, and a leak fix is still owed before the suite runs two
-  files again.
-- Phase 2.3 (palette) is the only expected at-rest visual change;
-  recapture shots and note the before/after. Bug 22 adds a light-theme
-  minimap shot.
+  mitigation; a cause and fix are owed before two files run again.
+- The sim palette does not change (2.3 cut); the expected at-rest
+  changes are glyph labels, annotations and the light-theme minimap.
 - Do not run the e2e suite on `:5188` while the app is in use: the
   suite owns the port and kills the tab's sockets mid-run.
 - `app/zoom-terminal/shots/` is gitignored (the proof captures live
   there); `TODO.daemon.md` at the root is untracked and pre-existing.
+- Carried into `TODO12.md`: P7 and the growth register.
