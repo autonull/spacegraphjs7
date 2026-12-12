@@ -148,6 +148,8 @@ export type TerminalSpecOptions = {
     readonly render?: (line: TerminalLine) => string;
     /** Explicit selector result; wins over the window slice when provided. */
     readonly selection?: TerminalSelection;
+    /** A layout already computed for these lines (one per projection). */
+    readonly layout?: TerminalLayout;
 };
 
 export const terminalSpec = (
@@ -159,7 +161,7 @@ export const terminalSpec = (
     readonly layout: TerminalLayout;
 } => {
     const grid = options.grid ?? terminalGrid();
-    const layout = terminalLayout(lines, grid, options.lane);
+    const layout = options.layout ?? terminalLayout(lines, grid, options.lane);
     const ids = lines.map((line) => line.id);
     const window =
         options.range ??
@@ -380,6 +382,7 @@ export const mountTerminalSink = <Model = GraphSpec>(
 
     const project = (): Model => {
         const selection = view();
+        const projected = layout();
         const context: TerminalProjectionContext = {
             lines,
             visible: selection.lines,
@@ -389,7 +392,7 @@ export const mountTerminalSink = <Model = GraphSpec>(
             gaps,
             overlays,
             band,
-            layout: layout(),
+            layout: projected,
             selector,
             selection,
             matches: selection.matches,
@@ -406,6 +409,7 @@ export const mountTerminalSink = <Model = GraphSpec>(
             glyphs: palette.glyphs,
             band,
             selection,
+            layout: projected,
         }).spec as Model;
     };
 

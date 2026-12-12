@@ -67,13 +67,16 @@ export const createShellApp = (
         readonly boot?: readonly string[];
         readonly onExit?: () => void;
         readonly worker?: boolean;
+        /** Starting directory, when it exists in the seed filesystem. */
+        readonly cwd?: string;
     } = {},
 ): TermSession => {
+    const fs = seedFs();
     const state: ShellState = {
-        cwd: HOME,
+        cwd: opts.cwd && fs.dirs.has(opts.cwd) ? opts.cwd : HOME,
         draft: '',
         lines: [...(opts.boot ?? [])],
-        ...seedFs(),
+        ...fs,
         history: [],
         job: undefined,
         exited: false,

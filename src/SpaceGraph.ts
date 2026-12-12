@@ -94,7 +94,10 @@ export class SpaceGraph {
         this.#init();
         if (options.global) {
             SpaceGraph.instances.add(this);
-            if (typeof window !== 'undefined') window.SpaceGraph = SpaceGraph;
+            // The global Window augmentation (src/index.ts) is not loaded on
+            // every import path: cast locally instead of relying on it.
+            if (typeof window !== 'undefined')
+                (window as unknown as { SpaceGraph?: typeof SpaceGraph }).SpaceGraph = SpaceGraph;
         }
     }
 

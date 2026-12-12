@@ -3,7 +3,7 @@ import type { PlateNodeData } from 'spacegraphjs/types';
 import type { ChromeColors } from './theme';
 import { zAsc, type TermDef } from './layout';
 import { keyOfNode, screenId } from './node-ids';
-import { insideRect, offsetOrZero, trackPresses, type Rect } from './util';
+import { insideRect, offsetOrZero, onDomChrome, trackPresses, type Rect } from './util';
 
 /** Gap between a terminal and its docked satellite, in world units. */
 export const DOCK_GAP = 12;
@@ -203,6 +203,9 @@ export const createDocked = (cfg: DockedConfig): Docked => {
     cfg.stage.addEventListener(
         'pointerdown',
         (event) => {
+            // A press on a note card, the minimap or the header belongs to that
+            // DOM chrome, never to a docked plate underneath it.
+            if (onDomChrome(event)) return;
             const point = cfg.worldAt(event.clientX, event.clientY);
             if (!point || !cfg.overDom(point)) return;
             const def = defAt(point);

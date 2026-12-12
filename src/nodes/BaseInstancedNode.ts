@@ -1,4 +1,4 @@
-import { Color, ColorRepresentation } from 'three';
+import { Color, type ColorRepresentation } from 'three';
 
 import type { SpaceGraph } from '../SpaceGraph';
 import type { NodeSpec } from '../types';

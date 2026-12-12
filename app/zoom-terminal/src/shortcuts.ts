@@ -13,6 +13,7 @@ import {
     MIRROR_SELECTOR,
     announceCopy,
     insideEvent,
+    needFocus,
     nodeIdOf,
     ownerKeyOf,
 } from './util';
@@ -144,10 +145,11 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     /** Find and rename bars own their keys; chords above still apply. */
     const inTransientBar = (event: Event): boolean => insideEvent(event, BAR_SELECTOR);
 
-    /** Run `fn` for the focused window, when there is one. */
-    const withFocused = (fn: (key: string) => void) => (): void => {
+    /** Run `fn` for the focused window; say what needs one when none is. */
+    const withFocused = (action: string, fn: (key: string) => void) => (): void => {
         const key = focusedKey();
         if (key) fn(key);
+        else needFocus(host.status, action);
     };
 
     const closeFocused = (): void => {
@@ -194,7 +196,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     const CHORDS: Readonly<Record<string, () => void>> = {
         c: copySelection,
         t: () => void terms.addTerminal(focusedKey()),
-        d: withFocused((key) => terms.duplicateTerminal(key)),
+        d: withFocused('duplicate it', (key) => terms.duplicateTerminal(key)),
         r: () => host.bars.openRename(),
         '?': () => host.bars.toggleHelp(),
         w: closeFocused,
@@ -204,8 +206,8 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         g: () => terms.tileAll(),
         u: focusUnread,
         z: () => terms.reopenClosed(),
-        k: withFocused((key) => host.keyboard.toggle(key)),
-        p: withFocused((key) => host.panel.toggle(key)),
+        k: withFocused('open its keyboard', (key) => host.keyboard.toggle(key)),
+        p: withFocused('open its panel', (key) => host.panel.toggle(key)),
     };
 
     const chordFor = (event: KeyboardEvent): (() => void) | undefined => {

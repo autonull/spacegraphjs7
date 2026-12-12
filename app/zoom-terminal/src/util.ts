@@ -2,7 +2,7 @@
 
 import { clamp, copyToClipboard } from '@spacegraphjs/renderer';
 import type { TermDef } from './layout';
-import { keyOfNode } from './node-ids';
+import { keyOfNode, NOTE_PREFIX } from './node-ids';
 
 /** An axis-aligned box in model space: a min corner plus a size. */
 export type Rect = {
@@ -87,6 +87,10 @@ export const ownerKeyOf = (event: Event): string | undefined => {
 /** The `data-act` value of the actionable ancestor an event started in. */
 export const actOf = (event: Event): string | undefined =>
     targetOf(event)?.closest<HTMLElement>('[data-act]')?.dataset['act'];
+
+/** A press on host DOM chrome or a note card: never the space's own surface. */
+export const onDomChrome = (event: Event): boolean =>
+    insideEvent(event, CHROME_SELECTOR) || !!nodeIdOf(event)?.startsWith(NOTE_PREFIX);
 
 /** Show a transient bar carrying an input value, selected for editing. */
 export const openBar = (bar: HTMLElement, input: HTMLInputElement, value = ''): void => {

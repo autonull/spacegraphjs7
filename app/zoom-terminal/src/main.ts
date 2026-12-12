@@ -149,7 +149,7 @@ const projection = mountProjection({
     extraNodes: (list) => [
         ...satellites.nodes(list),
         ...keyboards.nodes(list),
-        ...(notes?.nodes() ?? []),
+        ...(notes?.nodes(terms.defs.length) ?? []),
         ...(frames?.nodes() ?? []),
     ],
     extraEdges: (list) => [...satellites.edges(list), ...keyboards.edges(list)],

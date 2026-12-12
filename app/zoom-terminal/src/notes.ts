@@ -59,8 +59,8 @@ type NotesHost = {
 };
 
 export type NotesController = {
-    /** Unpinned notes as graph nodes. */
-    nodes(): RenderModel['nodes'];
+    /** Unpinned notes as graph nodes, stacked above `baseRank` terminal ranks. */
+    nodes(baseRank: number): RenderModel['nodes'];
     /** Frame keys of the unpinned notes, in the windows' shared key space. */
     keys(): readonly string[];
     /** A note's world rect. */
@@ -361,12 +361,18 @@ export const mountNotes = (host: NotesHost): NotesController => {
     });
 
     return {
-        nodes: () =>
-            worldNotes().map((note): RenderNode => ({
+        nodes: (baseRank) =>
+            worldNotes().map((note, index): RenderNode => ({
                 id: noteId(note.n),
                 kind: 'note',
                 label: `note ${note.n}`,
-                position: [note.x + note.width / 2, note.y + note.height / 2, 0],
+                // Notes stack above every terminal (hit tests agree): each owns
+                // the screen plane of the rank after the last window.
+                position: [
+                    note.x + note.width / 2,
+                    note.y + note.height / 2,
+                    baseRank + index + 0.5,
+                ],
                 size: [note.width, note.height, 1],
                 shape: 'card',
                 affordances: ['select'],
@@ -397,7 +403,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 ? { x: note.x, y: note.y, width: note.width, height: note.height }
                 : undefined;
         },
-        contains: (point) => worldNotes().some((note) => insideRect(point.x, point.y, note)),
+        contains: (point) =>
+            notes.some((note) => !note.pinned && insideRect(point.x, point.y, note)),
         textOf: (key) => findNote(key)?.text,
         move: (key, dx, dy) =>
             mutate(key, (note) => {

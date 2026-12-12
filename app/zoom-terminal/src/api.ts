@@ -1,3 +1,4 @@
+import { projectWorldRect } from '@spacegraphjs/renderer';
 import type { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import type { Bars } from './bars';
@@ -119,23 +120,24 @@ const createApi = (host: ApiHost) => {
         const rect = areaRectOf(nodeId, areaId);
         return rect ? centreOf(rect) : undefined;
     };
+    /** The stage canvas origin, so stage-local points become client points. */
+    const canvasOrigin = () =>
+        host.renderer.getSpaceGraph()?.renderer.renderer.domElement.getBoundingClientRect();
     const screenPointOf = (world: { x: number; y: number }) => {
-        const point = host.renderer.projectWorld?.([world.x, world.y, 0]);
-        const rect = host.renderer
-            .getSpaceGraph()
-            ?.renderer.renderer.domElement.getBoundingClientRect();
-        return point && rect ? { x: point.x + rect.left, y: point.y + rect.top } : undefined;
+        const point = host.renderer.projectWorld([world.x, world.y, 0]);
+        const dom = canvasOrigin();
+        return point && dom ? { x: point.x + dom.left, y: point.y + dom.top } : undefined;
     };
-    /** A world rect as a screen box (two projected corners, min/abs). */
+    /** A world rect as a client box: the renderer's projection plus the canvas origin. */
     const screenBoxOf = (rect: Rect) => {
-        const a = screenPointOf({ x: rect.x, y: rect.y });
-        const b = screenPointOf({ x: rect.x + rect.width, y: rect.y + rect.height });
-        return a && b
+        const box = projectWorldRect((point) => host.renderer.projectWorld(point), rect);
+        const dom = canvasOrigin();
+        return box && dom
             ? {
-                  x: Math.min(a.x, b.x),
-                  y: Math.min(a.y, b.y),
-                  width: Math.abs(b.x - a.x),
-                  height: Math.abs(b.y - a.y),
+                  x: box.left + dom.left,
+                  y: box.top + dom.top,
+                  width: box.width,
+                  height: box.height,
               }
             : undefined;
     };

@@ -1,7 +1,8 @@
 // SpaceGraphJS - Unified Surface Abstraction
 // Common base for all nodes and edges, inspired by SGJ's Surface hierarchy
 
-import { Box3, Euler, Face, Matrix4, Raycaster, Vector2, Vector3 } from 'three';
+import { Box3, Euler, Matrix4, Raycaster, Vector2, Vector3 } from 'three';
+import type { Face } from 'three';
 import type { SpaceGraph } from '../SpaceGraph';
 import type { Bounds3D, Rect } from '../types';
 import { EventEmitter } from './EventEmitter';

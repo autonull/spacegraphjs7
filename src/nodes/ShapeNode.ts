@@ -3,7 +3,7 @@ import {
     BufferGeometry,
     CanvasTexture,
     CircleGeometry,
-    ColorRepresentation,
+    type ColorRepresentation,
     ConeGeometry,
     CylinderGeometry,
     Group,

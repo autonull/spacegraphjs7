@@ -3,7 +3,7 @@ import {
     Group,
     Mesh,
     MeshBasicMaterial,
-    MeshBasicMaterialParameters,
+    type MeshBasicMaterialParameters,
     Object3D,
     PlaneGeometry,
     Vector3,

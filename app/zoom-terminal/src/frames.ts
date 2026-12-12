@@ -24,6 +24,7 @@ import {
     MIN_ROWS,
     MIN_SCALE,
     NOTE_MIN_HEIGHT,
+    onDomChrome,
     scaleLabel,
     trackPresses,
 } from './util';
@@ -248,6 +249,9 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     host.stage.addEventListener(
         'pointerdown',
         (event) => {
+            // A press on a note card, the minimap or the header belongs to that
+            // DOM chrome, never to a frame grip underneath it.
+            if (onDomChrome(event)) return;
             const press = { x: event.clientX, y: event.clientY, shift: event.shiftKey };
             const point = host.worldAt(event.clientX, event.clientY);
             if (!point) return;

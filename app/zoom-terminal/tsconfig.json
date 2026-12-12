@@ -20,8 +20,9 @@
             "@spacegraphjs/spacegraph-renderer": [
                 "../../packages/spacegraph-renderer/src/index.ts"
             ],
-            "@spacegraphjs/shared/tokens": ["../../packages/shared/src/tokens.ts"],
-            "@spacegraphjs/shared/utils": ["../../packages/shared/src/utils.ts"],
+            "@spacegraphjs/shared": ["../../packages/shared/dist/index.d.ts"],
+            "@spacegraphjs/shared/*": ["../../packages/shared/src/*"],
+            "spacegraphjs/*": ["../../src/*"],
             "pi-kit": ["../pi-kit/src/index.ts"]
         }
     },

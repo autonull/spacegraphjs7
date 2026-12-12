@@ -79,6 +79,7 @@ export const createTerms = (host: TermsHost): Terms => {
             : createShellApp(base.key, base.columns, base.rows, {
                   boot,
                   worker: worker ?? false,
+                  cwd,
                   onExit: () => removeTerminal(base.key),
               });
         return {
