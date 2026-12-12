@@ -57,6 +57,9 @@ export const mountClock = (host: ClockHost): void => {
                 host.status(
                     `${def.title} disconnected — Ctrl+Shift+W closes, Ctrl+Shift+Z reopens`,
                 );
+            } else if (def.shell.detached?.() && !reported.has(def)) {
+                reported.add(def);
+                host.status(`${def.title} detached — type there to reattach`);
             }
         }
         if (chrome) host.frames()?.syncChrome();

@@ -96,6 +96,7 @@ const CAPABILITIES: readonly string[] = [
     'scrollback-find',
     'help',
     'disconnect',
+    'reattach',
     'raise',
     'parking',
     'motion',
@@ -145,6 +146,8 @@ const createApi = (host: ApiHost) => {
     /** A world rect's centre on screen. */
     const centreOf = (rect: Rect) =>
         screenPointOf({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+    /** Release a PTY window's session: the shell keeps running for a reattach. */
+    const detachPty = (key: string) => host.defOf(key)?.shell.detach?.();
     return {
         ready: true,
         renderer: host.renderer,
@@ -167,7 +170,10 @@ const createApi = (host: ApiHost) => {
             terms.addTerminal(undefined, size),
         duplicate: (key: string) => terms.duplicateTerminal(key),
         rename: (key: string, title: string) => host.bars.rename(key, title),
-        severPty: (key: string) => host.defOf(key)?.shell.sever?.(),
+        severPty: detachPty,
+        detachPty,
+        attachPty: (key: string) => host.defOf(key)?.shell.reconnect?.(),
+        sessionId: (key: string) => host.defOf(key)?.shell.sessionId?.(),
         closedCount: () => terms.closedCount(),
         fitAll: () => host.fitAll(),
         fitTerminal: (key: string) => host.fitTerminal(key),

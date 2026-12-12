@@ -2,6 +2,7 @@ import {
     bootBanner,
     loadSaved,
     seedDefs,
+    sessionOf,
     type MakeDef,
     type SavedTerm,
     type TermDef,
@@ -29,11 +30,15 @@ export const initialDefs = ({
     args,
 }: InitialDefsHost): TermDef[] =>
     (saved?.length ? saved : seedDefs()).map((entry, index) => {
+        const command = entry.command ?? (index === 0 ? program : undefined);
         const def = makeDef({
             ...entry,
             boot: 'boot' in entry ? entry.boot : bootBanner(entry.title),
-            command: entry.command ?? (index === 0 ? program : undefined),
+            command,
             args: entry.args ?? (index === 0 ? args : undefined),
+            // A reload reattaches the host session recorded beside the
+            // layout; a URL program asks for a new shell instead.
+            sessionId: command === entry.command ? sessionOf(entry.key) : undefined,
         });
         if (saved?.length && def.kind === 'sim')
             def.shell.restore({

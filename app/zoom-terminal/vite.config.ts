@@ -43,6 +43,7 @@ export default defineConfig({
         proxy: {
             '/pty': { target: `http://127.0.0.1:${PTY_PORT}`, ws: true },
             '/pty-health': { target: `http://127.0.0.1:${PTY_PORT}` },
+            '/pty-stats': { target: `http://127.0.0.1:${PTY_PORT}` },
         },
     },
     build: {

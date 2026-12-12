@@ -1,19 +1,36 @@
 import type { TerminalTuiApp, TerminalTuiCell } from 'spacegraphjs/terminal';
 import { terminalTuiApplicationCursorSequence, terminalTuiPaste } from 'spacegraphjs/terminal';
 import { sequenceForShortcut } from './keys';
-import { createScreenEmitter, type PtyScreen, type TermSession } from './session';
+import type { PtyHostMessage, PtyScreenMessage, ScreenCause } from './pty-protocol';
+import { createScreenEmitter, type TermSession } from './session';
 import { parseJson } from '@spacegraphjs/renderer';
 
 /**
- * A real shell/program as a `TerminalTuiApp`: the server (server/pty-host.ts)
+ * A real shell/program as a `TerminalTuiApp`: the host (server/sessions.ts)
  * owns the PTY + headless-xterm mirror and pushes styled screen snapshots;
  * this adapter answers the bridge's screen()/cell() reads from that mirror
  * and forwards input/resize back over the same socket.
  *
- * The mirror keeps scrollback, so the session also owns history: the wheel
- * scrolls it unless the program claims the mouse or runs full-screen, and
- * `history()` reports where the view sits for the window's own chrome.
+ * The shell outlives the socket: closing the page or calling `detach`
+ * releases the session (the host keeps it for its TTL), and `reconnect`
+ * replays the retained screen. The layout records the session id so a
+ * host session id is remembered beside the layout, so a reload reattaches
+ * instead of opening a second shell.
  */
+
+/** One host message as read off the wire: every field is optional JSON. */
+type LooseHostMessage = {
+    readonly type?: PtyHostMessage['type'];
+    readonly cols?: number;
+    readonly rows?: number;
+    readonly cause?: ScreenCause;
+    readonly cursor?: { x: number; y: number } | null;
+    readonly lines?: unknown;
+    readonly sessionId?: string;
+    readonly reason?: string;
+    readonly code?: number;
+    readonly message?: string;
+};
 
 const DEFAULT_CELL: TerminalTuiCell = {
     text: ' ',
@@ -35,22 +52,35 @@ export const createPtySession = (
         readonly cwd?: string;
         readonly command?: string;
         readonly args?: readonly string[];
+        /** A host session to reattach on the first connect (a reload keeps it). */
+        readonly sessionId?: string;
+        /** The host named the session: the layout records the id. */
+        readonly onSession?: (sessionId: string) => void;
+        /** A reattach failed: the host relaunched the saved program. */
+        readonly onLost?: () => void;
     } = {},
 ): TermSession => {
     let cols = columns;
     let rowCount = rows;
-    let screen: PtyScreen | undefined;
+    let screen: PtyScreenMessage | undefined;
     let cursor: { x: number; y: number } | null = null;
+    let sessionId = opts.sessionId;
     let isExited = false;
+    let isDetached = false;
     let isDisconnected = false;
+    /** The client asked for a release and has not asked to attach again. */
+    let released = false;
     let disposed = false;
     let dump: string[] | undefined;
     let lastDumpAt = 0;
     let lastOutputAt = 0;
+    /** Bytes typed while detached: replayed once the host listens again. */
+    let queued = '';
+    let ws: WebSocket | undefined;
     const emitter = createScreenEmitter();
 
     /** A blank mirror for a transport that died before its first frame. */
-    const emptyScreen = (): PtyScreen => ({
+    const emptyScreen = (): PtyScreenMessage => ({
         type: 'screen',
         cause: 'exit',
         cols,
@@ -65,7 +95,7 @@ export const createPtySession = (
         lines: [],
     });
 
-    /** Stamp one line over the mirror screen (disconnect / exit notices). */
+    /** Stamp one line over the mirror screen (disconnect / detach notices). */
     const stampScreen = (text: string): void => {
         const current = screen ?? emptyScreen();
         const lines = [...current.lines];
@@ -93,84 +123,169 @@ export const createPtySession = (
         screen = { ...current, lines };
     };
 
-    /** Stamp the final line and tell the host the session ended. */
-    const conclude = (text: string, disconnected = false): void => {
-        if (disconnected) isDisconnected = true;
+    /** Stamp the final line and tell the bridge the screen changed. */
+    const conclude = (text: string, state: 'exit' | 'detached' | 'disconnected'): void => {
+        if (state === 'exit') isExited = true;
+        else if (state === 'detached') isDetached = true;
+        else isDisconnected = true;
         stampScreen(text);
-        if (disconnected && screen) screen = { ...screen, cursor: null };
+        if (state !== 'exit' && screen) screen = { ...screen, cursor: null };
         emitter.notify('exit');
     };
 
+    const url = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/pty`;
+    const send = (msg: Record<string, unknown>): void => {
+        if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+    };
+    const spawnMessage = () => ({
+        type: 'spawn',
+        cols,
+        rows: rowCount,
+        cwd: opts.cwd,
+        command: opts.command,
+        args: opts.args,
+    });
+
     /**
      * The transport died under a live program: say so on screen instead of
-     * freezing silently. Mirrors the `exit` path, but `exited()` stays false
-     * so the host captures the window for undo-close rather than dropping it.
+     * freezing silently. The window stays capturable by undo-close because
+     * the program did not end on its own; typing reconnects.
      */
-    const markDisconnected = (): void => {
-        if (disposed || isExited || isDisconnected) return;
-        conclude('[pty disconnected]', true);
+    const markDisconnected = (socket: WebSocket): void => {
+        if (ws !== socket) return;
+        ws = undefined;
+        if (disposed || isExited || isDetached) return;
+        conclude('[pty disconnected]', 'disconnected');
     };
 
-    const url = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/pty`;
-    const ws = new WebSocket(url);
-    const send = (msg: Record<string, unknown>): void => {
-        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+    /** The session is gone from the host: relaunch the saved program. */
+    const relaunch = (): void => {
+        if (disposed || isExited) return;
+        isDetached = false;
+        isDisconnected = false;
+        queued = '';
+        opts.onLost?.();
+        released = false;
+        if (ws?.readyState === WebSocket.OPEN) send(spawnMessage());
+        else connect();
     };
-    ws.addEventListener('open', () => {
-        // Undefined options drop out of the JSON: absent means default.
-        send({
-            type: 'spawn',
-            cols,
-            rows: rowCount,
-            cwd: opts.cwd,
-            command: opts.command,
-            args: opts.args,
-        });
-    });
-    ws.addEventListener('message', (event) => {
+
+    const onMessage = (socket: WebSocket, event: MessageEvent): void => {
+        if (ws !== socket) return;
         const parsed = parseJson(String(event.data));
         if (!parsed || typeof parsed !== 'object') return;
-        const msg = parsed as Omit<Partial<PtyScreen>, 'type'> & {
-            type?: string;
-            code?: number;
-            message?: string;
-        };
-        if (msg.type === 'screen' && msg.lines) {
-            cols = msg.cols ?? cols;
-            rowCount = msg.rows ?? rowCount;
-            cursor = msg.cursor ?? null;
-            screen = msg as PtyScreen;
-            if (msg.cause === 'output') lastOutputAt = Date.now();
-            emitter.notify(msg.cause ?? 'output');
+        const msg = parsed as LooseHostMessage;
+        if (msg.type === 'screen' && Array.isArray(msg.lines)) {
+            // A frame already in flight when we released the session must not
+            // overwrite the detach notice with the pre-detach mirror.
+            if (released) return;
+            const frame = parsed as PtyScreenMessage;
+            cols = frame.cols ?? cols;
+            rowCount = frame.rows ?? rowCount;
+            cursor = frame.cursor ?? null;
+            screen = frame;
+            if (frame.cause === 'output') lastOutputAt = Date.now();
+            emitter.notify(frame.cause ?? 'output');
+            return;
+        }
+        if (msg.type === 'attached') {
+            // A reply already in flight when we released the session says
+            // nothing about the release; only a fresh attach revives it.
+            if (released || typeof msg.sessionId !== 'string') return;
+            const changed = sessionId !== msg.sessionId;
+            sessionId = msg.sessionId;
+            isDetached = false;
+            isDisconnected = false;
+            // The id is remembered beside the layout: a reload reattaches
+            // this shell.
+            if (changed) opts.onSession?.(sessionId);
+            // Bytes typed while detached only make sense now that the host
+            // listens again.
+            const typed = queued;
+            queued = '';
+            if (typed) send({ type: 'input', data: typed });
             return;
         }
         if (msg.type === 'history') {
             // A revision-only reply means the buffer is unchanged: keep
             // the dump (and its identity, which the find memo keys on).
-            const raw = (msg as { lines?: unknown }).lines;
-            if (Array.isArray(raw))
-                dump = raw.filter((line): line is string => typeof line === 'string');
+            if (Array.isArray(msg.lines))
+                dump = msg.lines.filter((line): line is string => typeof line === 'string');
             emitter.notify('scroll');
             return;
         }
-        if (msg.type === 'exit') {
-            isExited = true;
-            conclude(msg.message ? `[${msg.message}]` : `[process exited (${msg.code ?? '?'})]`);
+        if (msg.type === 'detached') {
+            // Another tab took the session: keep the window and its screen.
+            if (disposed || isExited || isDetached) return;
+            released = true;
+            conclude(`[pty detached — ${msg.reason ?? 'released'}]`, 'detached');
+            return;
         }
-    });
-    ws.addEventListener('error', markDisconnected);
-    ws.addEventListener('close', markDisconnected);
+        if (msg.type === 'lost') relaunch();
+        if (msg.type === 'exit' && !isExited)
+            conclude(
+                msg.message ? `[${msg.message}]` : `[process exited (${msg.code ?? '?'})]`,
+                'exit',
+            );
+    };
+
+    const connect = (attachId?: string): void => {
+        const socket = new WebSocket(url);
+        ws = socket;
+        socket.addEventListener('open', () => {
+            if (ws !== socket) return;
+            // Undefined options drop out of the JSON: absent means default.
+            if (attachId) send({ type: 'attach', sessionId: attachId, cols, rows: rowCount });
+            else send(spawnMessage());
+        });
+        socket.addEventListener('message', (event) => onMessage(socket, event));
+        socket.addEventListener('error', () => markDisconnected(socket));
+        socket.addEventListener('close', () => markDisconnected(socket));
+    };
+    connect(sessionId);
 
     const input = (data: string): void => {
-        // A dead transport swallows bytes silently; the window is closing, so
-        // refuse the input instead of pretending the shell heard it.
+        // A dead transport swallows bytes silently; the window reports it,
+        // so refuse the input instead of pretending the shell heard it.
         if (isExited || isDisconnected) return;
+        if (isDetached) {
+            // Typing into a detached window reattaches it: the shell is
+            // still running, and the keystrokes reach it once attached.
+            queued += data;
+            reconnect();
+            return;
+        }
         // Typing returns to the live screen; the mirror drops its own view.
         if (screen && screen.top < screen.history) {
             screen = { ...screen, top: screen.history, cursor: null };
             emitter.notify('bottom');
         }
         send({ type: 'input', data });
+    };
+
+    /** Reattach the detached session, or reconnect a dropped transport. */
+    const reconnect = (): void => {
+        if (disposed || isExited || !sessionId) return;
+        released = false;
+        if (ws?.readyState === WebSocket.OPEN) {
+            // The host still knows the socket: one attach replays the
+            // retained screen over the same transport.
+            send({ type: 'attach', sessionId, cols, rows: rowCount });
+            return;
+        }
+        connect(sessionId);
+    };
+
+    /** Release the session: the shell keeps running for a reattach. */
+    const detach = (): void => {
+        if (disposed || isExited || isDetached) return;
+        released = true;
+        isDetached = true;
+        queued = '';
+        send({ type: 'detach' });
+        // Keep the socket: a reattach replays over it, and closing the
+        // window still reaches the host to end the shell.
+        conclude('[pty detached]', 'detached');
     };
 
     const app: TerminalTuiApp = {
@@ -243,7 +358,11 @@ export const createPtySession = (
         busy: () => !isExited && !isDisconnected && Date.now() - lastOutputAt < 1500,
         exited: () => isExited,
         disconnected: () => isDisconnected,
-        sever: () => ws.close(),
+        detached: () => isDetached,
+        sessionId: () => sessionId,
+        sever: detach,
+        detach,
+        reconnect,
         historyLines: () => dump,
         requestHistory: () => {
             // Find refreshes on every output frame; a full-buffer dump per
@@ -256,7 +375,8 @@ export const createPtySession = (
         dispose: () => {
             disposed = true;
             send({ type: 'kill' });
-            ws.close();
+            ws?.close();
+            ws = undefined;
             emitter.clear();
         },
         onScreen: emitter.onScreen,

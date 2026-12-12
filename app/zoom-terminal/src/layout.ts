@@ -29,6 +29,8 @@ type TermBase = {
     panelSide?: 'left' | 'right';
     /** Simulated window with a background job that keeps printing. */
     worker?: boolean;
+    /** The host's PTY session, in memory only: a reload reattaches it. */
+    sessionId?: string;
 };
 
 export type SavedTerm = TermBase & {
@@ -82,12 +84,45 @@ const LAYOUT_KEY = 'zoom-terminal:layout-v2';
 /**
  * Saved windows — grid, offset, font, panel side/parking, cwd — boot back
  * across reloads, sanitized by `sanitizeSavedTerms`. Sim scrollback rides
- * along; PTY sessions relaunch fresh in their saved cwd (a PTY's
- * `restore()` is a no-op), so only sim lines are written and read back.
+ * along; a PTY window keeps its host session id and reattaches, so only sim
+ * lines are written and read back (a PTY's `restore()` is a no-op).
  */
 // Legacy/corrupt shapes are sanitized, never trusted: entries without a
 // usable grid/offset are dropped, dead fields go.
 export const loadSaved = (): SavedTerm[] | undefined => sanitizeSavedTerms(storedJson(LAYOUT_KEY));
+
+// The host session behind each window, beside the layout. A session id is
+// machine-local: it names nothing on another host, so it never joins the
+// saved layout and never leaves in an export.
+const SESSION_KEY = 'zoom-terminal:sessions';
+
+/** A host session id: the UUID the registry hands out. */
+const sessionIdOf = (value: unknown): string | undefined =>
+    typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined;
+
+/** The host session recorded for a window, when one is and still looks sane. */
+export const sessionOf = (key: string): string | undefined => {
+    const ids = storedJson(SESSION_KEY);
+    return isRecord(ids) ? sessionIdOf(ids[key]) : undefined;
+};
+
+/** Record the host session a window attached, so a reload reattaches it. */
+export const rememberSession = (key: string, id: string): void => {
+    const ids = storedJson(SESSION_KEY);
+    const next = isRecord(ids) ? { ...ids } : {};
+    if (next[key] === id) return;
+    next[key] = id;
+    storeJson(SESSION_KEY, next);
+};
+
+/** Drop a window's host session: a close or a lost attach ends the claim. */
+export const forgetSession = (key: string): void => {
+    const ids = storedJson(SESSION_KEY);
+    if (!isRecord(ids) || !(key in ids)) return;
+    const next = { ...ids };
+    delete next[key];
+    storeJson(SESSION_KEY, next);
+};
 
 /** A simulated shell's first two lines: the title banner and the command hint. */
 export const bootBanner = (title: string): readonly string[] => [

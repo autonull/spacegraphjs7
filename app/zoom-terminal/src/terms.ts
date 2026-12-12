@@ -3,7 +3,15 @@ import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import { createShellApp } from './shell-app';
 import { createPtySession } from './pty-app';
 import type { TermSession } from './session';
-import { savedTermOf, bootBanner, type MakeDef, type SavedTerm, type TermDef } from './layout';
+import {
+    savedTermOf,
+    bootBanner,
+    forgetSession,
+    rememberSession,
+    type MakeDef,
+    type SavedTerm,
+    type TermDef,
+} from './layout';
 import { cellHeight, cellWidth } from './render';
 import { DEFAULT_COLUMNS, DEFAULT_ROWS } from './util';
 
@@ -75,6 +83,17 @@ export const createTerms = (host: TermsHost): Terms => {
                   command: base.command,
                   args: base.args,
                   cwd,
+                  sessionId: base.sessionId,
+                  onSession: (id) => {
+                      def.sessionId = id;
+                      // The id lives beside the layout: a reload reattaches
+                      // this shell instead of opening another one.
+                      rememberSession(base.key, id);
+                  },
+                  onLost: () => {
+                      forgetSession(base.key);
+                      host.status(`${def.title} session lost — relaunched`);
+                  },
               })
             : createShellApp(base.key, base.columns, base.rows, {
                   boot,
@@ -82,7 +101,7 @@ export const createTerms = (host: TermsHost): Terms => {
                   cwd,
                   onExit: () => removeTerminal(base.key),
               });
-        return {
+        const def: TermDef = {
             ...base,
             shell,
             kind: isPty ? 'pty' : 'sim',
@@ -95,6 +114,7 @@ export const createTerms = (host: TermsHost): Terms => {
             lastOutputAt: Date.now(),
             z: ++zCounter,
         };
+        return def;
     };
 
     /** A fresh window key: one past the highest `term-N` in play. */
@@ -225,6 +245,9 @@ export const createTerms = (host: TermsHost): Terms => {
             closedStack.push(savedTermOf(def));
             if (closedStack.length > 10) closedStack.shift();
         }
+        // The captured reopen relaunches fresh: the killed session's id
+        // would only buy a failed attach.
+        forgetSession(key);
         defs.splice(index, 1);
         def.shell.dispose();
         space.removeTerminal(key);
@@ -232,6 +255,8 @@ export const createTerms = (host: TermsHost): Terms => {
         if (exited) host.status(`${def.title} exited — window closed`);
         else if (def.shell.disconnected?.())
             host.status(`${def.title} disconnected — Ctrl+Shift+Z reopens it`);
+        else if (def.shell.detached?.())
+            host.status(`${def.title} detached — Ctrl+Shift+Z reopens it`);
         host.syncChrome();
         host.saveLayout();
     };

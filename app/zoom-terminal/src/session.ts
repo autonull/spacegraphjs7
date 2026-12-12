@@ -1,7 +1,5 @@
-import type { TerminalMirrorSnapshot, TerminalTuiApp } from 'spacegraphjs/terminal';
-
-/** Why a pushed screen frame was sent: real output, or a reply to a view request. */
-export type ScreenCause = 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title';
+import type { TerminalTuiApp } from 'spacegraphjs/terminal';
+import type { ScreenCause } from './pty-protocol';
 
 /** The listener set behind `TermSession.onScreen`: one registry per session. */
 type ScreenEmitter = {
@@ -21,17 +19,6 @@ export const createScreenEmitter = (): ScreenEmitter => {
         },
         clear: () => listeners.clear(),
     };
-};
-
-/** One mirrored PTY screen frame (see server/pty-host.ts, which snapshots via the library). */
-export type PtyScreen = TerminalMirrorSnapshot & {
-    readonly type: 'screen';
-    /** Why the host sent this frame: real output, or a reply to a view request. */
-    readonly cause: ScreenCause;
-    /** The program's working directory, as the host reads it. */
-    readonly cwd?: string;
-    /** Window title set by the program (OSC 0/2), as the host tracks it. */
-    readonly title?: string;
 };
 
 /**
@@ -56,8 +43,22 @@ export type TermSession = {
      * undo-close because the program did not end on its own.
      */
     disconnected?(): boolean;
-    /** Cut the transport without a kill (PTY): the disconnect seam for tests. */
+    /**
+     * True when the window released its session but the shell still runs
+     * (PTY detach). Typing reattaches; the shell outlives the socket.
+     */
+    detached?(): boolean;
+    /** Release the session without a kill (PTY): the detach seam for tests. */
     sever?(): void;
+    /**
+     * The host session backing this window (PTY), once the host named it.
+     * It is remembered beside the layout so a reload reattaches it.
+     */
+    sessionId?(): string | undefined;
+    /** Release the session: the shell keeps running for a reattach. */
+    detach?(): void;
+    /** Reattach the detached session (or reconnect a dropped transport). */
+    reconnect?(): void;
     /**
      * Every kept history line, oldest first, when the session can expose it
      * (sim: all output lines; PTY: the last dumped mirror). Absolute indices
