@@ -1,4 +1,4 @@
-import { bootAt, expect, frameLabelOf, test, typeIn, zt } from './support';
+import { bootAt, expect, frameLabelOf, reload, test, typeIn, zt } from './support';
 import { cellCenter } from '../scripts/harness';
 
 const CAPABILITIES = [
@@ -47,6 +47,8 @@ const CAPABILITIES = [
     'parking',
     'persistence',
     'keyboard',
+    'themes',
+    'notes-readonly',
 ];
 
 test('boots four framed shells in one space', async ({ page }) => {
@@ -77,6 +79,25 @@ test('capabilities are a superset of today, so no workstream can drop one', asyn
     expect(capabilities).toEqual(expect.arrayContaining(CAPABILITIES));
     expect(capabilities).toContain('motion');
     expect(new Set(capabilities).size).toBe(capabilities.length);
+});
+
+test('the friendly theme persists and softens the chrome', async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('zoom-terminal:theme-v1', 'friendly'));
+    await reload(page);
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('friendly');
+    await expect(page.locator('#theme')).toHaveText('friendly');
+    const background = await page.evaluate(
+        () => getComputedStyle(document.querySelector('header')!).backgroundImage,
+    );
+    expect(background).toContain('linear-gradient');
+
+    // The button stores the next choice and reloads; the base comes back.
+    await page.locator('#theme').click();
+    await page.waitForFunction(
+        () => window.__zt?.ready === true && document.documentElement.dataset.theme === 'minimal',
+    );
+    await expect(page.locator('#theme')).toHaveText('minimal');
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('minimal');
 });
 
 test('simulated shells keep the virtual shell working', async ({ page }) => {

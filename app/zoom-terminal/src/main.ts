@@ -13,6 +13,7 @@ import {
 } from 'spacegraphjs/terminal';
 import { mountBoot } from './boot';
 import { createCamera } from './camera';
+import { mountChromeTheme } from './chrome-theme';
 import { HEAD_H } from './frames';
 import { mountFrameHost } from './frame-host';
 import { mountLinkHover } from './link-hover';
@@ -23,6 +24,7 @@ import { mountShortcuts } from './shortcuts';
 import { installApi } from './api';
 import { mountFocus } from './focus';
 import type { NotesController } from './notes';
+import { mountNotesLock } from './notes-lock';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
 import { cellHeight, cellWidth, mountProjection } from './render';
@@ -84,6 +86,13 @@ const status = (text: string): void => {
     }
     if (liveEl.textContent !== text) liveEl.textContent = text;
 };
+
+mountChromeTheme(el('theme'));
+const notesLock = mountNotesLock({
+    button: el('notes-lock'),
+    notes: () => notes,
+    status,
+});
 
 /** The space's live views and focus seams, shared by every mount below. */
 const snapshotOf = (key: string) => space?.snapshot(key);
@@ -488,6 +497,7 @@ const boot = async (): Promise<void> => {
             notes = value;
         },
     });
+    notesLock.paint();
     installApi({
         renderer,
         space: () => space,

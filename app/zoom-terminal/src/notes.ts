@@ -75,12 +75,17 @@ export type NotesController = {
     add(at: { x: number; y: number }): void;
     remove(key: string): void;
     togglePin(key: string): void;
+    /** Notes are editable unless this global mode is on. */
+    readOnly(): boolean;
+    setReadOnly(value: boolean): void;
 };
 
 // Text, pin state and geometry survive reloads via the v2 key below,
 // sanitized on load like the layout.
 const STORAGE_KEY = 'zoom-terminal:notes-v2';
 const LEGACY_KEY = 'zoom-terminal:notes-v1';
+/** Global read-only mode: off by default, so every note starts editable. */
+const READ_ONLY_KEY = 'zoom-terminal:notes-readonly-v1';
 const DEFAULT_WIDTH = 300;
 const DEFAULT_HEIGHT = 160;
 const STAGGER = 26;
@@ -89,6 +94,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     const notes: Note[] = [];
     const widgets = new Map<number, { handle: MetaWidgetHandle; dispose: () => void }>();
     let counter = 0;
+    let readOnly = storedJson(READ_ONLY_KEY) === true;
 
     const save = (): void => storeJson(STORAGE_KEY, notes);
 
@@ -126,6 +132,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
 
     /** Typed text: the note updates and its layout save debounces. */
     const setText = (note: Note, text: string): void => {
+        if (readOnly) return;
         note.text = text;
         scheduleSave();
     };
@@ -135,7 +142,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
         initial?: { left: number; top: number; width: number; height: number },
     ): void => {
         const root = document.createElement('div');
-        root.className = 'meta-widget zt-sticky';
+        root.className = `meta-widget zt-sticky${readOnly ? ' is-readonly' : ''}`;
         root.dataset['ztNote'] = String(note.n);
         root.style.left = '16px';
         root.style.bottom = '16px';
@@ -146,7 +153,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             actButton('copy', '⧉', 'Copy note text') +
             actButton('pin', '⇱', 'Drop the note into the space') +
             actButton('close', '×', 'Delete note') +
-            `</div><div class="meta-body" data-meta-body contenteditable="true" tabindex="0"></div>` +
+            `</div><div class="meta-body" data-meta-body contenteditable="${readOnly ? 'false' : 'true'}" aria-readonly="${readOnly}" tabindex="0"></div>` +
             `<div class="meta-resize" data-meta-resize aria-hidden="true"></div>`;
         const body = root.querySelector<HTMLElement>('.meta-body')!;
         body.textContent = note.text;
@@ -253,7 +260,20 @@ export const mountNotes = (host: NotesHost): NotesController => {
             height: DEFAULT_HEIGHT,
         });
         changed();
-        focusBody(counter);
+        if (!readOnly) focusBody(counter);
+    };
+
+    /** Switch the whole note layer between editable and read-only. */
+    const setReadOnly = (value: boolean): void => {
+        if (readOnly === value) return;
+        readOnly = value;
+        storeJson(READ_ONLY_KEY, value);
+        // Pinned widgets carry their editable state in the DOM; remount them.
+        for (const note of notes.filter((note) => note.pinned)) {
+            disposeWidget(note.n);
+            mountWidget(note);
+        }
+        changed();
     };
 
     /** One stored note, sanitized; `pinned` overrides for the legacy HUD shape. */
@@ -327,6 +347,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     // A note is all text: pressing anywhere inside it puts the caret where it
     // was pressed, not only on the line the editable's box happens to cover.
     host.stage.addEventListener('pointerdown', (event) => {
+        if (readOnly) return;
         const target = targetOf(event);
         const holder = holderOf(event);
         const body = holder?.querySelector<HTMLElement>('.node-content');
@@ -345,19 +366,19 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 shape: 'card',
                 affordances: ['select'],
                 data: {
-                    editable: true,
+                    editable: !readOnly,
                     content: note.text,
                     // The frame head moves a note, exactly as it moves a window.
                     draggable: false,
-                    className: 'zt-note',
+                    className: `zt-note${readOnly ? ' is-readonly' : ''}`,
                     // The card's own box is the note's surface: no status
                     // border, no card shadow, the text left to the stylesheet.
                     style: {
                         whiteSpace: 'pre-wrap',
                         background: SURFACE.note,
                         border: `1px solid ${SURFACE.line}`,
-                        borderRadius: '0',
-                        boxShadow: 'none',
+                        borderRadius: SURFACE.noteRadius,
+                        boxShadow: SURFACE.noteShadow,
                         color: SURFACE.text,
                     },
                     minWidth: NOTE_MIN_WIDTH,
@@ -386,5 +407,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
         add,
         remove,
         togglePin,
+        readOnly: () => readOnly,
+        setReadOnly,
     };
 };

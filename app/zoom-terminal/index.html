@@ -1,9 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="minimal">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Zooming Terminal — SpaceGraphJS</title>
+        <script>
+            // Apply the saved theme before the stylesheet paints; `minimal` is
+            // the base, a URL `?theme=friendly` is a temporary experiment.
+            (() => {
+                try {
+                    const param = new URLSearchParams(location.search).get('theme');
+                    const theme =
+                        param === 'friendly' || param === 'minimal'
+                            ? param
+                            : localStorage.getItem('zoom-terminal:theme-v1');
+                    if (theme === 'friendly' || theme === 'minimal') {
+                        document.documentElement.dataset.theme = theme;
+                        if (param) localStorage.setItem('zoom-terminal:theme-v1', theme);
+                    }
+                } catch {
+                    // Storage can be blocked: the minimal base still paints.
+                }
+            })();
+        </script>
         <style>
             :root {
                 color-scheme: dark;
@@ -411,6 +430,114 @@
                 padding: 0 4px;
                 font-size: 11px;
             }
+            /* A world note that cannot be edited keeps a plain cursor. */
+            #graph .zt-note.is-readonly .node-content,
+            .meta-widget.is-readonly .meta-body {
+                cursor: default;
+            }
+            /* Friendly variation: the same layout, softer separation and
+               translucent depth. Static gradients and one-shot entries only. */
+            html[data-theme='friendly'] {
+                --line: color-mix(in srgb, var(--text) 16%, transparent);
+                --soft-shadow: 0 12px 34px color-mix(in srgb, #000 22%, transparent);
+                --soft-highlight: inset 0 1px 0 color-mix(in srgb, #fff 7%, transparent);
+            }
+            @media (prefers-color-scheme: light) {
+                html[data-theme='friendly'] {
+                    --soft-shadow: 0 12px 30px color-mix(in srgb, #000 10%, transparent);
+                    --soft-highlight: inset 0 1px 0 rgb(255 255 255 / 70%);
+                }
+            }
+            html[data-theme='friendly'] header {
+                background: linear-gradient(
+                    180deg,
+                    color-mix(in srgb, var(--panel) 82%, transparent),
+                    color-mix(in srgb, var(--bg) 60%, transparent)
+                );
+                border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent);
+                box-shadow: 0 10px 30px color-mix(in srgb, #000 16%, transparent);
+                backdrop-filter: blur(12px) saturate(1.12);
+            }
+            html[data-theme='friendly'] header button,
+            html[data-theme='friendly'] #findbar button,
+            html[data-theme='friendly'] #renamebar button,
+            html[data-theme='friendly'] .meta-head button {
+                border-radius: 7px;
+            }
+            html[data-theme='friendly'] header button:hover {
+                background: linear-gradient(
+                    180deg,
+                    color-mix(in srgb, var(--panel2) 92%, transparent),
+                    transparent
+                );
+                box-shadow: var(--soft-highlight);
+            }
+            html[data-theme='friendly'] header button[aria-pressed='true'] {
+                background: linear-gradient(
+                    180deg,
+                    color-mix(in srgb, var(--accent) 16%, transparent),
+                    transparent
+                );
+            }
+            html[data-theme='friendly'] #findbar,
+            html[data-theme='friendly'] #renamebar,
+            html[data-theme='friendly'] #helpbar {
+                background: linear-gradient(
+                    180deg,
+                    color-mix(in srgb, var(--panel2) 94%, transparent),
+                    color-mix(in srgb, var(--panel) 88%, transparent)
+                );
+                border-color: color-mix(in srgb, var(--line) 80%, transparent);
+                border-radius: 12px;
+                box-shadow: var(--soft-shadow), var(--soft-highlight);
+                backdrop-filter: blur(12px) saturate(1.1);
+            }
+            html[data-theme='friendly'] #find-input,
+            html[data-theme='friendly'] #rename-input {
+                border-radius: 7px;
+                box-shadow: var(--soft-highlight);
+            }
+            html[data-theme='friendly'] .meta-widget {
+                background: linear-gradient(
+                    180deg,
+                    color-mix(in srgb, var(--panel2) 96%, transparent),
+                    color-mix(in srgb, var(--panel) 90%, transparent)
+                );
+                border-radius: 12px;
+                box-shadow: var(--soft-shadow), var(--soft-highlight);
+                backdrop-filter: blur(10px) saturate(1.06);
+            }
+            html[data-theme='friendly'] #findbar:not([hidden]),
+            html[data-theme='friendly'] #renamebar:not([hidden]) {
+                animation: friendly-bar-in 180ms ease-out;
+            }
+            html[data-theme='friendly'] #helpbar:not([hidden]) {
+                animation: friendly-help-in 200ms ease-out;
+            }
+            html[data-theme='friendly'] .meta-widget.zt-sticky {
+                animation: friendly-note-in 180ms ease-out;
+            }
+            @keyframes friendly-bar-in {
+                from {
+                    opacity: 0;
+                    translate: 0 6px;
+                    filter: blur(2px);
+                }
+            }
+            @keyframes friendly-help-in {
+                from {
+                    opacity: 0;
+                    scale: 0.97;
+                    filter: blur(2px);
+                }
+            }
+            @keyframes friendly-note-in {
+                from {
+                    opacity: 0;
+                    scale: 0.97;
+                    filter: blur(1.5px);
+                }
+            }
             /* Every cue is optional: reduced motion keeps the instant states. */
             @media (prefers-reduced-motion: reduce) {
                 header button,
@@ -424,7 +551,11 @@
                 #findbar:not([hidden]),
                 #renamebar:not([hidden]),
                 #helpbar:not([hidden]),
-                .meta-widget.zt-sticky {
+                .meta-widget.zt-sticky,
+                html[data-theme='friendly'] #findbar:not([hidden]),
+                html[data-theme='friendly'] #renamebar:not([hidden]),
+                html[data-theme='friendly'] #helpbar:not([hidden]),
+                html[data-theme='friendly'] .meta-widget.zt-sticky {
                     animation: none;
                 }
             }
@@ -484,6 +615,22 @@
                 aria-keyshortcuts="Control+Shift+B"
             >
                 bcast
+            </button>
+            <button
+                id="notes-lock"
+                type="button"
+                aria-pressed="false"
+                title="Notes are editable — click to make them read-only"
+            >
+                notes
+            </button>
+            <button
+                id="theme"
+                type="button"
+                aria-pressed="false"
+                title="Theme: minimal — click for the friendly variation"
+            >
+                minimal
             </button>
             <span class="spacer"></span>
             <span class="hint" id="status">starting…</span>

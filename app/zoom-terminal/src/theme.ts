@@ -56,20 +56,81 @@ const LIGHT_TOKENS = tokensOf({
     ring: '#1f6feb',
     canvasText: '#20262e',
 });
+/** The friendly variation: warmer surfaces and softer separation, not louder. */
+const FRIENDLY_DARK_TOKENS = tokensOf({
+    background: '#101319',
+    card: '#191e26',
+    muted: '#151a21',
+    foreground: '#d5dbe3',
+    mutedForeground: '#959da8',
+    border: '#3b4553',
+    accent: '#aeb8c6',
+    success: '#9dbb9f',
+    warning: '#c0a873',
+    destructive: '#cc8b8b',
+    edge: '#6d7986',
+    selection: '#8fcbff',
+    ring: '#8fcbff',
+    canvasText: '#d5dbe3',
+});
+const FRIENDLY_LIGHT_TOKENS = tokensOf({
+    background: '#f6f2ec',
+    card: '#fffdfa',
+    muted: '#f1ece4',
+    foreground: '#2a2f36',
+    mutedForeground: '#6b7077',
+    border: '#ded7cb',
+    accent: '#726759',
+    success: '#5b7f64',
+    warning: '#94763a',
+    destructive: '#bb6868',
+    edge: '#a7a094',
+    selection: '#3a6fb0',
+    ring: '#3a6fb0',
+    canvasText: '#2a2f36',
+});
 /**
  * Graph-node surface colours, derived from the active token set: card/line/text
  * are the tokens themselves; panel and note are the one-step-up surfaces the
  * tokens do not name. The CSS vars in index.html mirror the same palettes.
  */
-const TOKENS = LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS;
+const FRIENDLY = document.documentElement.dataset['theme'] === 'friendly';
+const TOKENS = FRIENDLY
+    ? LIGHT_SCHEME
+        ? FRIENDLY_LIGHT_TOKENS
+        : FRIENDLY_DARK_TOKENS
+    : LIGHT_SCHEME
+      ? LIGHT_TOKENS
+      : DARK_TOKENS;
+
+const SURFACE_PANEL = FRIENDLY
+    ? LIGHT_SCHEME
+        ? '#fffdfa'
+        : '#1b2029'
+    : LIGHT_SCHEME
+      ? '#ffffff'
+      : '#1b1f24';
+const SURFACE_NOTE = FRIENDLY
+    ? LIGHT_SCHEME
+        ? '#fffdf9'
+        : '#1a2029'
+    : LIGHT_SCHEME
+      ? '#ffffff'
+      : '#1a1e24';
 
 export const SURFACE = {
     card: TOKENS.colors.card,
-    panel: LIGHT_SCHEME ? '#ffffff' : '#1b1f24',
-    note: LIGHT_SCHEME ? '#ffffff' : '#1a1e24',
+    panel: SURFACE_PANEL,
+    note: SURFACE_NOTE,
     line: TOKENS.colors.border,
     text: TOKENS.colors.foreground,
     accent: TOKENS.colors.selection,
+    noteRadius: FRIENDLY ? '10px' : '0',
+    noteShadow: FRIENDLY
+        ? LIGHT_SCHEME
+            ? '0 10px 28px rgb(0 0 0 / 10%)'
+            : '0 12px 34px rgb(0 0 0 / 22%)'
+        : 'none',
 };
 
 export const THEME = themeFromDesignTokens(TOKENS, {

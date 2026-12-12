@@ -31,6 +31,25 @@ const noteTextOf = (page: Page, key: string) =>
 const stickyBodyOf = (page: Page, key: string) =>
     page.locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] .meta-body`);
 
+test('notes are editable by default and can be made read-only', async ({ page }) => {
+    const lock = page.locator('#notes-lock');
+    const welcome = page.locator('.zt-sticky .meta-body');
+    await expect(lock).toHaveAttribute('aria-pressed', 'false');
+    await expect(welcome).toHaveAttribute('contenteditable', 'true');
+
+    await lock.click();
+    await expect(lock).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.zt-sticky .meta-body')).toHaveAttribute('contenteditable', 'false');
+
+    // The mode survives a reload; toggling it off restores editing.
+    await reload(page);
+    await expect(page.locator('#notes-lock')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.zt-sticky .meta-body')).toHaveAttribute('contenteditable', 'false');
+    await page.locator('#notes-lock').click();
+    await expect(page.locator('#notes-lock')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.zt-sticky .meta-body')).toHaveAttribute('contenteditable', 'true');
+});
+
 test('a note is a node in the space: editable, movable, pinnable', async ({ page }) => {
     const key = await addNote(page);
     expect(key).toMatch(/^note:/);
