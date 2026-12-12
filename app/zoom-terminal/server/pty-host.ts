@@ -111,7 +111,11 @@ wss.on('connection', (ws: WebSocket) => {
     let historyCacheRev = -1;
     let historyRev = 0;
 
-    /** Forget the previous mirror before a (re)spawn. */
+    /**
+     * Stop the previous program and dispose its mirror before a (re)spawn:
+     * stale handlers must never write into the next session, and a replaced
+     * xterm mirror would otherwise keep its scrollback and callbacks alive.
+     */
     const resetMirror = (): void => {
         viewTop = undefined;
         cwd = '';
@@ -119,6 +123,13 @@ wss.on('connection', (ws: WebSocket) => {
         historyCache = undefined;
         historyCacheRev = -1;
         historyRev = 0;
+        // Clear the references first: a teardown callback must find neither.
+        const previousTerm = term;
+        const previousProc = proc;
+        term = undefined;
+        proc = undefined;
+        previousTerm?.dispose();
+        previousProc?.kill();
     };
 
     const sendJson = (message: object): void => {
@@ -160,8 +171,6 @@ wss.on('connection', (ws: WebSocket) => {
     const start = (msg: ClientMessage): void => {
         const { cols, rows } = clampSize(msg);
         const [file, args] = msg.command ? [msg.command, [...(msg.args ?? [])]] : [SHELL, []];
-        proc?.kill();
-        proc = undefined;
         stopPush();
         resetMirror();
         let nextProc: pty.IPty;
@@ -179,32 +188,46 @@ wss.on('connection', (ws: WebSocket) => {
             ws.close();
             return;
         }
-        term = new TerminalCtor({
+        const mirror = new TerminalCtor({
             cols,
             rows,
             allowProposedApi: true,
             scrollback: SCROLLBACK,
         });
+        term = mirror;
         proc = nextProc;
-        // Mirror replies (capability answers the program queries for).
-        term.onData((data) => proc?.write(data));
-        term.onTitleChange((title) => {
+        // Mirror replies (capability answers the program queries for) go to
+        // the program that owns this mirror, never to a later session.
+        mirror.onData((data) => {
+            if (term === mirror && proc === nextProc) nextProc.write(data);
+        });
+        mirror.onTitleChange((title) => {
+            if (term !== mirror) return;
             winTitle = title;
             push('title');
         });
-        proc.onData((data) => {
+        nextProc.onData((data) => {
+            // A killed program can flush its last bytes after a respawn: they
+            // belong to the session that ended, not the one that replaced it.
+            if (proc !== nextProc) return;
             historyRev += 1;
             if (process.env.ZT_DEBUG)
                 console.log('[pty]', file, data.length, JSON.stringify(data.slice(0, 60)));
-            term?.write(data, () => schedulePush());
+            mirror.write(data, () => {
+                if (proc === nextProc) schedulePush();
+            });
         });
-        proc.onExit(({ exitCode }) => {
+        nextProc.onExit(({ exitCode }) => {
+            if (proc !== nextProc) return;
             push('exit');
             sendJson({ type: 'exit', code: exitCode });
+            proc = undefined;
             ws.close();
         });
         // Prime the client even if the shell is slow to paint.
-        setTimeout(() => push('prime'), 60);
+        setTimeout(() => {
+            if (proc === nextProc) push('prime');
+        }, 60);
     };
 
     ws.on('message', (raw) => {
@@ -280,7 +303,7 @@ wss.on('connection', (ws: WebSocket) => {
     /** Stop this connection: flush the pending push and end the program. */
     const shutdown = (): void => {
         stopPush();
-        proc?.kill();
+        resetMirror();
     };
 
     ws.on('close', shutdown);

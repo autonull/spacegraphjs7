@@ -26,7 +26,8 @@ type FindHost = {
     /** Visible screen lines, for sessions that cannot expose history yet. */
     screenLines(key: string): readonly string[] | undefined;
     cellWorldRect: CellRectFn;
-    readonly tints: { find: string; findCurrent: string; findStroke: string };
+    /** The live theme tint at an opacity percent (read on every paint). */
+    tint(percent: number): string;
     /** Repaint every overlay (find matches included). */
     repaint(): void;
     focusIme(): void;
@@ -205,8 +206,8 @@ export const mountFind = (host: FindHost): Find => {
                 if (!rect) return;
                 quad(
                     i === state?.index
-                        ? { ...rect, fill: host.tints.findCurrent, stroke: host.tints.findStroke }
-                        : { ...rect, fill: host.tints.find },
+                        ? { ...rect, fill: host.tint(55), stroke: host.tint(100) }
+                        : { ...rect, fill: host.tint(30) },
                 );
             });
         },

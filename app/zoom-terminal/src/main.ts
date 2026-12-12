@@ -305,7 +305,7 @@ const overlays = mountOverlays({
     setOverlayQuads: (quads: readonly OverlayQuad[]) => {
         if (supports(renderer.capabilities, 'overlayQuads')) renderer.setOverlayQuads?.(quads);
     },
-    selectionTint: tint(26),
+    tint,
     defRect: (def) => {
         const rect = worldRects.get(def.key);
         return rect ? worldRectToScreen(rect) : undefined;
@@ -328,7 +328,7 @@ const find = mountFind({
     focusedKey,
     screenLines: linesOf,
     cellWorldRect,
-    tints: { find: tint(30), findCurrent: tint(55), findStroke: THEME.accent },
+    tint,
     cancelRename: () => bars.cancelRename(),
     repaint: () => paintOverlays(),
     focusIme: () => overlays.focusIme(),

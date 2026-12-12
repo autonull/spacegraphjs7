@@ -41,7 +41,8 @@ type OverlaysHost = {
     cellRect: CellScreenRectFn;
     /** Push this paint's world-rect quads to the renderer's overlay. */
     setOverlayQuads(quads: readonly OverlayQuad[]): void;
-    readonly selectionTint: string;
+    /** The live theme tint at an opacity percent (read on every paint). */
+    tint(percent: number): string;
     /** A window's whole model rect on screen (the IME fallback anchor). */
     defRect(def: TermDef): ScreenRect | undefined;
     snapshotOf(key: string): OverlaySnapshot | undefined;
@@ -165,7 +166,7 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
             if (def && grid && selection) {
                 for (const run of selectionRuns(selection, grid.columns)) {
                     const rect = host.cellWorldRect(def, run.from, run.y, run.to - run.from, 1);
-                    if (rect) collected.push({ ...rect, fill: host.selectionTint });
+                    if (rect) collected.push({ ...rect, fill: host.tint(26) });
                 }
             }
             paintFindMatches(quad);

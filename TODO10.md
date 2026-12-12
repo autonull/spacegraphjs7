@@ -200,6 +200,20 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   Prettier, 48 unit tests, 75/75 e2e at 2 workers in 2.9 min;
   `src/main.ts` 570 → 531 lines.
 
+- 2026-12-12 — Cleanup pass on live themes and the PTY mirror: the
+  selection and find overlays read one live `tint` on each paint instead
+  of capturing strings at mount, so a theme switch recolours them. The
+  notes restore path separates saved adoption from the first-run
+  welcome, the saved-layout sanitizer shares one `flagOf`/`sideOf`, and
+  the menu Escape has one owner (the window handler). The PTY host
+  disposes a replaced xterm mirror and ignores the killed program's
+  late output, exit and mirror replies, so a respawn cannot write into
+  the next session or leak its scrollback; the shot script drops its
+  filter for debug logs that no longer exist, and `NotesLock` leaves
+  the module surface. Verified: app typecheck, ESLint, Prettier, 49
+  unit tests, 75/75 e2e at 2 workers in 2.6 min; `pnpm run check`
+  exit 0.
+
 ## Revision notes
 
 This second draft improves the first in five ways:

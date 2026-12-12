@@ -13,7 +13,7 @@ type NotesLockHost = {
     status(text: string): void;
 };
 
-export type NotesLock = { paint(): void };
+type NotesLock = { paint(): void };
 
 export const mountNotesLock = (host: NotesLockHost): NotesLock => {
     const paint = (): void => {

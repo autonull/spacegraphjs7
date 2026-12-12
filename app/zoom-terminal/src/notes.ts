@@ -294,42 +294,47 @@ export const mountNotes = (host: NotesHost): NotesController => {
         };
     };
 
+    /** Adopt one saved note: unique, counter raised, pinned ones mounted. */
+    const adopt = (note: Note | undefined, seen: Set<number>): void => {
+        if (!note || seen.has(note.n)) return;
+        seen.add(note.n);
+        notes.push(note);
+        counter = Math.max(counter, note.n);
+        if (note.pinned) mountWidget(note);
+    };
+
+    /** The first-run note: the two homes, pinned so it explains the space. */
+    const welcome = (): Note => ({
+        n: 1,
+        text: [
+            'welcome to the zooming terminal',
+            '',
+            'drag my head to move me · pull my corner to resize',
+            '⇱ drops me into the space, where I zoom with it',
+        ].join('\n'),
+        pinned: true,
+        x: 0,
+        y: 0,
+        width: DEFAULT_WIDTH,
+        height: DEFAULT_HEIGHT,
+    });
+
     const restore = (): void => {
         const saved = storedJson(STORAGE_KEY);
         // v1 notes were fixed HUD widgets: sanitize them pinned to the defaults.
         const legacy = Array.isArray(saved) ? undefined : storedJson(LEGACY_KEY);
         const source = Array.isArray(saved) ? saved : Array.isArray(legacy) ? legacy : [];
         const seen = new Set<number>();
-        for (const entry of source) {
-            const note = saneNote(entry, legacy !== undefined);
-            if (!note || seen.has(note.n)) continue;
-            seen.add(note.n);
-            notes.push(note);
-            counter = Math.max(counter, note.n);
-            if (note.pinned) mountWidget(note);
-        }
+        for (const entry of source) adopt(saneNote(entry, legacy !== undefined), seen);
+        // v2 (even an empty array) is the current shape: keep it as it is.
         if (Array.isArray(saved)) return;
-        if (source.length) {
-            save();
-            return;
+        // A v1 layout migrates once; without one, seed the welcome note.
+        if (!source.length) {
+            const note = welcome();
+            notes.push(note);
+            counter = note.n;
+            mountWidget(note);
         }
-        counter = 1;
-        const welcome: Note = {
-            n: 1,
-            text: [
-                'welcome to the zooming terminal',
-                '',
-                'drag my head to move me · pull my corner to resize',
-                '⇱ drops me into the space, where I zoom with it',
-            ].join('\n'),
-            pinned: true,
-            x: 0,
-            y: 0,
-            width: DEFAULT_WIDTH,
-            height: DEFAULT_HEIGHT,
-        };
-        notes.push(welcome);
-        mountWidget(welcome);
         save();
     };
 

@@ -205,7 +205,6 @@ const sanitizeSavedTerm = (value: unknown, seen: Set<string>): SavedTerm | undef
     const keyboardOffset = pairOf(value['keyboardOffset']);
     const lines = stringsOf(value['lines']);
     const args = stringsOf(value['args']);
-    const panelSide = value['panelSide'];
     const command = value['command'];
     return {
         key,
@@ -222,14 +221,21 @@ const sanitizeSavedTerm = (value: unknown, seen: Set<string>): SavedTerm | undef
         lines: lines?.length ? lines : undefined,
         args: args?.length ? args : undefined,
         cwd: typeof value['cwd'] === 'string' ? value['cwd'] : undefined,
-        panelSide: panelSide === 'left' || panelSide === 'right' ? panelSide : undefined,
+        panelSide: sideOf(value['panelSide']),
         command: typeof command === 'string' && command ? command : undefined,
-        panelOpen: value['panelOpen'] === true ? true : undefined,
-        keyboardOpen: value['keyboardOpen'] === true ? true : undefined,
-        titleCustom: value['titleCustom'] === true ? true : undefined,
-        worker: value['worker'] === true ? true : undefined,
+        panelOpen: flagOf(value['panelOpen']),
+        keyboardOpen: flagOf(value['keyboardOpen']),
+        titleCustom: flagOf(value['titleCustom']),
+        worker: flagOf(value['worker']),
     };
 };
+
+/** An optional saved boolean: only `true` is kept, anything else means default. */
+const flagOf = (value: unknown): true | undefined => (value === true ? true : undefined);
+
+/** A docked side, when the stored value names one; anything else is the default. */
+const sideOf = (value: unknown): 'left' | 'right' | undefined =>
+    value === 'left' || value === 'right' ? value : undefined;
 
 /** A usable, unique key: ':' is the node-id separator (`key:screen`). */
 const usableKey = (key: unknown, seen: Set<string>): key is string =>

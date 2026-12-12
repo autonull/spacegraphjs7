@@ -46,12 +46,6 @@ export const mountMenus = (bar: HTMLElement): void => {
         pop.addEventListener('keydown', (event) => {
             const items = itemsOf(menu);
             const index = items.indexOf(document.activeElement as HTMLElement);
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                setOpen(undefined);
-                trigger.focus();
-                return;
-            }
             if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
             event.preventDefault();
             const step = event.key === 'ArrowDown' ? 1 : -1;
