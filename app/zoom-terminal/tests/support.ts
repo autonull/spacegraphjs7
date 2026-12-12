@@ -262,20 +262,50 @@ export const typeIn = async (page: Page, key: string, text: string): Promise<voi
     await page.keyboard.press('Enter');
 };
 
+const PORT = Number(process.env.ZOOM_TERMINAL_PORT ?? 5188);
+
+/** The PTY host's live counters, through the dev server's proxy. */
+const ptyStats = async (): Promise<{ sessions: number } | undefined> => {
+    try {
+        const res = await fetch(`http://localhost:${PORT}/pty-stats`);
+        return res.ok ? ((await res.json()) as { sessions: number }) : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
 /**
- * One booted page per test: `localStorage` is cleared once per tab (a reload
- * inside a test keeps the layout it saved) and the four seed windows are ready.
+ * The suite owns the PTY host: every spec leaves zero live sessions, so a
+ * leaked shell fails here instead of in a later spec. The host retires a
+ * detached session after `ZOOM_TERMINAL_SESSION_TTL` (2.5 s in this suite).
+ */
+const zeroSessions = async (): Promise<void> => {
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+        if ((await ptyStats())?.sessions === 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    expect((await ptyStats())?.sessions).toBe(0);
+};
+
+/**
+ * One booted page per test: `localStorage` is cleared once per browser
+ * context (a reload or a second tab of the same test keeps the layout it
+ * saved) and the four seed windows are ready.
  */
 export const test = base.extend({
     page: async ({ page }, use) => {
         await page.addInitScript(() => {
-            if (!sessionStorage.getItem('zt-init')) {
+            if (!localStorage.getItem('zt-init')) {
                 localStorage.clear();
-                sessionStorage.setItem('zt-init', '1');
+                localStorage.setItem('zt-init', '1');
             }
         });
         await boot(page);
         await use(page);
+        // Close this tab so its sockets detach, then prove the host retired
+        // every session the spec opened.
+        await page.close().catch(() => undefined);
+        await zeroSessions();
     },
 });
 

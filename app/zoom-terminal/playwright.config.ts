@@ -20,7 +20,13 @@ export default browserSuite({
             // /pty-health before serving, so this exercises the real path.
             command: `pnpm exec vite --config vite.config.ts --port ${PORT} --strictPort`,
             port: PORT,
-            env: { ZOOM_TERMINAL_PTY_PORT: String(PTY_PORT) },
+            // A short reattach window keeps the suite leak-free: a spec's
+            // page detaches on close, the shell retires within a sweep or
+            // two, and the support fixture waits for zero live sessions.
+            env: {
+                ZOOM_TERMINAL_PTY_PORT: String(PTY_PORT),
+                ZOOM_TERMINAL_SESSION_TTL: '2500',
+            },
             timeout: 30_000,
             reuseExistingServer: false,
         },
