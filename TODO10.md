@@ -150,6 +150,15 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   their repeated shapes. `focusPart` lives in `util.ts` for focus and
   pointer. Verified: app typecheck, ESLint, Prettier, 40 unit tests,
   69/69 e2e at 2 workers in 2.5 min.
+- 2026-12-12 — Resumed cleanup on top of the seam refactors: replayed
+  the local fixes onto `origin/main` (`39803ff7..cde9e907`) without
+  losing the durable-window, notice-paint or origin-gate fixes. The PTY
+  origin policy now lives in `server/origin.ts` with unit coverage; a
+  lost transport paints the notice even before its first frame; and
+  one-shot motion cues cover chrome state, transient bars, pinned notes
+  and status changes (off under `prefers-reduced-motion`). Verified:
+  app typecheck, ESLint, Prettier, 45 unit tests, 69/69 e2e at 2
+  workers in 2.6 min. Commits `4ef6f809`, `cd42580d`, `359542ad`.
 
 ## Revision notes
 
@@ -485,22 +494,15 @@ Same contract as TODO6 §6 / TODO9:
 - if the file closes, write `TODO11.md` for remaining triggers instead
   of appending wishes here.
 
-## Next session — resume the cleanup
+## Next session — remaining triggers
 
-- Tree: `5643e588`, tagged `zoom-terminal-working-2026-12-12`. It is
-  yesterday's `4120308d` plus three fixes: a dropped transport keeps its
-  window, the `[pty disconnected]` notice paints, and the PTY origin gate
-  admits this machine's LAN/tailnet addresses. 67/67 e2e at 2 workers in
-  2.4 min; typecheck, ESLint, Prettier and 40 unit tests green.
-- The seam-cleanup refactor (`cde9e907`, 2026-12-12) is only on
-  `origin/main`; it was reset away locally on a wrong regression
-  suspicion. The real cause of the empty UI was the PTY origin 401
-  (fixed in `a8a4d1b8`). Re-apply that refactor on this tree and keep
-  the three fixes; expect a small conflict in `focus.ts`
-  (`refreshFromApp(cause === 'exit')`).
-- `f3aeb756` ("never substitute simulated shells silently") is also not
-  in this tree. It can land only after the origin gate, and only with
-  the durable-window fix kept, or a dead host empties the space again.
+- Local `main` is `origin/main` (`cde9e907`) plus the three stability
+  fixes and this cleanup; the tag `zoom-terminal-working-2026-12-12`
+  still points at `5643e588`.
+- Phase 4 (PTY find) and Phase 5 (frame chrome sync) remain
+  measure-first; do not touch them without a crossed budget.
+- Phase 6 remains: review shots after the motion cues, audit the
+  README claims, and keep `capabilities` a superset.
 - Do not run the e2e suite on `:5188` while the app is in use: the suite
   owns the port and kills the tab's sockets mid-run.
 - `app/zoom-terminal/shots/` is gitignored (the proof captures live
