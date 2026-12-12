@@ -77,7 +77,9 @@ answering, its windows report a disconnected transport and the chip reads
 chip re-probes the host; from `sim`, a live host makes new terminals use
 the system shell again.
 Keep more or less history per window
-with `ZOOM_TERMINAL_SCROLLBACK` (default 5000 lines). Arguments ride along as
+with `ZOOM_TERMINAL_SCROLLBACK` (default 5000 lines), and shorten or end
+the reattach window with `ZOOM_TERMINAL_SESSION_TTL` (milliseconds; `0` ends
+a shell as soon as its tab detaches). Arguments ride along as
 a JSON array: `?program=/usr/bin/python3&args=["-u"]`. A custom program that
 sets a window title (an editor naming its file) names the window head too —
 until you rename it yourself; a manual rename always wins. Plain shell
@@ -161,8 +163,16 @@ overview which window needs you:
 
 A window whose program exits (`exit`, Ctrl-D) closes itself and says so. Its
 scrollback is gone with it, as it would be with a closed terminal. A window
-whose PTY transport dies instead closes as disconnected — and stays
+whose PTY transport dies keeps its last screen and says so; it stays
 reopenable with `Ctrl+Shift+Z`, because the program never ended on its own.
+
+A reload reattaches the same shell: the host keeps the session, and the
+window replays its retained screen and dump. Closing the tab detaches; the
+shell keeps running until the reattach window ends, and typing there
+reattaches it. A second tab that attaches the same session detaches the
+first, which keeps its last screen and says so. When the host no longer
+knows an id (it retired, or the host restarted), the window relaunches its
+saved command and reports `session lost`.
 
 ## Security
 
@@ -176,17 +186,24 @@ itself remains the trust boundary.
 
 ## How it works
 
-- `server/pty-host.ts` — node-pty owns each process; a headless xterm mirrors
-  its screen and scrollback; styled screens (a viewport window plus the reason
-  it was sent) stream over one WebSocket per window. It also reports the
-  program's working directory, so a new window opens where the focused one is.
-  `server/origin.ts` holds the WebSocket origin gate.
+- `server/sessions.ts` — the session registry: one unguessable id per shell,
+  its node-pty process, the headless-xterm mirror and retained scrollback, the
+  one client attached right now, and the push loop that streams styled screens
+  (a viewport window plus the reason it was sent) to it. It also reports the
+  program's working directory, so a new window opens where the focused one
+  is. A socket close *detaches* (the shell keeps running for
+  `ZOOM_TERMINAL_SESSION_TTL`, default 10 min, with at most
+  `ZOOM_TERMINAL_MAX_DETACHED` idle sessions); `kill` ends it, and
+  `/pty-stats` reports `{sessions, detached, clients, shells}`.
+  `server/pty-host.ts` is the loopback HTTP + WebSocket front, the wire lives
+  in `src/pty-protocol.ts`, and `server/origin.ts` holds the origin gate.
   The mirror frame comes from library source (`src/terminal/mirror.ts`), so a
   stale `dist/` build cannot break this dev host; the browser still resolves
   `spacegraphjs` from `dist`, so run `pnpm run build:lib` after library
   changes (`pnpm install` does it from a fresh clone).
 - `src/pty-app.ts` — client `TerminalTuiApp` adapter over that mirror
-  (`screen()`/`cell()` reads, input/resize/scroll writes, history position).
+  (`screen()`/`cell()` reads, input/resize/scroll writes, history position),
+  plus attach/detach/reattach over `src/pty-protocol.ts`.
 - `src/main.ts` — the host assembly root: renderer, space, notes and every
   UI module (bars, find, focus, frames, menus, overlays, pointer,
   satellites, shortcuts, theme, notes lock) plus the menubar items. Boot
