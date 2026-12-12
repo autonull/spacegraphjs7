@@ -20,7 +20,7 @@
  */
 import { createServer } from 'node:http';
 import { existsSync, readlinkSync } from 'node:fs';
-import { homedir, userInfo } from 'node:os';
+import { homedir, hostname, networkInterfaces, userInfo } from 'node:os';
 import { WebSocketServer, type WebSocket } from 'ws';
 // @xterm/headless is CJS: the named ESM export does not exist at runtime.
 import xtermHeadless from '@xterm/headless';
@@ -81,15 +81,35 @@ const http = createServer((req, res) => {
     res.end();
 });
 
-// Browsers always send an Origin on WebSocket handshakes: only local dev
-// pages may open a shell. Non-browser clients send none and are local
-// processes already — the port must still never leave loopback.
-const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+// Browsers always send an Origin on WebSocket handshakes: only this dev
+// machine's own pages may open a shell — loopback, its LAN and tailnet
+// addresses, and its own name, because a remote browser loads the app at
+// one of those. Any other site is refused (a page can dial
+// `ws://127.0.0.1` from anywhere). Non-browser clients send no origin and
+// are local processes already; the port never leaves loopback.
+const LOCAL_HOSTS = new Set<string>(['localhost', '127.0.0.1', '::1', '[::1]']);
+LOCAL_HOSTS.add(hostname().toLowerCase());
+for (const entries of Object.values(networkInterfaces())) {
+    for (const entry of entries ?? []) {
+        if (entry.internal) continue;
+        LOCAL_HOSTS.add(entry.address);
+        if (entry.family === 'IPv6') LOCAL_HOSTS.add(`[${entry.address}]`);
+    }
+}
+
+const localOrigin = (origin: string | undefined): boolean => {
+    if (!origin) return true;
+    try {
+        return LOCAL_HOSTS.has(new URL(origin).hostname.toLowerCase());
+    } catch {
+        return false;
+    }
+};
+
 const wss = new WebSocketServer({
     server: http,
     path: '/pty',
-    verifyClient: ({ origin }: { readonly origin?: string }) =>
-        !origin || LOCAL_ORIGIN.test(origin),
+    verifyClient: ({ origin }: { readonly origin?: string }) => localOrigin(origin),
 });
 
 wss.on('connection', (ws: WebSocket) => {
