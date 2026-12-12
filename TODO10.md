@@ -484,3 +484,24 @@ Same contract as TODO6 §6 / TODO9:
 - the status log updated with evidence and commit hashes;
 - if the file closes, write `TODO11.md` for remaining triggers instead
   of appending wishes here.
+
+## Next session — resume the cleanup
+
+- Tree: `5643e588`, tagged `zoom-terminal-working-2026-12-12`. It is
+  yesterday's `4120308d` plus three fixes: a dropped transport keeps its
+  window, the `[pty disconnected]` notice paints, and the PTY origin gate
+  admits this machine's LAN/tailnet addresses. 67/67 e2e at 2 workers in
+  2.4 min; typecheck, ESLint, Prettier and 40 unit tests green.
+- The seam-cleanup refactor (`cde9e907`, 2026-12-12) is only on
+  `origin/main`; it was reset away locally on a wrong regression
+  suspicion. The real cause of the empty UI was the PTY origin 401
+  (fixed in `a8a4d1b8`). Re-apply that refactor on this tree and keep
+  the three fixes; expect a small conflict in `focus.ts`
+  (`refreshFromApp(cause === 'exit')`).
+- `f3aeb756` ("never substitute simulated shells silently") is also not
+  in this tree. It can land only after the origin gate, and only with
+  the durable-window fix kept, or a dead host empties the space again.
+- Do not run the e2e suite on `:5188` while the app is in use: the suite
+  owns the port and kills the tab's sockets mid-run.
+- `app/zoom-terminal/shots/` is gitignored (the proof captures live
+  there); `TODO.daemon.md` at the root is untracked and pre-existing.
