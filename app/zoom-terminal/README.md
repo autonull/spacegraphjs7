@@ -15,13 +15,14 @@ straight into the shell at the cursor cell. Pasted text is bracketed only when
 the program negotiated bracketed paste, and clicks are reported only when the
 program asked for the mouse — a plain prompt never sees either.
 
-Notes are part of the same space: `+note` drops one beside whatever you are
-looking at, ready to type into. Drag its head to move it, pull its corner to
-resize it, `⧉` copies its text, `⇲` pins it over the screen as a fixed
-widget, `⇱` drops it back into the space. Notes persist across reloads —
-text, pin state and placement — and a pinned welcome note greets a first run.
-They are always editable by default; the menubar `notes` toggle makes the
-whole layer read-only, and it stays off until you ask for it.
+Notes are part of the same space: **Notes → New note** drops one beside
+whatever you are looking at, ready to type into. Drag its head to move it,
+pull its corner to resize it, `⧉` copies its text, `⇲` pins it over the
+screen as a fixed widget, `⇱` drops it back into the space. Notes persist
+across reloads — text, pin state and placement — and a pinned welcome note
+greets a first run. They are always editable by default; **Notes →
+Read-only notes** makes the whole layer read-only, and it stays off until
+you ask for it.
 
 Terminals also carry an on-screen keyboard satellite (the `⌨` head button, or
 `Ctrl+Shift+K`): a keybed docked beneath the window whose keys type into that
@@ -114,36 +115,38 @@ windows keep their given names (shells like fish retitle on every prompt).
 | click a URL                      | open it (the window keeps focus)                                                                                 |
 | `Ctrl`+`Shift`+`N`               | new note                                                                                                         |
 | `Ctrl`+`Shift`+`B`               | toggle broadcast (keys to every terminal)                                                                        |
-| `notes` button                   | make every note read-only, or editable again (off by default)                                                    |
-| `minimal`/`friendly` button      | switch the chrome theme (persisted; reload re-tokenizes the canvas)                                              |
-| `Ctrl`+`Shift`+`0`               | frame every window                                                                                               |
-| `Ctrl`+`Shift`+`G`               | tile every window into a grid                                                                                    |
-| `Ctrl`+`Shift`+`1`…`9`           | focus window n                                                                                                   |
-| `Ctrl`+`Shift`+`←`/`→`           | cycle windows                                                                                                    |
-| `Ctrl`+`Shift`+`U`               | jump to the next unread window                                                                                   |
+| Notes → Read-only notes          | make every note read-only, or editable again (off by default)                                                    |
+| Theme → Minimal / Friendly       | switch the chrome theme live; the choice persists                                                                |
+
+## Menubar
+
+The menubar groups actions in pulldowns: **Terminal** (new, duplicate,
+rename, close, reopen, broadcast), **Notes** (new, read-only), **View**
+(fit, tile, minimap), and **Theme** (minimal, friendly). The `pty`/`sim`
+pill retries the PTY host; `?` opens the shortcut card. One menu opens at
+a time; outside presses, `Esc` and choosing an item close it.
 
 ## Themes
 
 `minimal` is the base: one hairline palette and no dedicated chrome texture.
-Click `minimal` in the menubar for `friendly`: warmer surfaces, translucent
-top-to-bottom gradients on the header and transient bars, softer borders,
-12px blur on floating chrome, rounded notes, and one-shot blur-in entries
-for bars and pinned notes. Both keep the same layout and motion rules; the
-canvas chrome follows the same palette. The friendly variation adds no
+Pick `friendly` from the **Theme** menu for warmer surfaces, translucent
+top-to-bottom gradients on the header, pulldowns and transient bars, softer
+borders, 12px blur on floating chrome, rounded notes, and one-shot blur-in
+entries for bars and pinned notes. The switch applies live — CSS, canvas
+tokens, frame heads, plates and note cards update together, with no reload.
+Both keep the same layout and motion rules. The friendly variation adds no
 looping animation and no extra scene pass; under `prefers-reduced-motion`
-its one-shot entries are disabled. The choice persists across reloads, and a
-reload re-tokenizes the canvas (frame heads, plates and note cards).
-`?theme=friendly` opens the friendly variation for one session; clicking
-the theme button makes it the saved choice.
+its one-shot entries are disabled. The choice persists across reloads.
+`?theme=friendly` opens the friendly variation for one session; choosing
+it from the menu makes it the saved choice.
 
 The bottom-right corner carries the core minimap: a thumbnail of the whole
 wall with a viewport rectangle. Drag it to pan the camera, scroll over it
 to zoom, double-click it to fit everything, or `×` it down to a `Map` chip
-(click the chip to bring it back). The header `map` button opts in and
-remembers the choice across reloads — it costs a second scene pass per
-throttled tick, so it stays off until asked for. Camera fits (dive,
-fit-all, focus chords) glide; under a reduced-motion preference they land
-instantly.
+(click the chip to bring it back). **View → Minimap** opts in and remembers
+the choice across reloads — it costs a second scene pass per throttled tick,
+so it stays off until asked for. Camera fits (dive, fit-all, focus chords)
+glide; under a reduced-motion preference they land instantly.
 
 ## Reading the wall at a glance
 
@@ -185,17 +188,19 @@ itself remains the trust boundary.
 - `src/pty-app.ts` — client `TerminalTuiApp` adapter over that mirror
   (`screen()`/`cell()` reads, input/resize/scroll writes, history position).
 - `src/main.ts` — the host assembly root: renderer, space, notes and every
-  UI module (bars, find, focus, frames, overlays, pointer, satellites,
-  shortcuts, theme, notes lock) plus the menubar buttons. Boot lives in
-  `src/boot.ts` and frame gesture/action routing in `src/frame-host.ts`.
+  UI module (bars, find, focus, frames, menus, overlays, pointer,
+  satellites, shortcuts, theme, notes lock) plus the menubar items. Boot
+  lives in `src/boot.ts` and frame gesture/action routing in
+  `src/frame-host.ts`.
 - `src/boot.ts` — renderer mount, the minimap opt-in, notes, the PTY probe,
   initial definitions and the clock; `src/frame-host.ts` — frame gestures and
   actions over `src/frames.ts`.
 - `src/initial-defs.ts` — saved-vs-seed window definitions (first window
   program/args, sim scrollback restore); `src/mode-chip.ts` — the header
-  mode chip (`pty`/`sim`, probing state, retry); `src/chrome-theme.ts` —
-  the minimal/friendly theme switch and its reload; `src/notes-lock.ts` —
-  the global notes read-only toggle.
+  mode chip (`pty`/`sim`, probing state, retry); `src/menus.ts` — the
+  menubar pulldowns, keyboard movement and one-open-at-a-time state;
+  `src/chrome-theme.ts` — the live minimal/friendly theme selection;
+  `src/notes-lock.ts` — the global notes read-only toggle.
 - `src/cell-math.ts` — pure grid math: point→cell, cell block→world rect,
   selection rows, wheel lines. `src/live-node.ts` — frame and plate hit
   areas resolved on the live projected node. `src/node-ids.ts` — the

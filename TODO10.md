@@ -175,6 +175,14 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   default, with an optional global read-only mode that persists.
   Verified: app typecheck, ESLint, Prettier, 47 unit tests, 72/72 e2e at
   2 workers in 2.7 min. Commits `71849330`, `4ed731c2`.
+- 2026-12-12 — Menubar pulldowns and live themes: the flat header is
+  now Terminal/Notes/View/Theme menus with one-open state, outside and
+  Escape close, and arrow navigation. The Theme menu applies tokens,
+  frame heads, plates and note cards live, with no reload, and persists
+  the radio choice. The Terminal menu adds duplicate, rename, close and
+  reopen. Tests drive through the pulldowns and pin the live switch.
+  Verified: app typecheck, ESLint, Prettier, 48 unit tests, 74/74 e2e at
+  2 workers in 2.7 min; `pnpm run check` exit 0. Commit `ecffa411`.
 
 ## Revision notes
 
