@@ -54,7 +54,26 @@ export const createPtySession = (
         if (!screen) return;
         const lines = [...screen.lines];
         while (lines.length < rowCount) lines.push({ text: '', runs: [] });
-        lines[rowCount - 1] = { text, runs: [] };
+        lines[rowCount - 1] = {
+            text,
+            // One default-styled run over the whole notice: an empty run list
+            // would read back as blanks, so the notice would never paint.
+            runs: [
+                {
+                    start: 0,
+                    end: text.length,
+                    text,
+                    fg: 'default',
+                    bg: 'default',
+                    bold: false,
+                    dim: false,
+                    italic: false,
+                    underline: false,
+                    inverse: false,
+                    strike: false,
+                },
+            ],
+        };
         screen = { ...screen, lines };
     };
 

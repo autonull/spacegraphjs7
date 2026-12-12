@@ -80,7 +80,11 @@ export const mountFocus = (host: FocusHost): Focus => {
             // text the user could see, so it goes with the old screen.
             const dropped = host.overlays.getSelection()?.key === def.key;
             if (dropped) host.overlays.dropSelection();
-            host.space()?.controller(def.key)?.refreshFromApp();
+            // An exit (or a lost transport) stamped its last line: force the
+            // node to re-read it, or the canvas keeps the stale screen.
+            host.space()
+                ?.controller(def.key)
+                ?.refreshFromApp(cause === 'exit');
             host.frames()?.syncChrome();
             const found = host.find.refreshIfActive(def.key);
             // The IME follows the cursor cell, and a dropped selection must go.
