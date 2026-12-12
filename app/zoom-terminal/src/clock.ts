@@ -7,9 +7,10 @@ import { announceCopy } from './util';
 
 /**
  * The host clock: every 100ms while visible, advance each session's app,
- * drain simulated shell jobs, ship clipboard output, and close windows
- * whose program (or transport) is gone. Focus/find/chrome reactions ride
- * the host callbacks; this module owns only the cadence and the sweep.
+ * drain simulated shell jobs, ship clipboard output, close windows whose
+ * program is gone, and report a lost transport once. Focus/find/chrome
+ * reactions ride the host callbacks; this module owns only the cadence and
+ * the sweep.
  */
 
 type ClockHost = {

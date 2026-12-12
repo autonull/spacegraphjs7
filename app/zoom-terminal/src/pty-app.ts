@@ -49,10 +49,26 @@ export const createPtySession = (
     let lastOutputAt = 0;
     const emitter = createScreenEmitter();
 
+    /** A blank mirror for a transport that died before its first frame. */
+    const emptyScreen = (): PtyScreen => ({
+        type: 'screen',
+        cause: 'exit',
+        cols,
+        rows: rowCount,
+        top: 0,
+        history: 0,
+        altScreen: false,
+        mouse: false,
+        bracketedPaste: false,
+        appCursor: false,
+        cursor: null,
+        lines: [],
+    });
+
     /** Stamp one line over the mirror screen (disconnect / exit notices). */
     const stampScreen = (text: string): void => {
-        if (!screen) return;
-        const lines = [...screen.lines];
+        const current = screen ?? emptyScreen();
+        const lines = [...current.lines];
         while (lines.length < rowCount) lines.push({ text: '', runs: [] });
         lines[rowCount - 1] = {
             text,
@@ -74,7 +90,7 @@ export const createPtySession = (
                 },
             ],
         };
-        screen = { ...screen, lines };
+        screen = { ...current, lines };
     };
 
     /** Stamp the final line and tell the host the session ended. */
@@ -94,9 +110,6 @@ export const createPtySession = (
         if (disposed || isExited || isDisconnected) return;
         conclude('[pty disconnected]', true);
     };
-
-    /** A lost transport: say so and let the clock close the window. */
-    const transportLost = (): void => markDisconnected();
 
     const url = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/pty`;
     const ws = new WebSocket(url);
@@ -145,10 +158,8 @@ export const createPtySession = (
             conclude(msg.message ? `[${msg.message}]` : `[process exited (${msg.code ?? '?'})]`);
         }
     });
-    ws.addEventListener('error', transportLost);
-    ws.addEventListener('close', () => {
-        if (!disposed) transportLost();
-    });
+    ws.addEventListener('error', markDisconnected);
+    ws.addEventListener('close', markDisconnected);
 
     const input = (data: string): void => {
         // A dead transport swallows bytes silently; the window is closing, so

@@ -51,8 +51,9 @@ export type TermSession = {
     exited(): boolean;
     /**
      * True when the transport died under a still-live program (PTY socket
-     * lost). Distinct from `exited()`: the window closes, but the close is
-     * capturable by undo-close because the program did not end on its own.
+     * lost). Distinct from `exited()`: the window stays with its last screen,
+     * and the host reports it once. The close is still capturable by
+     * undo-close because the program did not end on its own.
      */
     disconnected?(): boolean;
     /** Cut the transport without a kill (PTY): the disconnect seam for tests. */
