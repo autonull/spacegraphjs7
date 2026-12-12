@@ -167,6 +167,14 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   `aria-keyshortcuts`. Verified: app typecheck, ESLint, Prettier, 45
   unit tests, 70/70 e2e at 2 workers in 2.6 min. Commits `d72904e3`,
   `95f665ff`.
+- 2026-12-12 — Themes and notes control: `minimal` stays the base;
+  `friendly` adds softer borders, static gradients, floating blur and
+  one-shot blur entries, with matching canvas tokens and note cards.
+  The menubar theme button persists the choice and reloads;
+  `?theme=friendly` is a session override. Notes stay editable by
+  default, with an optional global read-only mode that persists.
+  Verified: app typecheck, ESLint, Prettier, 47 unit tests, 72/72 e2e at
+  2 workers in 2.7 min. Commits `71849330`, `4ed731c2`.
 
 ## Revision notes
 

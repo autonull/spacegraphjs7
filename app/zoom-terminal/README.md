@@ -20,6 +20,8 @@ looking at, ready to type into. Drag its head to move it, pull its corner to
 resize it, `⧉` copies its text, `⇲` pins it over the screen as a fixed
 widget, `⇱` drops it back into the space. Notes persist across reloads —
 text, pin state and placement — and a pinned welcome note greets a first run.
+They are always editable by default; the menubar `notes` toggle makes the
+whole layer read-only, and it stays off until you ask for it.
 
 Terminals also carry an on-screen keyboard satellite (the `⌨` head button, or
 `Ctrl+Shift+K`): a keybed docked beneath the window whose keys type into that
@@ -112,11 +114,27 @@ windows keep their given names (shells like fish retitle on every prompt).
 | click a URL                      | open it (the window keeps focus)                                                                                 |
 | `Ctrl`+`Shift`+`N`               | new note                                                                                                         |
 | `Ctrl`+`Shift`+`B`               | toggle broadcast (keys to every terminal)                                                                        |
+| `notes` button                   | make every note read-only, or editable again (off by default)                                                    |
+| `minimal`/`friendly` button      | switch the chrome theme (persisted; reload re-tokenizes the canvas)                                              |
 | `Ctrl`+`Shift`+`0`               | frame every window                                                                                               |
 | `Ctrl`+`Shift`+`G`               | tile every window into a grid                                                                                    |
 | `Ctrl`+`Shift`+`1`…`9`           | focus window n                                                                                                   |
 | `Ctrl`+`Shift`+`←`/`→`           | cycle windows                                                                                                    |
 | `Ctrl`+`Shift`+`U`               | jump to the next unread window                                                                                   |
+
+## Themes
+
+`minimal` is the base: one hairline palette and no dedicated chrome texture.
+Click `minimal` in the menubar for `friendly`: warmer surfaces, translucent
+top-to-bottom gradients on the header and transient bars, softer borders,
+12px blur on floating chrome, rounded notes, and one-shot blur-in entries
+for bars and pinned notes. Both keep the same layout and motion rules; the
+canvas chrome follows the same palette. The friendly variation adds no
+looping animation and no extra scene pass; under `prefers-reduced-motion`
+its one-shot entries are disabled. The choice persists across reloads, and a
+reload re-tokenizes the canvas (frame heads, plates and note cards).
+`?theme=friendly` opens the friendly variation for one session; clicking
+the theme button makes it the saved choice.
 
 The bottom-right corner carries the core minimap: a thumbnail of the whole
 wall with a viewport rectangle. Drag it to pan the camera, scroll over it
@@ -168,14 +186,16 @@ itself remains the trust boundary.
   (`screen()`/`cell()` reads, input/resize/scroll writes, history position).
 - `src/main.ts` — the host assembly root: renderer, space, notes and every
   UI module (bars, find, focus, frames, overlays, pointer, satellites,
-  shortcuts) plus the menubar buttons. Boot lives in `src/boot.ts` and frame
-  gesture/action routing in `src/frame-host.ts`.
+  shortcuts, theme, notes lock) plus the menubar buttons. Boot lives in
+  `src/boot.ts` and frame gesture/action routing in `src/frame-host.ts`.
 - `src/boot.ts` — renderer mount, the minimap opt-in, notes, the PTY probe,
   initial definitions and the clock; `src/frame-host.ts` — frame gestures and
   actions over `src/frames.ts`.
 - `src/initial-defs.ts` — saved-vs-seed window definitions (first window
   program/args, sim scrollback restore); `src/mode-chip.ts` — the header
-  mode chip (`pty`/`sim`, probing state, retry).
+  mode chip (`pty`/`sim`, probing state, retry); `src/chrome-theme.ts` —
+  the minimal/friendly theme switch and its reload; `src/notes-lock.ts` —
+  the global notes read-only toggle.
 - `src/cell-math.ts` — pure grid math: point→cell, cell block→world rect,
   selection rows, wheel lines. `src/live-node.ts` — frame and plate hit
   areas resolved on the live projected node. `src/node-ids.ts` — the
@@ -190,7 +210,8 @@ itself remains the trust boundary.
 - `src/find.ts` — find-in-terminal over kept history: matches, stepping,
   scrolling to off-screen hits, painted through the overlay layer.
 - `src/layout.ts` — terminal definition shape, seed windows, and layout
-  persistence; `src/theme.ts` — the dark/light SpaceGraph token sets.
+  persistence; `src/theme.ts` — the dark/light minimal and friendly
+  SpaceGraph token sets shared by CSS and canvas.
 - `src/terms.ts` — terminal lifecycle: live definitions, sessions, and
   the add/duplicate/reopen/tile/remove paths over the host's space.
 - `src/geometry.ts` — world↔screen projection math: pixels per unit,
@@ -200,8 +221,9 @@ itself remains the trust boundary.
   open satellites, notes), so stale nodes never inflate the framed box.
 - `src/keys.ts` — the one key-sequence table behind the on-screen keyboard
   and the PTY bridge (special keys, Ctrl letters, application-cursor mode).
-- `src/notes.ts` — notes as graph nodes (editable, moved by their frame) or
-  pinned screen widgets, one toggle between the two.
+- `src/notes.ts` — notes as graph nodes (editable by default, moved by
+  their frame) or pinned screen widgets, one toggle between the two; one
+  optional global read-only mode for both homes.
 - `src/satellite.ts` — per-terminal control satellites: world surfaces docked
   beside their window (left or right, or parked where dragged), projected
   with the space like every other node, so the stepper stack scales with
