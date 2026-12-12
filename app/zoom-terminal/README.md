@@ -116,6 +116,7 @@ windows keep their given names (shells like fish retitle on every prompt).
 | `Ctrl`+`Shift`+`G`               | tile every window into a grid                                                                                    |
 | `Ctrl`+`Shift`+`1`…`9`           | focus window n                                                                                                   |
 | `Ctrl`+`Shift`+`←`/`→`           | cycle windows                                                                                                    |
+| `Ctrl`+`Shift`+`U`               | jump to the next unread window                                                                                   |
 
 The bottom-right corner carries the core minimap: a thumbnail of the whole
 wall with a viewport rectangle. Drag it to pan the camera, scroll over it

@@ -491,6 +491,26 @@ test('an unread window shows a pip at rest; clicking it focuses', async ({ page 
     expect((await zt(page, 'status', 'logs')).unread).toBe(false);
 });
 
+test('Ctrl+Shift+U jumps to the next unread window', async ({ page }) => {
+    // Sim windows only print on command or from the log worker, so the
+    // target's unread mark is the only one in play.
+    await bootAt(page, '/?mode=sim');
+    for (const key of ['build', 'shell', 'logs', 'notes']) await zt(page, 'setFocused', key);
+    await zt(page, 'setFocused', 'build');
+    await page.waitForFunction(() => window.__zt.status('logs').unread === true, undefined, {
+        timeout: 8000,
+    });
+
+    await page.keyboard.press('Control+Shift+KeyU');
+    await page.waitForTimeout(300);
+    expect(await zt(page, 'focused')).toBe('logs');
+    expect((await zt(page, 'status', 'logs')).unread).toBe(false);
+
+    // With nothing unread, the chord reports that instead of moving focus.
+    await page.keyboard.press('Control+Shift+KeyU');
+    await expect(page.locator('#status')).toContainText('no unread output');
+});
+
 test('a program-set window title names the window head', async ({ page }) => {
     const code =
         "import sys,time;sys.stdout.write(chr(27)+']2;ZT_TITLE'+chr(7));sys.stdout.flush();time.sleep(30)";

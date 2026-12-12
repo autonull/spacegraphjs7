@@ -26,6 +26,7 @@ const SHORTCUT_HELP: readonly (readonly [string, string])[] = [
     ['<kbd>Ctrl+Shift+G</kbd>', 'tile all windows into a grid'],
     ['<kbd>Ctrl+Shift+1-9</kbd>', 'focus window N'],
     ['<kbd>Ctrl+Shift+←/→</kbd>', 'cycle focus'],
+    ['<kbd>Ctrl+Shift+U</kbd>', 'focus the next unread window'],
     ['<kbd>Ctrl+Shift+?</kbd>', 'this card · <kbd>Esc</kbd> closes'],
     ['click', 'type in a terminal · <kbd>Esc</kbd> releases'],
     ['drag head', 'move window · drag satellite head to park it (side toggle unparks)'],

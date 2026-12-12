@@ -171,6 +171,20 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         focusIndex((index + step + count) % count);
     };
 
+    /** Focus the next window with output since it was last focused, wrapping. */
+    const focusUnread = (): void => {
+        const { defs } = terms;
+        const current = defs.findIndex((def) => def.key === focusedKey());
+        for (let step = 1; step <= defs.length; step += 1) {
+            const def = defs[(current + step) % defs.length];
+            if (!def?.unread) continue;
+            host.setFocused(def.key);
+            host.fitTerminal(def.key);
+            return;
+        }
+        host.status('no unread output');
+    };
+
     /** Ctrl+Shift chords reach the app; everything else belongs to the terminal.
      * Letters match the layout's own key, digits match the physical number row.
      */
@@ -185,6 +199,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         b: () => host.toggleBroadcast(),
         f: () => host.find.toggle(),
         g: () => terms.tileAll(),
+        u: focusUnread,
         z: () => terms.reopenClosed(),
         k: withFocused((key) => host.keyboard.toggle(key)),
         p: withFocused((key) => host.panel.toggle(key)),
