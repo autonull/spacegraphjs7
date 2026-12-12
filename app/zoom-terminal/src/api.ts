@@ -12,6 +12,7 @@ import type { Overlays } from './overlays';
 import type { Satellites } from './satellite';
 import type { Shortcuts } from './shortcuts';
 import type { Rect } from './util';
+import { stats } from './stats';
 import type { Terms } from './terms';
 
 /**
@@ -210,6 +211,7 @@ const createApi = (host: ApiHost) => {
         frameHover: () => host.frames.hoverState(),
         capabilities: () => [...CAPABILITIES],
         addNote: () => host.addNote(),
+        stats: () => stats(),
         panels: () => satellites.openKeys(terms.defs),
         panelOpen: (key: string) => host.defOf(key)?.panelOpen ?? false,
         togglePanel: (key: string) => satellites.toggle(key),

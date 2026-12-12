@@ -30,6 +30,7 @@ import { createGeometry } from './geometry';
 import { persistLayout, zAsc, zDesc, type TermDef } from './layout';
 import { areaIdAt } from './live-node';
 import { createPageSink, rendererEvent } from './page-sink';
+import { measureDefsDesc, measureHoverLink, measureProjection } from './stats';
 import { mountModeChip } from './mode-chip';
 import { CHROME, THEME, applyTheme, type ChromeTheme } from './theme';
 import { insideAnyRect, needFocus, type Rect } from './util';
@@ -159,7 +160,7 @@ const projection = mountProjection({
 const geometry = createGeometry({
     projectWorld,
     worldRects,
-    defsDesc: () => zDesc(terms.defs),
+    defsDesc: () => measureDefsDesc(() => zDesc(terms.defs)),
     overNote: (point) => overNote(point),
     inFrameChrome: (point) => overChrome(point),
     headHeight: HEAD_H,
@@ -180,7 +181,7 @@ const {
 
 const project = (): RenderModel => {
     mounted = true;
-    return projection.project();
+    return measureProjection(() => projection.project());
 };
 
 /** Re-project the space without waiting for a terminal to produce output. */
@@ -412,7 +413,7 @@ mountPointer({
     cellIn,
     gridOf,
     linesOf,
-    linkAt: linkHover.at,
+    linkAt: (key, x, y) => measureHoverLink(() => linkHover.at(key, x, y)),
     setHoverLink: linkHover.set,
     overlays,
 });

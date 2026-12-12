@@ -3,6 +3,7 @@ import type { PlateNodeData } from 'spacegraphjs/types';
 import type { ChromeColors } from './theme';
 import { zAsc, type TermDef } from './layout';
 import { keyOfNode, screenId } from './node-ids';
+import { countDockRemember } from './stats';
 import { insideRect, offsetOrZero, onDomChrome, trackPresses, type Rect } from './util';
 
 /** Gap between a terminal and its docked satellite, in world units. */
@@ -101,6 +102,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
     let ranks = new Map<string, number>();
 
     const remember = (defs: readonly TermDef[]): void => {
+        countDockRemember();
         const asc = zAsc(defs);
         stacked = [...asc].reverse();
         ranks = new Map(asc.map((def, rank) => [def.key, rank]));

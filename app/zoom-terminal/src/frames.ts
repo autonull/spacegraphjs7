@@ -16,6 +16,7 @@ import type { TermDef } from './layout';
 import type { ChromeColors } from './theme';
 import { FRAME_SUFFIX, frameId, keyOfSuffixed, NOTE_PREFIX } from './node-ids';
 import { cellHeight, cellWidth, type WorldRect } from './render';
+import { measureSyncChrome } from './stats';
 import {
     MAX_COLUMNS,
     MAX_ROWS,
@@ -310,14 +311,15 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     const specIndex = (specs: readonly RenderNode[]): Map<string, string> =>
         new Map(specs.map((spec) => [spec.id, JSON.stringify(spec)]));
 
-    const syncChrome = (): void => {
-        const specs = buildSpecs();
-        const next = specIndex(specs);
-        const changed = specs.filter((spec) => prevSpecs.get(spec.id) !== next.get(spec.id));
-        const removed = [...prevSpecs.keys()].filter((id) => !next.has(id));
-        prevSpecs = next;
-        if (changed.length || removed.length) host.applyFrameNodes(changed, removed);
-    };
+    const syncChrome = (): void =>
+        measureSyncChrome(() => {
+            const specs = buildSpecs();
+            const next = specIndex(specs);
+            const changed = specs.filter((spec) => prevSpecs.get(spec.id) !== next.get(spec.id));
+            const removed = [...prevSpecs.keys()].filter((id) => !next.has(id));
+            prevSpecs = next;
+            if (changed.length || removed.length) host.applyFrameNodes(changed, removed);
+        });
 
     const nodes = (): RenderNode[] => {
         const specs = buildSpecs();
