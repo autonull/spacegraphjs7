@@ -159,6 +159,14 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   and status changes (off under `prefers-reduced-motion`). Verified:
   app typecheck, ESLint, Prettier, 45 unit tests, 69/69 e2e at 2
   workers in 2.6 min. Commits `4ef6f809`, `cd42580d`, `359542ad`.
+- 2026-12-12 — Interaction enhancements: `Ctrl+Shift+U` jumps to the
+  next unread window (wrapping, with an empty-state status), the mode
+  chip shows a state dot, reports `pty · checking` with `aria-busy` and
+  ignores repeat probes, a failed probe clears its stale shell name, and
+  menubar buttons expose their chords through titles and
+  `aria-keyshortcuts`. Verified: app typecheck, ESLint, Prettier, 45
+  unit tests, 70/70 e2e at 2 workers in 2.6 min. Commits `d72904e3`,
+  `95f665ff`.
 
 ## Revision notes
 

@@ -148,8 +148,9 @@ reopenable with `Ctrl+Shift+Z`, because the program never ended on its own.
 `server/pty-host.ts` binds **127.0.0.1 only** and spawns commands as the
 user who launched it. It is a local development tool — never expose port
 5190 (or the vite proxy) beyond localhost. Browser WebSocket handshakes
-must carry a localhost `Origin` (the host rejects anything else), but
-non-browser local processes can still connect without one, so the port
+must carry this machine's own `Origin` — loopback, its host name, or one
+of its LAN/tailnet addresses (`server/origin.ts` rejects any other site),
+but non-browser local processes can still connect without one, so the port
 itself remains the trust boundary.
 
 ## How it works
@@ -158,6 +159,7 @@ itself remains the trust boundary.
   its screen and scrollback; styled screens (a viewport window plus the reason
   it was sent) stream over one WebSocket per window. It also reports the
   program's working directory, so a new window opens where the focused one is.
+  `server/origin.ts` holds the WebSocket origin gate.
   The mirror frame comes from library source (`src/terminal/mirror.ts`), so a
   stale `dist/` build cannot break this dev host; the browser still resolves
   `spacegraphjs` from `dist`, so run `pnpm run build:lib` after library
@@ -173,7 +175,7 @@ itself remains the trust boundary.
   actions over `src/frames.ts`.
 - `src/initial-defs.ts` — saved-vs-seed window definitions (first window
   program/args, sim scrollback restore); `src/mode-chip.ts` — the header
-  mode chip (`pty`/`sim`, retry).
+  mode chip (`pty`/`sim`, probing state, retry).
 - `src/cell-math.ts` — pure grid math: point→cell, cell block→world rect,
   selection rows, wheel lines. `src/live-node.ts` — frame and plate hit
   areas resolved on the live projected node. `src/node-ids.ts` — the
