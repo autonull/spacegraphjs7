@@ -4,6 +4,9 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Zooming Terminal — SpaceGraphJS</title>
+        <link rel="manifest" href="./manifest.webmanifest" />
+        <link rel="icon" href="./icon-192.png" type="image/png" />
+        <meta name="theme-color" content="#0e1013" />
         <script>
             // Apply the saved theme before the stylesheet paints; `minimal` is
             // the base, a URL `?theme=friendly` is a temporary experiment.
@@ -877,6 +880,15 @@
                             aria-pressed="false"
                         >
                             <span>Notifications</span>
+                        </button>
+                        <button
+                            type="button"
+                            role="menuitemcheckbox"
+                            id="install-toggle"
+                            aria-checked="false"
+                            aria-pressed="false"
+                        >
+                            <span>Install app</span>
                         </button>
                     </div>
                 </div>

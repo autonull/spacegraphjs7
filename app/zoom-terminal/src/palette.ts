@@ -37,7 +37,8 @@ type Row = {
 };
 
 export type Palette = {
-    open(): void;
+    /** Open the listbox; a summon passes the query its launch carried. */
+    open(query?: string): void;
 };
 
 /** Split the input into its prefix (`>` by default) and the query after it. */
@@ -211,11 +212,11 @@ export const mountPalette = (host: PaletteHost): Palette => {
         rows = [];
     };
 
-    const openPalette = (): void => {
+    const openPalette = (query?: string): void => {
         open = true;
         root.hidden = false;
         input.setAttribute('aria-expanded', 'true');
-        input.value = '';
+        input.value = query ?? '';
         source();
         input.focus();
     };

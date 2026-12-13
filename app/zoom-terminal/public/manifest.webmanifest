@@ -1,0 +1,27 @@
+{
+    "name": "Zooming Terminal",
+    "short_name": "Zoomwall",
+    "description": "Several shells in one zoomable wall of terminal windows.",
+    "id": "/",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#0e1013",
+    "theme_color": "#0e1013",
+    "icons": [
+        { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        {
+            "src": "./icon-512-maskable.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        { "name": "Commands", "short_name": "Commands", "url": "./?palette=%3E" },
+        { "name": "Windows", "short_name": "Windows", "url": "./?palette=%40" },
+        { "name": "Find text", "short_name": "Find", "url": "./?palette=%3F" }
+    ],
+    "protocol_handlers": [{ "protocol": "web+zt", "url": "./?palette=%s" }]
+}

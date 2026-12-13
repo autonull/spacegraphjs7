@@ -116,7 +116,6 @@ until you rename it yourself; a manual rename always wins. Plain shell
 windows keep their given names (shells like fish retitle on every prompt).
 `?program`/`?args` fill the first window only when the saved entry has no
 command; a saved custom program wins, and a reload does not re-apply them.
-
 **Host URL and token.** `?host=127.0.0.1:5191` points the page at a
 sidecar host (a full `ws://`/`https://` URL works too), and
 `?token=<token>` offers the token in the WebSocket handshake (`zt`, then
@@ -124,6 +123,29 @@ the token) and in the health request. Start the sidecar with the same
 token: `ZOOM_TERMINAL_PTY_TOKEN=<token> pnpm --dir app/zoom-terminal run
 server`. It binds loopback unless `ZOOM_TERMINAL_PTY_HOST` names another
 address. Without `?host=`, the page uses the dev proxy exactly as before.
+
+## Installed shell
+
+**View → Install app** asks the browser for its install prompt; a browser
+that cannot install says so in the status line instead of failing. The
+installed app opens as its own standalone window, with the wall it saved.
+
+- `manifest.webmanifest` names the app, its square icon (`scripts/icon.ts`
+  writes the PNGs), `display: standalone` and its shortcuts. Each shortcut
+  summons the palette with a query: **Commands** (`>`), **Windows** (`@`)
+  and **Find text** (`?`). A `web+zt:<query>` link does the same through
+  the protocol handler.
+- The same summon is a URL: `?palette=%40` opens the palette on windows
+  and `?summon=1` opens it empty. The launch is spent once, so a reload
+  does not re-open it. A running window takes a shortcut launch through
+  Chrome's launch queue.
+- `sw.js` caches what the shell fetched, network first, so an edit is
+  never stale and an offline reload boots the saved wall. `/pty` is
+  transport and is never cached.
+
+A browser install has no tray and no OS-wide hotkey; those need a desktop
+shell (Tauri) and are not part of this app. The manifest shortcuts, the
+protocol handler and the URL summon are the browser's version of a summon.
 
 ## Controls
 
@@ -202,8 +224,8 @@ command palette.
 The menubar groups actions in pulldowns: **Terminal** (new, duplicate,
 rename, close, reopen, save as profile, new from profile, restart,
 broadcast), **Notes** (new, read-only), **View** (fit, tile, minimap,
-notifications), **Workspace** (save as, switch, reset, export, import)
-and **Theme** (minimal, friendly). The Workspace trigger carries
+notifications, install app), **Workspace** (save as, switch, reset, export,
+import) and **Theme** (minimal, friendly). The Workspace trigger carries
 the current wall's name. The `pty`/`sim` pill retries the PTY host; `?`
 opens the shortcut card. One menu opens at a time; outside presses, `Esc`
 and choosing an item close it.
@@ -310,6 +332,12 @@ missing token is refused (health answers 401, the handshake closes).
 - `src/pty-endpoint.ts` — where the page reaches its host: the dev proxy
   by default, `?host=` for a sidecar, and the `?token=` subprotocol plus
   health header.
+- `src/shell-pwa.ts` — the installed shell: registers `public/sw.js` (a
+  network-first cache that never caches `/pty`), holds the browser's
+  install prompt behind **View → Install app**, and consumes the summon a
+  launch carries (`?palette=`/`?summon`, or Chrome's launch queue) once
+  the wall booted. `public/manifest.webmanifest` names the app and its
+  shortcuts; `scripts/icon.ts` writes its icons.
 - `src/main.ts` — the host assembly root: renderer, space, notes and every
   UI module (bars, find, focus, frames, menus, overlays, pointer,
   satellites, shortcuts, theme, notes lock) plus the menubar items. Boot

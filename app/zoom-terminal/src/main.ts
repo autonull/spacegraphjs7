@@ -38,6 +38,7 @@ import { createPageSink, rendererEvent, zoomBand } from './page-sink';
 import { measureDefsDesc, measureHoverLink, measureProjection } from './stats';
 import { mountModeChip } from './mode-chip';
 import { mountNotifications } from './notify';
+import { mountShell } from './shell-pwa';
 import { CHROME, THEME, applyTheme, type ChromeTheme } from './theme';
 import { insideAnyRect, insideRect, needFocus, type Rect } from './util';
 import { wall, type Note, type SavedTerm } from './workspace';
@@ -632,6 +633,12 @@ palette = mountPalette({
     focusIme: () => overlays.focusIme(),
 });
 
+const shell = mountShell({
+    toggle: el<HTMLButtonElement>('install-toggle'),
+    summon: (query) => palette?.open(query),
+    status,
+});
+
 // Mouse + wheel gestures live in pointer.ts (selection, mouse reports, wheel
 // history); mounted here so its stage listeners register after the docked
 // satellites' and before the notes' (boot).
@@ -787,6 +794,8 @@ const boot = async (): Promise<void> => {
         wall,
         workspaceMenu,
     });
+    // The wall is mounted: a shell shortcut's summon can open the palette.
+    shell.ready();
 };
 
 for (const [id, onClick] of [
