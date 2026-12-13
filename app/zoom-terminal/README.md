@@ -127,7 +127,8 @@ windows keep their given names (shells like fish retitle on every prompt).
 | pull the corner                  | resize the grid (notes: resize the note)                                                                         |
 | `Shift`+pull the corner          | change the font size, leaving the grid alone                                                                     |
 | `−`/`+` titlebar buttons         | change the font size, leaving the grid alone                                                                     |
-| `Ctrl`+`Shift`+`=`/`-`           | change the focused window's font size                                                                            |
+| `Ctrl`+`Shift`+`=`               | grow the focused window's font size                                                                              |
+| `Ctrl`+`Shift`+`-`               | shrink the focused window's font size                                                                            |
 | `⚙` head button / `Ctrl+Shift+P` | pop out (or away) the focused window's control panel                                                             |
 | `⌨` head button / `Ctrl+Shift+K` | pop out (or away) the focused window's on-screen keyboard                                                        |
 | double-click a title bar         | dive the camera into that window                                                                                 |
@@ -138,6 +139,12 @@ windows keep their given names (shells like fish retitle on every prompt).
 | `Ctrl`+`Shift`+`R`               | rename the focused terminal (or click its satellite title)                                                       |
 | `Ctrl`+`Shift`+`W`               | close the focused terminal                                                                                       |
 | `Ctrl`+`Shift`+`Z`               | reopen the last closed terminal, fresh                                                                           |
+| `Ctrl`+`Shift`+`0`               | fit all windows                                                                                                  |
+| `Ctrl`+`Shift`+`G`               | tile all windows into a grid                                                                                     |
+| `Ctrl`+`Shift`+`1-9`             | focus window N                                                                                                   |
+| `Ctrl`+`Shift`+`←`               | focus the previous window                                                                                        |
+| `Ctrl`+`Shift`+`→`               | focus the next window                                                                                            |
+| `Ctrl`+`Shift`+`U`               | focus the next unread window                                                                                     |
 | `Ctrl`+`Shift`+`F`               | find in the focused terminal, through its whole history (`Aa` in the find bar toggles case-insensitive matching) |
 | `Ctrl`+`Shift`+`?`               | shortcut help card (`Esc` closes)                                                                                |
 | drag a satellite's head          | park the satellite; `Side` toggles back to the parked spot                                                       |

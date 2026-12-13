@@ -110,8 +110,9 @@ its surface before its design.
 - `Annotation` (notes) = `{id, target, body, data}` using the generic
   `overlays/annotations` contract; `target` is the window key; `data`
   keeps placement, pin and read-only.
-- `Command` = `{id, label, keys, run, when?}`; the router, help card,
-  README guard and palette all derive from it.
+- `Command` = `{id, label, keys, chord, run, when?}` where `keys` is the
+  display chord and `chord` the match; the router, help card, README
+  guard and palette all derive from it.
 - `Session` = host-side `{id, pty, mirror, rev, title, cwd, clients,
 detachedAt}`; the page holds only the id and a client adapter.
 
@@ -304,32 +305,64 @@ the document (382, from 425); `chrome-theme.ts` writes the theme into it;
   seed over. Item 22 (minimap background on a live theme switch) is still
   open, as are the other Phase 3.7/3.8 items.
 
+**2026-12-12 — P2 batch 1 landed: one command table drives the router and the help card.**
+`src/commands.ts` (371 lines) is the one command source: 22 entries
+(`id`, `label`, `keys`, `chord`, `run`), covering the 20 Ctrl+Shift
+chords plus palette-only copy-cwd/copy-note. `commandAt(commands, stroke)`
+does the matching in one place (layout key, physical `Equal`/`Minus`/
+`Slash`, `Digit1-9` with its focus index, arrows); `createCommands`
+binds the host once; `helpRows()` builds the card from the table.
+
+- `shortcuts.ts` is now routing only (178 lines, from 303): click
+  focus, keydown/keyup, paste, the editable/bar/mirror guards. `bars.ts`
+  drops `SHORTCUT_HELP` and fills the card from `helpRows()` (103,
+  from 132). The chord special cases and the two action maps are gone.
+- The README guard (`tests/commands.test.ts`, 6 tests) reads the
+  `## Controls` table and fails both ways: every command key appears in
+  it, and no Ctrl+Shift row names an unknown chord. It caught six chord
+  rows the README never listed (`0`, `G`, `1-9`, `←`, `→`, `U`); the
+  table now names them, and the font/cycle rows split per command.
+- The card grows from one `font size` row to grow/shrink and from one
+  `cycle focus` row to previous/next; the gesture rows stay as they were.
+- Unit: 78/78 in 17 files, 2.5 s. `input.spec.ts` 14/14 green, including
+  the help card and the chord router. Full e2e: 83/83 at one worker in
+  8.2 min, no `Page crashed`.
+- App source: 45 files / 7,811 lines (44 / 7,594 at P1); `main.ts` 566.
+  The `main.ts ≤ 500` budget, one `seams` object and the palette are
+  P2 batch 2, not this commit.
+- Remaining P2 work: the palette overlay (`Ctrl+Shift+Space`, prefixes
+  `>`/`@`/`#`/`?`, focus trap, listbox, fuzzy match) fed by the same
+  `entries`; the `when` field lands with it so a command without a
+  focused window can render disabled; then the one `seams` object in
+  `main.ts`.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
 before landing. "Net" is host-app lines removed, not library lines
 added.
 
-| #   | Work                                                                      | Current locations                                                       |  Net | Risk                             | Phase |
-| --- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---: | -------------------------------- | ----- |
-| 1   | One seam vocabulary instead of 20 host types + `main.ts` literals         | `src/*.ts` host types; `main.ts` mounts                                 | ~300 | type-only, mechanical            | 1     |
-| 2   | One styled-row coalescer + optional `rows()` on `TerminalTuiApp`          | `src/terminal/mirror.ts` 84–197; `tui.ts` 119–191; `pty-app.ts` 176–204 | ~120 | PTY screen parity, hot path      | 2     |
-| 3   | One match-markup helper                                                   | `render.ts` 175–220; `tui.ts` 264–324                                   |  ~50 | escaping/markup parity           | 2     |
-| 4   | One ANSI palette; xterm base 16 as canonical                              | `mirror.ts` 84–113; `tui.ts` 198–229                                    |  ~65 | visible sim colours              | 2     |
-| 5   | One find scanner (or one hit generator)                                   | `text.ts` 221–240; `console.ts` 152–200                                 |  ~30 | review only if it grows          | 2     |
-| 6   | One stage area-press pipeline                                             | `docked.ts` 172–253; `frames.ts` 189–266                                |  ~80 | press/click double-fire, parking | 3     |
-| 7   | One duplicate-settings projection                                         | `terms.ts` 167–183; `layout.ts` 156–174                                 |  ~20 | copied-field drift               | 3     |
-| 8   | One restore rule (`sim` restores, PTY no-op)                              | `initial-defs.ts` 38–42; `terms.ts` 202–205                             |   ~8 | none                             | 3     |
-| 9   | One shortcut table for router + help card (+ README)                      | `shortcuts.ts` 194–209; `bars.ts` 11–38; `README.md` 88–120             |  ~25 | key/code/render drift            | 4     |
-| 10  | Capability parity test (or derived list)                                  | `api.ts` 47–105                                                         |   ~5 | capability contract              | 4     |
-| 11  | One test point helper                                                     | `tests/support.ts` 145–152, 166–182, 222–231                            |  ~20 | test-only                        | 4     |
-| 12  | Local only: delete `shots/debug-raise.ts` (broken import, gitignored)     | `app/zoom-terminal/shots/`                                              |    — | none, not committable            | 0     |
-| 13  | Measure chrome sync and PTY find; implement only when a budget is crossed | `frames.ts` `syncChrome`; `pty-app.ts` `requestHistory`                 |    — | measurement                      | 0/6   |
+| #   | Work                                                                          | Current locations                                                       |  Net | Risk                             | Phase |
+| --- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---: | -------------------------------- | ----- |
+| 1   | One seam vocabulary instead of 20 host types + `main.ts` literals             | `src/*.ts` host types; `main.ts` mounts                                 | ~300 | type-only, mechanical            | 1     |
+| 2   | One styled-row coalescer + optional `rows()` on `TerminalTuiApp`              | `src/terminal/mirror.ts` 84–197; `tui.ts` 119–191; `pty-app.ts` 176–204 | ~120 | PTY screen parity, hot path      | 2     |
+| 3   | One match-markup helper                                                       | `render.ts` 175–220; `tui.ts` 264–324                                   |  ~50 | escaping/markup parity           | 2     |
+| 4   | One ANSI palette; xterm base 16 as canonical                                  | `mirror.ts` 84–113; `tui.ts` 198–229                                    |  ~65 | visible sim colours              | 2     |
+| 5   | One find scanner (or one hit generator)                                       | `text.ts` 221–240; `console.ts` 152–200                                 |  ~30 | review only if it grows          | 2     |
+| 6   | One stage area-press pipeline                                                 | `docked.ts` 172–253; `frames.ts` 189–266                                |  ~80 | press/click double-fire, parking | 3     |
+| 7   | One duplicate-settings projection                                             | `terms.ts` 167–183; `layout.ts` 156–174                                 |  ~20 | copied-field drift               | 3     |
+| 8   | One restore rule (`sim` restores, PTY no-op)                                  | `initial-defs.ts` 38–42; `terms.ts` 202–205                             |   ~8 | none                             | 3     |
+| 9   | ~~One shortcut table for router + help card (+ README)~~ (landed, P2 batch 1) | `src/commands.ts` drives `shortcuts.ts` and `bars.ts`                   |    — | landed                           | 4     |
+| 10  | Capability parity test (or derived list)                                      | `api.ts` 47–105                                                         |   ~5 | capability contract              | 4     |
+| 11  | One test point helper                                                         | `tests/support.ts` 145–152, 166–182, 222–231                            |  ~20 | test-only                        | 4     |
+| 12  | Local only: delete `shots/debug-raise.ts` (broken import, gitignored)         | `app/zoom-terminal/shots/`                                              |    — | none, not committable            | 0     |
+| 13  | Measure chrome sync and PTY find; implement only when a budget is crossed     | `frames.ts` `syncChrome`; `pty-app.ts` `requestHistory`                 |    — | measurement                      | 0/6   |
 
 Already landed and not to be re-opened: sim cwd, note stacking,
 DOM-chrome press guard, `screenBox` projection reuse, single layout
 per projection, focus feedback, type-only imports, source typecheck,
-debug-log removal, refused-session dispose (`b55f68b0`, item 19).
+debug-log removal, refused-session dispose (`b55f68b0`, item 19),
+one command table (`src/commands.ts`, P2 batch 1, item 9).
 
 ## Second survey (2026-12-12)
 
@@ -641,17 +674,17 @@ touched; PTY projections stop rescanning cells; no shots change.
 
 ## Phase 4 — Shortcut, capability and test knowledge (M)
 
-### 4.1 One shortcut table — keystone
+### 4.1 One shortcut table — keystone (landed, P2 batch 1)
 
-- Add `src/commands.ts`: one entry per action (`id`, label, keys,
-  run, when). `shortcuts.ts` builds its command map from it (including
+- Landed: `src/commands.ts` holds one entry per action (`id`, label,
+  keys, chord, run); `shortcuts.ts` builds its router from it (including
   the `Digit`/`Equal`/`Minus`/`Slash` code special cases), `bars.ts`
-  renders the help card from it, the README rows are checked against
-  it (`script/check-docs-commands.ts` style), and the palette lists it
-  (P2). This is the product's single command source, not a cleanup.
-- This removes the two-route `?` drift (`CHORDS['?']` vs
-  `event.code === 'Slash'`) and makes the help card and palette the
-  router's views.
+  renders the help card from it, and `tests/commands.test.ts` checks the
+  README rows against it. The palette (P2 batch 2) lists the same
+  entries. This is the product's single command source, not a cleanup.
+- It removed the two-route `?` drift (`CHORDS['?']` vs
+  `event.code === 'Slash'`) by matching both on one entry; the help card
+  and palette are the router's views.
 
 ### 4.2 Capability parity
 
@@ -886,16 +919,17 @@ phase is a refactor-only commit.
 Profiles are in the document shape and stay empty until P3 saves the
 first one; nothing reads them yet.
 
-### P2 — Command table and palette (M)
+### P2 — Command table and palette (M) — batch 1 done, see the status log
 
-- `src/commands.ts`: one entry per action (`id`, label, keys, run,
-  when). The router, help card, README guard and palette derive from
-  it. This is Phase 4.1, now a keystone.
+- `src/commands.ts`: one entry per action (`id`, label, keys, chord,
+  run). The router, help card and README guard derive from it; the
+  palette will list the same entries. This is Phase 4.1, now a keystone.
 - Palette: one DOM overlay (focus trap, listbox, fuzzy input) on
   `Ctrl+Shift+Space` (`Ctrl+Shift+P` is the panel), with prefixes:
   `>` commands, `@` windows (title, cwd, unread count, last line),
   `#` notes, `?` text in all windows. Global find streams per window
-  on demand, no cache, no server search.
+  on demand, no cache, no server search. Add `when?` to the command
+  table here, so a command that needs a focused window renders disabled.
 - One `seams` object in `main.ts`, passed as `{...seams, …}` to each
   mount; module-specific config stays separate. Target `main.ts` ≤500.
 - Gate: unit tests for command matching; e2e palette jump, digest and

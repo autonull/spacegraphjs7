@@ -1,3 +1,4 @@
+import { helpRows } from './commands';
 import type { TermDef } from './layout';
 import { barKeys, closeBar, needFocus, openBar, setPressed } from './util';
 
@@ -6,36 +7,6 @@ import { barKeys, closeBar, needFocus, openBar, setPressed } from './util';
  * card. Like find (find.ts), each owns its elements, open state and keys;
  * the host owns the definitions, settled layout and status they act on.
  */
-
-/** The help card's rows (`<dt>` cell HTML, description HTML), beside the chords they describe. */
-const SHORTCUT_HELP: readonly (readonly [string, string])[] = [
-    ['<kbd>Ctrl+Shift+T</kbd>', 'new terminal'],
-    ['<kbd>Ctrl+Shift+D</kbd>', 'duplicate focused terminal'],
-    ['<kbd>Ctrl+Shift+R</kbd>', 'rename focused terminal'],
-    ['<kbd>Ctrl+Shift+W</kbd>', 'close focused terminal'],
-    ['<kbd>Ctrl+Shift+Z</kbd>', 'reopen last closed terminal'],
-    ['<kbd>Ctrl+Shift+K</kbd>', 'on-screen keyboard for focused terminal'],
-    ['<kbd>Ctrl+Shift+F</kbd>', 'find in focused terminal (history)'],
-    ['<kbd>Ctrl+Shift+P</kbd>', 'control satellite'],
-    ['<kbd>Ctrl+Shift+C</kbd>', 'copy selection'],
-    ['<kbd>Ctrl+Shift+N</kbd>', 'new note'],
-    ['<kbd>Ctrl+Shift+B</kbd>', 'broadcast keys'],
-    ['<kbd>Ctrl+Shift+=/-</kbd>', 'font size'],
-    ['head <kbd>−</kbd> / <kbd>+</kbd>', 'font size (titlebar steppers)'],
-    ['<kbd>Ctrl+Shift+0</kbd>', 'fit all windows'],
-    ['<kbd>Ctrl+Shift+G</kbd>', 'tile all windows into a grid'],
-    ['<kbd>Ctrl+Shift+1-9</kbd>', 'focus window N'],
-    ['<kbd>Ctrl+Shift+←/→</kbd>', 'cycle focus'],
-    ['<kbd>Ctrl+Shift+U</kbd>', 'focus the next unread window'],
-    ['<kbd>Ctrl+Shift+?</kbd>', 'this card · <kbd>Esc</kbd> closes'],
-    ['click', 'type in a terminal · <kbd>Esc</kbd> releases'],
-    ['drag head', 'move window · drag satellite head to park it (side toggle unparks)'],
-    ['drag corner', 'resize grid · <kbd>Shift</kbd>-drag = font size'],
-    ['dblclick head', 'dive to reading scale'],
-    ['dblclick text', 'select word'],
-    ['triple-click text', 'select line'],
-    ['wheel', 'scroll history · <kbd>Shift</kbd>+wheel pages'],
-];
 
 type BarsHost = {
     readonly bar: HTMLElement;
@@ -66,12 +37,12 @@ export type Bars = {
 };
 
 export const mountBars = (host: BarsHost): Bars => {
-    // The help rows are static table HTML (see SHORTCUT_HELP), filled once.
+    // The help rows derive from the command table (see commands.ts), filled once.
     const helpList = host.helpBar.querySelector('dl');
     if (helpList)
-        helpList.innerHTML = SHORTCUT_HELP.map(
-            ([key, label]) => `<dt>${key}</dt><dd>${label}</dd>`,
-        ).join('');
+        helpList.innerHTML = helpRows()
+            .map(([key, label]) => `<dt>${key}</dt><dd>${label}</dd>`)
+            .join('');
 
     let renameKey: string | undefined;
     let helpOpen = false;
