@@ -554,6 +554,35 @@ shows square cards and the light map backdrop. Unit 108/108; full e2e
 clean. P4's light-theme minimap shot is closed; the 25-window chrome
 sync is still owed.
 
+**2026-12-13 — P7 batch 2 landed in `bd08ea21`: the installable shell, its summon and its cache.**
+`public/manifest.webmanifest` names the app, its square icons and
+`display: standalone`; its shortcuts (`>` commands, `@` windows, `?` find)
+and its `web+zt` protocol handler summon the palette with a query.
+`scripts/icon.ts` writes `icon-192.png`, `icon-512.png` and a padded
+maskable `icon-512-maskable.png` through `node:zlib`, so no image package
+enters the app. `src/shell-pwa.ts` (115 lines) registers `public/sw.js`,
+captures the browser's install prompt behind **View → Install app**, and
+reads the summon from `?palette=`/`?summon` or Chrome's launch queue; the
+launch is spent once (`history.replaceState`), and `shell.ready()`
+consumes it after the boot. `sw.js` (32 lines) caches network-first, so a
+dev edit is never stale, and never caches `/pty`. `palette.open(query)`
+types the summon's query. `api.ts` capabilities gain `install` and
+`summon`; the README gains the "Installed shell" section and the menubar
+row.
+
+- Unit: 110/110 in 23 files (`tests/shell-pwa.test.ts`, the summon
+  parse). Full e2e: 102/102 at one worker in 9.3 min, no `Page crashed`;
+  `tests/shell.spec.ts` (4) pins the manifest, its three icons and the
+  theme colour, the shortcut summon and its spent URL, the affordance's
+  status report, and the offline boot from the cache.
+- App source: 52 files / 9,509 lines; `main.ts` 819 (+9: the import, the
+  mount and `shell.ready()`).
+- Deviation: a browser install has no tray and no OS-wide hotkey, so the
+  manifest shortcuts, the protocol handler and the URL are its summon. A
+  workspace per window is still open: every window shares one wall.
+- Shots unchanged: the new item sits in a closed pulldown and the icons
+  never appear on the wall.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
@@ -1075,9 +1104,11 @@ Rules for every gate:
 
 Landed: the README claims are aligned (the OSC 7 cwd fallback, the live
 minimap backdrop, `?program`/`?args` precedence), the light minimap shot
-is captured, item 25 generalizes `setPressed`, and the app chrome has
-square borders. Still open: the 25-window chrome sync measurement, the
-kept cleanup items and the P7 shell.
+is captured, item 25 generalizes `setPressed`, the app chrome has
+square borders, and the installable shell (manifest, service worker,
+install affordance, summon) with its smoke. Still open: the 25-window
+chrome sync measurement, the kept cleanup items and a workspace per
+window (carried into `TODO12.md`).
 
 - Update `README.md` "How it works" only for moved seams and new
   product surfaces (workspace, palette, annotations, session
@@ -1231,21 +1262,27 @@ first one; nothing reads them yet.
   ask, one hidden notice and none while visible; `attach.spec` asserts the
   live region; the palette keyboard path stays in `palette.spec`.
 
-### P7 — Host URL, token and desktop shell (M/L) — batch 1 landed in `fcf146c4`
+### P7 — Host URL, token and desktop shell (M/L) — batches 1–2 landed
 
 - Landed: `src/pty-endpoint.ts` reads `?host=` and `?token=`; the token
   rides the WebSocket handshake (`zt`, then the token) and the health
   header. `server/pty-host.ts` binds `ZOOM_TERMINAL_PTY_HOST` (loopback
   default) and, with `ZOOM_TERMINAL_PTY_TOKEN`, gates every handshake
   and health/stats. The default page still uses the dev proxy.
-- Remaining: the Tauri/PWA shell — global hotkey summon, native
-  notifications, tray, and a workspace per window. `node-pty` never
+- Landed: the PWA shell — `public/manifest.webmanifest` (standalone, three
+  icons, three shortcuts, the `web+zt` handler), `public/sw.js` (network
+  first, `/pty` never cached), `src/shell-pwa.ts` (install prompt behind
+  **View → Install app**, the summon from `?palette=`/`?summon` or the
+  launch queue, spent once) and `palette.open(query)`. `node-pty` never
   enters a browser entrypoint.
+- Remaining: a workspace per window (every window shares one wall), and a
+  tray plus an OS-wide hotkey, which a browser install cannot give: they
+  need a Tauri shell and stay out of this app.
 - Gate met: `tests/sidecar.spec.ts` boots a token sidecar, proves the
   401 health, the refused tokenless handshake and a typed remote shell;
-  `tests/pty-endpoint.test.ts` pins the URL forms. The shell smoke
-  waits for the shell.
-- No new package for one app.
+  `tests/pty-endpoint.test.ts` pins the URL forms; `tests/shell.spec.ts`
+  is the shell smoke (manifest, summon, install report, offline boot).
+- No new package for one app; the icons come from `scripts/icon.ts`.
 
 ## Growth: SpaceGraph packages and the zooming-UI methodology
 
@@ -1354,7 +1391,7 @@ additive; the card-kind table stays app-local.
 | 6       | P5 snap + undo + focus/back — landed                                         | snap/undo/back e2e; head fix at every zoom                |
 | 7       | P6 notifications + a11y; global find in the palette — landed                 | hidden-tab notice; listbox/keyboard path; live mirror     |
 | 8       | P7 host URL/token — landed                                                   | sidecar handshake; 401 without token                      |
-| 9       | P7 desktop shell                                                             | shell smoke; hotkey/tray/native notices                   |
+| 9       | P7 PWA shell (install, summon, offline) — landed                              | shell smoke; workspace per window + tray/hotkey carried   |
 
 Cleanup runs inside these sessions, not as a track of its own: 3.6
 with P0/P5, 3.9 with P4, 4.2–4.4 and 4.6–4.8 with the module that
@@ -1489,11 +1526,17 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 
 ## Next session — start here
 
-- Sessions 1–6 are done (P0–P6), and P7 batch 1 (host URL/token) is
-  done. The next session is the P7 desktop shell: a Tauri/PWA shell with
-  a global hotkey summon, native notifications, a tray and a workspace
-  per window; the shell smoke gates it. Do not start with a seam sweep;
-  the seam groups land with the modules that need them.
+- Sessions 1–6 are done (P0–P6), and P7's host URL/token and its PWA
+  shell are done. The P7 remainder is a workspace per window plus the
+  Tauri-only tray and OS-wide hotkey; both go to `TODO12.md`.
+- The next session is the kept cleanup: #31 (declare
+  `@spacegraphjs/shared` in the app package), #32 (`node:fs` shim from
+  pi-repl to pi-kit), #36 (guard the duplicated theme bootstrap key),
+  then #30 with #37/#38 when the file it touches is opened. With those
+  landed, close this file and write `TODO12.md` for P7's remainder and
+  the growth register.
+- Do not start with a seam sweep; the seam groups land with the modules
+  that need them.
 - Read the P7 deviation first: a `?host=` without `?token=` still dials
   the sidecar, but a token-protected host refuses an unknown browser
   origin. Beyond loopback the token is required, not optional.
@@ -1504,15 +1547,14 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
   and keeps its closed-stack entry; a pinned note's screen box is not
   restored (the widget owns it); the camera stack is 20 frames and not
   persisted. Fix one only with a user report.
-- `main.ts` is 810 after P7 batch 1 (unchanged from P6: the endpoint
-  module owns the host/token config). The ≤500 budget still waits: the
-  shell should move desktop host config into modules rather than spread
-  it further.
+- `main.ts` is 819 after P7 batch 2 (810 at batch 1: the import, the
+  mount and `shell.ready()`). The ≤500 budget still waits: a desktop
+  host config moves into modules rather than spreading further.
 - Crash triage still owes one `--disable-gpu` run with per-worker servers
   and RSS/fd/child counts; keep `workers: 1` until it names a cause.
 - Re-run `__zt.stats()` only when P4/P6 or Phase 7 needs fresh
   numbers; the Phase 0 numbers close 14–17 and the find trigger.
-- E2E runs one worker (9.5 min, 98 tests). Do not edit source while
+- E2E runs one worker (9.3 min, 102 tests). Do not edit source while
   it runs: Vite reloads every page and the run fails.
 - The renderer page crash is still open: `workers: 1` is a measured
   mitigation; a cause and fix are owed before two files run again.
@@ -1522,7 +1564,8 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
   suite owns the port and kills the tab's sockets mid-run.
 - `app/zoom-terminal/shots/` is gitignored (the proof captures live
   there); `TODO.daemon.md` at the root is untracked and pre-existing.
-- Carried into `TODO12.md`: P7's desktop shell and the growth register.
+- Carried into `TODO12.md`: P7's remainder (a workspace per window and
+  the Tauri shell) and the growth register.
 - P1 leaves the theme hint (`zoom-terminal:theme`) beside the document:
   the inline boot script paints it before the modules load, and
   `workspace.setTheme` writes both. Do not remove it without moving that
