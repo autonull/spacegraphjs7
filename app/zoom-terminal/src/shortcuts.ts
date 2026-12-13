@@ -127,7 +127,7 @@ export const mountShortcuts = (host: ShortcutsHost, commands: Commands): Shortcu
             // With no window focused, Esc released the keyboard to the camera:
             // its plain keys (F, Shift+F, Backspace, Ctrl+Z) apply here, while
             // Ctrl+Shift+Z redoes instead of reopening; other chords still run.
-            if (!focusedKey() && host.cameraMode(event)) {
+            if (!focusedKey() && !inTransientBar(event) && host.cameraMode(event)) {
                 event.preventDefault();
                 event.stopPropagation();
                 return;
