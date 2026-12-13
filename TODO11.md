@@ -514,7 +514,7 @@ the frames it syncs. The capability list gains `notifications`.
 - Remaining from P4's gate: chrome sync at 25 windows (`__zt.stats`)
   and the light-theme minimap shot; both wait for Phase 7.
 
-**2026-12-13 — P7 batch 1 landed: one host URL and a launch token.**
+**2026-12-13 — P7 batch 1 landed in `fcf146c4`: one host URL and a launch token.**
 `src/pty-endpoint.ts` (51 lines): `?host=` takes `host[:port]` or a full
 `ws`/`https` URL (its path is kept), and the default stays the dev proxy;
 `?token=` rides the WebSocket handshake as the `zt`-then-token
@@ -1212,7 +1212,7 @@ first one; nothing reads them yet.
   ask, one hidden notice and none while visible; `attach.spec` asserts the
   live region; the palette keyboard path stays in `palette.spec`.
 
-### P7 — Host URL, token and desktop shell (M/L) — batch 1 done
+### P7 — Host URL, token and desktop shell (M/L) — batch 1 landed in `fcf146c4`
 
 - Landed: `src/pty-endpoint.ts` reads `?host=` and `?token=`; the token
   rides the WebSocket handshake (`zt`, then the token) and the health
