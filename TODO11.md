@@ -444,6 +444,47 @@ layer as-is (no field-by-field copy).
   (`__zt.stats`), the light-theme minimap shot, and item 21 (hide a
   missing IME anchor). Item 22 is closed by this commit.
 
+**2026-12-13 — P5 landed: snap, layout undo and the camera stack.**
+`src/snap.ts` (106 lines): pure `snapTo(rect, others, {x, y})` pulls
+a box to another box's edges and centres within 8 screen pixels
+(converted through `pxPerUnit`) and returns the guide lines; `Alt`
+skips the pull and `guideQuads` paints one screen pixel wide beside
+the selection. Windows and notes are both targets; 6 unit tests, and
+the frame gesture sets the guides live.
+`src/history.ts` (58 lines): snapshot undo/redo with a 50-state cap
+and a layout signature that drops a no-op commit. `saveLayout`
+commits after a completed gesture; notes commit add/remove/pin/anchor
+through `onNoteLayout`. A snapshot carries windows (`savedTermOf`),
+notes and focus; restore applies placement, grid, font, parking and
+notes and relaunches missing windows (`terms.restoreLayout`), with
+sim scrollback restored and PTY fresh. 4 unit tests.
+Camera: `remember` before a dive or palette jump (20-frame stack);
+`back` flies to the last frame; `F`/`Shift+F` fit the last window or
+the wall; `Backspace` goes back. They apply after `Esc` releases the
+keyboard. `Ctrl+Z`/`Ctrl+Shift+Z` undo/redo there; with no redo
+pending, `Ctrl+Shift+Z` still reopens, so the P0 chord keeps working.
+The four actions are palette commands; capabilities add `snap`,
+`undo`, `redo` and `back`.
+- Follow-up fix (`78e092cb`): P4 dropped the whole frame below 0.45
+  zoom and trimmed glyph heads to a title+dot, so the per-window
+  menubar vanished with no hit areas left to hover or click. Every
+  band now emits the frame: glyph keeps the short title with full
+  actions, dot keeps a hidden head that hover/focus reveals, and a
+  spec closes a window at 0.2 zoom.
+- Unit: 99/99 in 21 files; root `pnpm run check` clean.
+- Full e2e: 94/94 at one worker in 9.1 min, exit 0, no `Page crashed`.
+  The new specs cover snap align + undo/redo, note undo, dive/back and
+  the 0.2-zoom head; `persistence.spec` stays 6/6.
+- App source: 49 files / 9,184 lines; `main.ts` 803 (+180: history
+  capture/signature/restore, camera-mode keys, note layout seam).
+- Deviation: `overlays/manual-positions` tracks node positions only
+  and cannot undo existence, so layout undo snapshots the document.
+  A restored close relaunches (sim scrollback, PTY fresh) and leaves
+  its closed-stack entry; a pinned note's screen box is not restored
+  (the widget owns it). The main budget moves to P6 as recorded.
+- Commits: snap `76825871`, head fix `78e092cb`, undo/camera
+  `607289ad`, camera-key guard `c67db361`.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
@@ -1075,9 +1116,9 @@ first one; nothing reads them yet.
   it); `data.anchor` holds the window-relative offset; a drag clears
   the anchor, and a closed window frees the note where it was last
   seen. Pinned notes send through the same last-line/selection path.
-- Glyph-band labels: the frame spec draws a short title and the unread
-  dot at the glyph band, nothing at dot; `01b-glyph-band.png` shot at
-  0.35 zoom.
+- Glyph-band labels: the frame spec draws a short title and the full
+  head actions at the glyph band; at dot the head hides until hover or
+  focus (`78e092cb`); `01b-glyph-band.png` shot at 0.35 zoom.
 - Minimap background follows a live theme switch (item 22); unread dots
   ride the same thumbnail pass (`MinimapPlugin` markers).
 - Gate: unit tests for annotation anchoring and send targets met
@@ -1085,18 +1126,23 @@ first one; nothing reads them yet.
   e2e green. Chrome sync at 25 windows (`__zt.stats`) is still owed;
   the light-theme shot waits for Phase 7.
 
-### P5 — Snap, undo and focus (M)
+### P5 — Snap, undo and focus (M) — done, see the status log
 
-- `snap.ts`: pure `snapTo(rect, others, 8 screen px)` returning the
-  offset and guide lines; `Alt` disables; guides are overlay quads.
-- Undo: layout-only history through `overlays/manual-positions`
-  (`maxHistory` 50, not persisted); one entry per completed gesture;
-  close/reopen and note placement included; terminal text keeps the
-  shell’s own undo. `Ctrl+Z` / `Ctrl+Shift+Z`.
-- Focus/back: a camera stack for dive and palette jumps; `F` fits the
-  focused window, `Shift+F` fits all.
-- Gate: pure snap tests; e2e guides, undo and back; no cache without
-  a `__zt.stats` number.
+- `snap.ts` (106 lines): pure `snapTo(rect, others, {x, y})` returns
+  the nearest edge/centre pull and its guides; the gesture converts
+  8 screen pixels through `pxPerUnit`, `Alt` skips it, and guides are
+  overlay quads beside the selection. Windows and notes are targets.
+- Undo: `src/history.ts` snapshots the layout document (windows,
+  notes, focus), not `overlays/manual-positions`; that manager holds
+  node positions only and cannot undo existence. 50 states, not
+  persisted; one commit per completed gesture; close/add/restart,
+  parking and note placement included; typing keeps the shell undo.
+  `Ctrl+Z` / `Ctrl+Shift+Z` after `Esc`; with no redo pending,
+  `Ctrl+Shift+Z` still reopens.
+- Focus/back: a 20-frame camera stack for dive and palette jumps;
+  `Backspace` goes back; `F` fits the last window and `Shift+F` all.
+- Gate met: 6 pure snap tests, 4 history tests, and e2e snap/undo/
+  back/head. No cache was added (no `__zt.stats` number).
 
 ### P6 — Global find, notifications and a11y (S)
 
@@ -1224,8 +1270,8 @@ additive; the card-kind table stays app-local.
 | 3       | P2 command table + seams + palette (commands, `@`, digest)                   | palette finds/jumps; help/README agree                          |
 | 4       | P3 profiles + restart                                                        | profile launch/restart e2e                                      |
 | 5       | P4 annotations + send line; glyph labels; minimap theme — landed             | glyph shot; notes/workspace e2e; chrome budget still owed       |
-| 6       | P5 snap + undo + focus/back                                                  | pure snap tests; undo e2e                                       |
-| 7       | ~~One duplicate-settings projection~~ (landed, P3)                           | `layout.ts` `duplicateSettingsOf`; duplicate and restart use it | —   | landed | 3   |
+| 6       | P5 snap + undo + focus/back — landed                                         | snap/undo/back e2e; head fix at every zoom                      |
+| 7       | P6 notifications + a11y; global find in the palette                          | hidden-tab notification; listbox/keyboard path                  |
 | 8–9     | P7 host URL/token, then desktop shell                                        | handshake; shell smoke                                          |
 
 Cleanup runs inside these sessions, not as a track of its own: 3.6
@@ -1275,8 +1321,12 @@ absorbed, not scheduled.
 - **Profiles share the duplicate projection.** Duplicate, restart and a
   profile use `duplicateSettingsOf`; saved layout keeps `savedTermOf`.
   The compile-time field map is still owed.
-- **Undo is layout-only.** It uses `overlays/manual-positions`; text
-  undo stays with the shell; one entry per completed gesture.
+- **Undo is layout-only.** It snapshots the layout document, not
+  `overlays/manual-positions` (node positions cannot undo existence).
+  Text undo stays with the shell; one entry per completed gesture.
+  The chords apply after `Esc` releases the keyboard, so a focused
+  terminal keeps its keys and `Ctrl+Shift+Z` remains reopen until a
+  redo is pending.
 - **Notes are annotations, plain text.** Anchoring uses the generic
   annotation target; no markdown editor, no rich-text migration.
 - **`rows()` is optional.** The existing `cell()` contract stays; the
@@ -1357,20 +1407,27 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 
 ## Next session — start here
 
-- Sessions 1–4 are done (P0–P3), and P4 (annotations, glyph labels,
-  live minimap) landed in this commit. Session 5 is P5: `snap.ts`,
-  layout-only undo and the camera stack. Do not start with a seam sweep;
-  the seam groups land with the modules that need them.
-- P4 leaves two gate items: chrome sync at 25 windows (`__zt.stats`)
-  and the light-theme minimap shot. Item 21 (hide a missing IME anchor)
-  is still open and lands with P5/P6.
-- `main.ts` grew to 623 with P4 (boot seams and the band listener); the
-  ≤500 budget waits for P5/P6 to move host config into modules.
+- Sessions 1–5 are done (P0–P5). P5 landed `snap.ts`, document-
+  snapshot undo and the camera stack, and fixed P4's head regression
+  (`78e092cb`). Session 6 is P6: notifications and a11y, plus the
+  palette's existing global find. Do not start with a seam sweep; the
+  seam groups land with the modules that need them.
+- P4 leaves two gate items for Phase 7: chrome sync at 25 windows
+  (`__zt.stats`) and the light-theme minimap shot. Item 21 (hide a
+  missing IME anchor) is still open and lands with P6.
+- P5 leaves: a restored close relaunches (sim scrollback, PTY fresh)
+  and keeps its closed-stack entry; a pinned note's screen box is not
+  restored (the widget owns it); the camera stack is 20 frames and not
+  persisted. Fix one only with a user report.
+- `main.ts` grew to 803 with P5 (history capture/signature/restore,
+  camera-mode keys, note layout seam). The ≤500 budget still waits:
+  P6 should move notification/menu host config into modules rather
+  than spread it further.
 - Crash triage still owes one `--disable-gpu` run with per-worker servers
   and RSS/fd/child counts; keep `workers: 1` until it names a cause.
 - Re-run `__zt.stats()` only when P4/P5 or Phase 7 needs fresh
   numbers; the Phase 0 numbers close 14–17 and the find trigger.
-- E2E runs one worker (4.2 min, `6b877a15`). Do not edit source while
+- E2E runs one worker (9.1 min, 94 tests). Do not edit source while
   it runs: Vite reloads every page and the run fails.
 - The renderer page crash is still open: `workers: 1` is a measured
   mitigation; a cause and fix are owed before two files run again.
