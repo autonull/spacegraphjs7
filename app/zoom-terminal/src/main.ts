@@ -31,14 +31,15 @@ import { mountOverlays } from './overlays';
 import { mountFind } from './find';
 import { createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
-import { persistLayout, zAsc, zDesc, type TermDef } from './layout';
+import { createHistory } from './history';
+import { persistLayout, savedTermOf, zAsc, zDesc, type TermDef } from './layout';
 import { areaIdAt } from './live-node';
 import { createPageSink, rendererEvent, zoomBand } from './page-sink';
 import { measureDefsDesc, measureHoverLink, measureProjection } from './stats';
 import { mountModeChip } from './mode-chip';
 import { CHROME, THEME, applyTheme, type ChromeTheme } from './theme';
 import { insideAnyRect, insideRect, needFocus, type Rect } from './util';
-import { wall } from './workspace';
+import { wall, type Note, type SavedTerm } from './workspace';
 import { mountWorkspaceMenu } from './workspace-menu';
 
 /**
@@ -99,6 +100,7 @@ const seams = {
     defOf: (key: string): TermDef | undefined => terms.defOf(key),
     focusedKey,
     setFocused,
+    rememberCamera: (): void => camera.remember(),
     status,
     space: () => space,
     reproject: (): void => reproject(),
@@ -144,16 +146,140 @@ const terms = createTerms({
 
 const { defOf } = terms;
 
+/** One layout snapshot: windows, notes and focus; text stays out of it. */
+type LayoutState = {
+    readonly terms: readonly SavedTerm[];
+    readonly notes: readonly Note[];
+    readonly focused?: string;
+};
+const captureLayout = (): LayoutState => {
+    const focused = focusedKey();
+    return {
+        terms: terms.layoutOf(),
+        notes: notes?.snapshot() ?? [],
+        ...(focused ? { focused } : {}),
+    };
+};
+/** The layout a commit compares: placement and existence, never text. */
+const layoutSignature = (state: LayoutState): string =>
+    JSON.stringify({
+        terms: state.terms.map(
+            ({
+                key,
+                offset,
+                columns,
+                rows,
+                scale,
+                panelOpen,
+                panelSide,
+                panelOffset,
+                keyboardOpen,
+                keyboardOffset,
+            }) => [
+                key,
+                offset,
+                columns,
+                rows,
+                scale,
+                panelOpen,
+                panelSide,
+                panelOffset,
+                keyboardOpen,
+                keyboardOffset,
+            ],
+        ),
+        notes: state.notes.map(({ id, target, data }) => [
+            id,
+            target,
+            data.x,
+            data.y,
+            data.width,
+            data.height,
+            data.pinned,
+            data.anchor,
+        ]),
+        focused: state.focused,
+    });
+const layoutHistory = createHistory(captureLayout, { max: 50, signature: layoutSignature });
+/** A restore must not record itself: every write here is history-driven. */
+let restoring = false;
+
 const modeChip = mountModeChip({ chip: el('mode'), terms, status });
 
-/** Persist the layout (see layout.ts). */
-const saveLayout = (): void => persistLayout(terms.defs);
+/** Persist the layout (see layout.ts): every write is one history commit. */
+const saveLayout = (): void => {
+    persistLayout(terms.defs);
+    if (!restoring) layoutHistory.commit();
+};
 
 /** Persist everything live before a document operation reads it back. */
 const saveNow = (): void => {
     saveLayout();
     notes?.flush();
     wall.flush();
+};
+/** Put one layout snapshot back: placement, existence and notes. */
+const applyLayoutState = (state: LayoutState): void => {
+    restoring = true;
+    try {
+        terms.restoreLayout(state.terms);
+        notes?.restore(state.notes);
+        setFocused(state.focused);
+        relayout();
+        frames?.syncChrome();
+        saveNow();
+    } finally {
+        restoring = false;
+    }
+};
+const undoLayout = (): void => {
+    const state = layoutHistory.undo();
+    if (!state) return status('nothing to undo');
+    applyLayoutState(state);
+    status('undid the last layout change');
+};
+const redoLayout = (): void => {
+    const state = layoutHistory.redo();
+    if (!state) return status('nothing to redo');
+    applyLayoutState(state);
+    status('redid the layout change');
+};
+const back = (): void => {
+    if (camera.back()) status('back to the previous view');
+    else status('no earlier view');
+};
+/** Esc released the keyboard: the camera owns undo, fit and back. */
+const cameraMode = (event: KeyboardEvent): boolean => {
+    if (event.altKey || event.metaKey) return false;
+    if (event.ctrlKey) {
+        if (event.code !== 'KeyZ') return false;
+        // No redo means Ctrl+Shift+Z is still the reopen chord; only a
+        // pending redo makes it the camera's. The undo key stays dead when
+        // there is nothing to undo, so it cannot swallow a program key.
+        if (event.shiftKey) {
+            if (!layoutHistory.canRedo()) return false;
+            redoLayout();
+            return true;
+        }
+        if (!layoutHistory.canUndo()) return false;
+        undoLayout();
+        return true;
+    }
+    if (event.key === 'f') {
+        const key = focus.last();
+        if (key && defOf(key)) fitTerminal(key);
+        else fitAll();
+        return true;
+    }
+    if (event.key === 'F') {
+        fitAll();
+        return true;
+    }
+    if (event.key === 'Backspace') {
+        back();
+        return true;
+    }
+    return false;
 };
 
 // ---------------------------------------------------------------------------
@@ -451,6 +577,9 @@ const commands = createCommands({
     keyboard: keyboards,
     adjustFont,
     addNote,
+    undoLayout,
+    redoLayout,
+    back,
     toggleBroadcast: () => focus.toggleBroadcast(),
     noteText: (key) => notes?.textOf(key),
     palette: { open: () => palette?.open() },
@@ -470,6 +599,7 @@ const shortcuts = mountShortcuts(
         },
         overlays,
         bars,
+        cameraMode,
     },
     commands,
 );
@@ -482,6 +612,7 @@ palette = mountPalette({
     commands: commands.entries,
     linesOf,
     notes: () => notes,
+    rememberCamera: () => camera.remember(),
     focusIme: () => overlays.focusIme(),
 });
 
@@ -614,6 +745,7 @@ const boot = async (): Promise<void> => {
         paintMode: () => modeChip.paint(),
         fitAll,
         status,
+        onNoteLayout: saveLayout,
         setNotes: (value) => {
             notes = value;
         },
@@ -622,6 +754,8 @@ const boot = async (): Promise<void> => {
     chromeThemeMenu.syncSaved();
     const notice = wall.notice();
     if (notice) status(notice);
+    // The boot layout is the history baseline: the first gesture adds an entry.
+    layoutHistory.reset();
     installApi({
         ...seams,
         terms,
@@ -636,6 +770,11 @@ const boot = async (): Promise<void> => {
         frames,
         statusOf: (key) => focus.statusOf(key),
         guides: () => guides,
+        undo: undoLayout,
+        redo: redoLayout,
+        back,
+        canUndo: () => layoutHistory.canUndo(),
+        canRedo: () => layoutHistory.canRedo(),
         settleLayout,
         addNote,
         wall,

@@ -28,6 +28,9 @@ export type CommandHost = {
     addNote(): void;
     fitAll(): void;
     fitTerminal(key: string): void;
+    undoLayout(): void;
+    redoLayout(): void;
+    back(): void;
     toggleBroadcast(): void;
     /** A note's text, for the copy-note command. */
     noteText(key: string): string | undefined;
@@ -246,6 +249,26 @@ export const commandSpecs: readonly CommandSpec[] = [
         run: (host) => host.fitAll(),
     },
     {
+        id: 'undo',
+        label: 'undo the last layout change',
+        run: (host) => host.undoLayout(),
+    },
+    {
+        id: 'redo',
+        label: 'redo the last layout change',
+        run: (host) => host.redoLayout(),
+    },
+    {
+        id: 'back',
+        label: 'back to the previous view',
+        run: (host) => host.back(),
+    },
+    {
+        id: 'fit-focused',
+        label: 'fit the focused window',
+        run: (host) => withFocused(host, 'fit it', (key) => host.fitTerminal(key)),
+    },
+    {
         id: 'tile',
         label: 'tile all windows into a grid',
         keys: 'Ctrl+Shift+G',
@@ -308,8 +331,8 @@ export const commandSpecs: readonly CommandSpec[] = [
     },
 ];
 
-/** Pointer gestures and chrome affordances the command table does not run. */
-const GESTURES: readonly (readonly [string, string])[] = [
+/** Pointer gestures and camera keys the command table does not run. */
+export const gestureRows: readonly (readonly [string, string])[] = [
     ['click', 'type in a terminal · <kbd>Esc</kbd> releases'],
     ['drag head', 'move window · drag satellite head to park it (side toggle unparks)'],
     ['drag corner', 'resize grid · <kbd>Shift</kbd>-drag = font size'],
@@ -317,6 +340,7 @@ const GESTURES: readonly (readonly [string, string])[] = [
     ['dblclick text', 'select word'],
     ['triple-click text', 'select line'],
     ['wheel', 'scroll history · <kbd>Shift</kbd>+wheel pages'],
+    ['Esc then keys', 'camera: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the last layout change · <kbd>F</kbd> fits the last window · <kbd>Shift</kbd>+<kbd>F</kbd> fits all · <kbd>Backspace</kbd> goes back'],
 ];
 
 /** The help card's rows (`<dt>` cell HTML, description), commands first. */
@@ -324,7 +348,7 @@ export const helpRows = (): readonly (readonly [string, string])[] => [
     ...commandSpecs
         .filter((spec) => spec.keys)
         .map(({ keys, label }) => [`<kbd>${keys}</kbd>`, label] as const),
-    ...GESTURES,
+    ...gestureRows,
 ];
 
 const chordOf = <T extends { readonly chord?: readonly Chord[] }>(

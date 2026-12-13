@@ -48,6 +48,11 @@ type ApiHost = {
     fitAll(): void;
     fitTerminal(key: string): void;
     fitPanel(key: string): void;
+    undo(): void;
+    redo(): void;
+    back(): void;
+    canUndo(): boolean;
+    canRedo(): boolean;
     addNote(): void;
     wall: Workspace;
     workspaceMenu: WorkspaceMenu;
@@ -108,6 +113,9 @@ const CAPABILITIES: readonly string[] = [
     'parking',
     'motion',
     'snap',
+    'undo',
+    'redo',
+    'back',
     'wall',
     'minimap',
     'themes',
@@ -186,6 +194,11 @@ const createApi = (host: ApiHost) => {
         fitAll: () => host.fitAll(),
         fitTerminal: (key: string) => host.fitTerminal(key),
         fitPanel: (key: string) => host.fitPanel(key),
+        undo: () => host.undo(),
+        redo: () => host.redo(),
+        back: () => host.back(),
+        canUndo: () => host.canUndo(),
+        canRedo: () => host.canRedo(),
         tileAll: () => terms.tileAll(),
         setFocused: (key: string | undefined) => host.setFocused(key),
         notes: () => host.notes()?.keys() ?? [],

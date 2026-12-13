@@ -44,6 +44,8 @@ type ShortcutsHost = {
     terms: Terms;
     /** The help card owns Esc while it is open. */
     bars: Pick<Bars, 'helpOpen' | 'closeHelp'>;
+    /** Plain keys while Esc leaves the keyboard to the camera. */
+    cameraMode(event: KeyboardEvent): boolean;
 };
 
 export type Shortcuts = {
@@ -120,6 +122,14 @@ export const mountShortcuts = (host: ShortcutsHost, commands: Commands): Shortcu
             if (host.bars.helpOpen() && event.key === 'Escape') {
                 event.preventDefault();
                 host.bars.closeHelp();
+                return;
+            }
+            // With no window focused, Esc released the keyboard to the camera:
+            // its plain keys (F, Shift+F, Backspace, Ctrl+Z) apply here, while
+            // Ctrl+Shift+Z redoes instead of reopening; other chords still run.
+            if (!focusedKey() && host.cameraMode(event)) {
+                event.preventDefault();
+                event.stopPropagation();
                 return;
             }
             const chord = commandAt(commands.entries, event);

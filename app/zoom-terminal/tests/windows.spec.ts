@@ -29,6 +29,69 @@ test('the zoom-to head button frames without opening the control panel', async (
     await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
 });
 
+test('a drag snaps its edge to a neighbour and undoes', async ({ page }) => {
+    await zt(page, 'fitAll');
+    await page.waitForTimeout(600);
+    const [buildBox, shellBox] = [
+        await page.evaluate(() => window.__zt.screenBox('build')),
+        await page.evaluate(() => window.__zt.screenBox('shell')),
+    ];
+    expect(buildBox && shellBox).toBeTruthy();
+    const before = (await defOf(page, 'build')).offset;
+    const head = await framePointOf(page, 'build', 'head');
+    // Land build's left edge 4 screen pixels from shell's: the snap pulls it
+    // flush, and the live guide names shell's world edge.
+    const dx = shellBox!.x + 4 - buildBox!.x;
+    await page.mouse.move(head.x, head.y);
+    await page.mouse.down();
+    await page.mouse.move(head.x + dx, head.y, { steps: 8 });
+    await page.waitForTimeout(300);
+    const shellX = (await defOf(page, 'shell')).offset[0];
+    expect(await page.evaluate(() => window.__zt.guides())).toContainEqual(
+        expect.objectContaining({ axis: 'x', at: shellX }),
+    );
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    expect((await defOf(page, 'build')).offset[0]).toBeCloseTo(shellX, 5);
+    await zt(page, 'undo');
+    await page.waitForTimeout(400);
+    expect((await defOf(page, 'build')).offset).toEqual(before);
+    await zt(page, 'redo');
+    await page.waitForTimeout(400);
+    expect((await defOf(page, 'build')).offset[0]).toBeCloseTo(shellX, 5);
+});
+
+test('undo covers a note as well as a window', async ({ page }) => {
+    expect(await zt(page, 'notes')).toEqual([]);
+    await zt(page, 'addNote');
+    await page.waitForTimeout(400);
+    expect(await zt(page, 'notes')).toHaveLength(1);
+    await zt(page, 'undo');
+    await page.waitForTimeout(400);
+    expect(await zt(page, 'notes')).toEqual([]);
+    await zt(page, 'redo');
+    await page.waitForTimeout(400);
+    expect(await zt(page, 'notes')).toHaveLength(1);
+});
+
+test('a dive remembers the camera and back returns to it', async ({ page }) => {
+    const viewport = () =>
+        page.evaluate(() => {
+            const vp = window.__zt.renderer.getViewport();
+            return vp ? { zoom: vp.zoom, center: vp.center } : undefined;
+        });
+    const pre = await viewport();
+    const head = await framePointOf(page, 'build', 'head');
+    await page.mouse.dblclick(head.x, head.y);
+    await expect
+        .poll(async () => (await viewport())?.center[0], { timeout: 5000 })
+        .not.toBe(pre!.center[0]);
+    expect(await zt(page, 'back')).toBeUndefined();
+    await expect
+        .poll(async () => (await viewport())?.center[0], { timeout: 5000 })
+        .toBeCloseTo(pre!.center[0], 5);
+});
+
 test('a zoomed-out window keeps its head reachable', async ({ page }) => {
     // Below the glyph band the head hides, but the frame (and its areas)
     // must stay live: hover reveals the buttons, and close still works.

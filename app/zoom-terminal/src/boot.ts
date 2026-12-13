@@ -49,6 +49,8 @@ type BootHost = {
     status(text: string): void;
     /** Set the host's notes controller before the space is created. */
     setNotes(notes: NotesController): void;
+    /** A note layout change: persist it and record its history entry. */
+    onNoteLayout(): void;
 };
 
 const mountMinimap = async (
@@ -122,6 +124,7 @@ export const mountBoot = async (host: BootHost): Promise<NotesController> => {
             host.paintOverlays();
         },
         status: host.status,
+        onLayout: host.onNoteLayout,
     });
     host.setNotes(notes);
 

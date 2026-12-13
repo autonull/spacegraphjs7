@@ -23,6 +23,8 @@ type PaletteHost = {
     linesOf(key: string): readonly string[] | undefined;
     notes(): Pick<NotesController, 'keys' | 'textOf'> | undefined;
     setFocused(key: string): void;
+    /** Remember the camera before a jump so back can return. */
+    rememberCamera(): void;
     fitTerminal(key: string): void;
     fitNote(key: string): void;
     focusIme(): void;
@@ -95,6 +97,7 @@ const windowRows = (host: PaletteHost, query: string): Row[] =>
                 label: def.title,
                 detail,
                 run: () => {
+                    host.rememberCamera();
                     host.setFocused(def.key);
                     host.fitTerminal(def.key);
                 },
@@ -112,7 +115,10 @@ const noteRows = (host: PaletteHost, query: string): Row[] => {
             {
                 label: firstLine(text),
                 detail: restOf(text),
-                run: () => host.fitNote(key),
+                run: () => {
+                    host.rememberCamera();
+                    host.fitNote(key);
+                },
             },
         ];
     });
@@ -128,6 +134,7 @@ const textRows = (host: PaletteHost, query: string): Row[] => {
                 label: def.title,
                 detail: `line ${index + 1}: ${line}`,
                 run: () => {
+                    host.rememberCamera();
                     host.setFocused(def.key);
                     host.fitTerminal(def.key);
                 },

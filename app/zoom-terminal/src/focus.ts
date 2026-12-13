@@ -33,6 +33,8 @@ type FocusHost = {
 export type Focus = {
     /** The window the keyboard is bound to, when any. */
     key(): string | undefined;
+    /** The last window that held the keyboard (camera-mode fits). */
+    last(): string | undefined;
     set(key: string | undefined): void;
     broadcastOn(): boolean;
     toggleBroadcast(): void;
@@ -52,6 +54,7 @@ const IDLE_STATUS: FrameStatus = { unread: false, busy: false, idle: '' };
 
 export const mountFocus = (host: FocusHost): Focus => {
     let focusedKey: string | undefined;
+    let lastKey: string | undefined;
     let broadcast = false;
 
     const markOutput = (def: TermDef): void => {
@@ -94,6 +97,7 @@ export const mountFocus = (host: FocusHost): Focus => {
 
     const set = (key: string | undefined): void => {
         focusedKey = key;
+        if (key) lastKey = key;
         const def = key ? host.defOf(key) : undefined;
         if (def) {
             def.unread = false;
@@ -143,6 +147,7 @@ export const mountFocus = (host: FocusHost): Focus => {
 
     return {
         key: () => focusedKey,
+        last: () => lastKey,
         set,
         broadcastOn: () => broadcast,
         toggleBroadcast,

@@ -47,6 +47,8 @@ type FrameHostContext = {
     satellites: Pick<Satellites, 'act' | 'toggle'>;
     keyboards: Pick<Keyboards, 'toggle'>;
     setFocused(key: string): void;
+    /** Remember the camera before a dive so back can return. */
+    rememberCamera(): void;
     fitPanel(key: string): void;
     relayout(): void;
     saveLayout(): void;
@@ -74,6 +76,7 @@ export const mountFrameHost = (host: FrameHostContext): FramesHandle => {
         panel: (key) => host.satellites.toggle(key),
         keyboard: (key) => host.keyboards.toggle(key),
         focus: (key, def) => {
+            host.rememberCamera();
             if (!def) {
                 host.renderer.fit([key], { padding: 48, duration: 0.45 });
                 return;

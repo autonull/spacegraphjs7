@@ -64,6 +64,8 @@ type NotesHost = {
     /** Notes changed: re-project them into the space. */
     onChange: () => void;
     status(text: string): void;
+    /** A layout change (add, remove, pin, anchor) is ready to persist. */
+    onLayout(): void;
 };
 
 export type NotesController = {
@@ -94,12 +96,27 @@ export type NotesController = {
     setReadOnly(value: boolean): void;
     /** Write a pending debounced save now (a workspace switch or an export). */
     flush(): void;
+    /** The note layer for a layout snapshot (text and placement). */
+    snapshot(): readonly Note[];
+    /** Restore a snapshot's placement and existence; live text stays. */
+    restore(saved: readonly Note[]): void;
 };
 
 /** Global read-only mode: off by default, so every note starts editable. */
 const READ_ONLY_KEY = 'zoom-terminal:notes-readonly';
 const STAGGER = 26;
-
+/** A note's own copy: a snapshot must not alias the live data. */
+const cloneNote = (note: Note): Note => ({
+    id: note.id,
+    ...(note.target === undefined ? {} : { target: note.target }),
+    body: note.body,
+    data: {
+        ...note.data,
+        ...(note.data.anchor
+            ? { anchor: [note.data.anchor[0], note.data.anchor[1]] as [number, number] }
+            : {}),
+    },
+});
 export const mountNotes = (host: NotesHost): NotesController => {
     const notes: Note[] = [];
     const widgets = new Map<string, { handle: MetaWidgetHandle; dispose: () => void }>();
@@ -113,6 +130,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
 
     const changed = (): void => {
         save();
+        host.onLayout();
         host.onChange();
     };
 
@@ -453,6 +471,32 @@ export const mountNotes = (host: NotesHost): NotesController => {
         send(key);
     });
 
+    /** Restore a snapshot: re-add removed notes, drop added ones, move the rest. */
+    const restoreSnapshot = (saved: readonly Note[]): void => {
+        const keep = new Set(saved.map((note) => note.id));
+        for (const note of [...notes]) {
+            if (keep.has(note.id)) continue;
+            disposeWidget(note.id);
+            notes.splice(notes.indexOf(note), 1);
+        }
+        for (const savedNote of saved) {
+            const note = findNote(noteId(savedNote.id));
+            if (!note) {
+                const added = cloneNote(savedNote);
+                notes.push(added);
+                if (added.data.pinned) mountWidget(added);
+                continue;
+            }
+            // Text stays current: only existence, box, pin and anchor move.
+            if (savedNote.target === undefined) delete note.target;
+            else note.target = savedNote.target;
+            note.data = cloneNote(savedNote).data;
+            if (!note.data.pinned) disposeWidget(note.id);
+            else if (!widgets.has(note.id)) mountWidget(note);
+        }
+        scheduleSave();
+        host.onChange();
+    };
     return {
         nodes: (baseRank) => {
             syncAnchors();
@@ -537,5 +581,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
         readOnly: () => readOnly,
         setReadOnly,
         flush,
+        snapshot: () => notes.map(cloneNote),
+        restore: restoreSnapshot,
     };
 };

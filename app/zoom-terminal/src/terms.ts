@@ -57,6 +57,10 @@ export type Terms = {
     removeTerminal(key: string): void;
     tileAll(): void;
     closedCount(): number;
+    /** The live layout as saved shapes, for a history snapshot. */
+    layoutOf(): readonly SavedTerm[];
+    /** Restore saved placements and windows (history undo/redo). */
+    restoreLayout(saved: readonly SavedTerm[]): void;
 };
 
 export const toSpaceTerminal = (def: TermDef) => ({
@@ -211,6 +215,17 @@ export const createTerms = (host: TermsHost): Terms => {
     /** Closed windows, capturable for reopen (the saved-layout shape). */
     const closedStack: SavedTerm[] = [];
 
+    /** Relaunch one saved window: the reopen and history's restore share it. */
+    const reopenSaved = (closed: SavedTerm): TermDef | undefined => {
+        const key = defOf(closed.key) ? freshTerm().key : closed.key;
+        const def = makeDef({ ...closed, key, boot: bootBanner(closed.title) });
+        if (!launch(def)) return undefined;
+        // Restore after mounting: the app settles its restored lines into the
+        // mounted frame (pre-mount settles are overwritten by the mount render).
+        // Sim only; PTY reopen relaunches fresh in the captured cwd.
+        if (def.kind === 'sim') def.shell.restore({ cwd: closed.cwd, lines: closed.lines });
+        return def;
+    };
     const reopenClosed = (): void => {
         if (!host.space()) return;
         const closed = closedStack.pop();
@@ -218,20 +233,45 @@ export const createTerms = (host: TermsHost): Terms => {
             host.status('nothing to reopen');
             return;
         }
-        const key = defOf(closed.key) ? freshTerm().key : closed.key;
-        const def = makeDef({ ...closed, key, boot: bootBanner(closed.title) });
-        if (!launch(def)) {
+        const def = reopenSaved(closed);
+        if (!def) {
             host.status(`could not reopen ${closed.title}`);
             return;
         }
-        // Restore after mounting: the app settles its restored lines into the
-        // mounted frame (pre-mount settles are overwritten by the mount render).
-        // Sim only; PTY reopen relaunches fresh in the captured cwd.
-        if (def.kind === 'sim') def.shell.restore({ cwd: closed.cwd, lines: closed.lines });
-        host.fitTerminal(key);
+        host.fitTerminal(def.key);
         host.status(
             `reopened ${def.title}${def.kind === 'pty' ? ' — scrollback starts fresh' : ''} — Ctrl+Shift+W closes again`,
         );
+    };
+    /** Apply a saved placement to a live window: geometry, grid and parking. */
+    const applySaved = (def: TermDef, saved: SavedTerm): void => {
+        const grid = def.columns !== saved.columns || def.rows !== saved.rows;
+        def.offset = [saved.offset[0], saved.offset[1]];
+        def.scale = saved.scale;
+        def.columns = saved.columns;
+        def.rows = saved.rows;
+        def.panelOpen = saved.panelOpen ?? false;
+        def.keyboardOpen = saved.keyboardOpen ?? false;
+        if (saved.panelSide) def.panelSide = saved.panelSide;
+        if (saved.panelOffset) def.panelOffset = [saved.panelOffset[0], saved.panelOffset[1]];
+        else delete def.panelOffset;
+        if (saved.keyboardOffset)
+            def.keyboardOffset = [saved.keyboardOffset[0], saved.keyboardOffset[1]];
+        else delete def.keyboardOffset;
+        if (grid) host.space()?.resize(def.key, def.columns, def.rows);
+    };
+    const restoreLayout = (saved: readonly SavedTerm[]): void => {
+        if (!host.space()) return;
+        const keep = new Set(saved.map((entry) => entry.key));
+        for (const def of [...defs])
+            if (!keep.has(def.key)) removeTerminal(def.key, false);
+        for (const entry of saved) {
+            const def = defOf(entry.key);
+            if (def) applySaved(def, entry);
+            else reopenSaved(entry);
+        }
+        host.syncChrome();
+        host.saveLayout();
     };
     const removeTerminal = (key: string, capture = true): void => {
         const index = defs.findIndex((def) => def.key === key);
@@ -379,5 +419,7 @@ export const createTerms = (host: TermsHost): Terms => {
         removeTerminal,
         tileAll,
         closedCount: () => closedStack.length,
+        layoutOf: () => defs.map(savedTermOf),
+        restoreLayout,
     };
 };

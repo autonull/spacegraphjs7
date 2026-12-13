@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { commandAt, commandSpecs, helpRows, type Stroke } from '../src/commands';
+import { commandAt, commandSpecs, gestureRows, helpRows, type Stroke } from '../src/commands';
 
 const stroke = (over: Partial<Stroke> = {}): Stroke => ({
     key: '',
@@ -71,7 +71,9 @@ describe('command table', () => {
         const rows = helpRows();
         for (const { keys } of commandSpecs.filter((command) => command.keys))
             expect(rows.some(([key]) => key.includes(keys ?? ''))).toBe(true);
-        expect(rows).toHaveLength(commandSpecs.filter((command) => command.keys).length + 7);
+        expect(rows).toHaveLength(
+            commandSpecs.filter((command) => command.keys).length + gestureRows.length,
+        );
     });
 
     test('the README controls table names every chord and no stale chord', () => {

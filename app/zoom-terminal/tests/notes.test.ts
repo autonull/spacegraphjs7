@@ -39,6 +39,7 @@ const mount = (
         send: (key, text) => sent.push(`${key}:${text}`),
         onChange: () => undefined,
         status: () => undefined,
+        onLayout: () => undefined,
         ...extra,
     });
     return { controller, saved: () => saved, sent };
