@@ -70,15 +70,23 @@ export type Profile = {
     panelSide?: 'left' | 'right';
 };
 
-/** A note in the space: a world card, or a pinned HUD widget. */
+/**
+ * A note is an annotation: `id`, an optional `target` window key and a
+ * plain-text `body`; `data` keeps its placement, pin and anchor offset.
+ */
 export type Note = {
-    n: number;
-    text: string;
-    pinned: boolean;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
+    id: string;
+    target?: string;
+    body: string;
+    data: {
+        pinned: boolean;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        /** The note's offset from its target window, while anchored. */
+        anchor?: [number, number];
+    };
 };
 
 export type Camera = { readonly zoom: number; readonly center: [number, number, number] };
@@ -209,49 +217,72 @@ const hintTheme = (theme: ChromeTheme): void => {
 };
 
 const welcomeNote = (): Note => ({
-    n: 1,
-    text: [
+    id: 'welcome',
+    body: [
         'welcome to the zooming terminal',
         '',
         'drag my head to move me · pull my corner to resize',
         '⇱ drops me into the space, where I zoom with it',
+        '⚓ anchors me to a window · Ctrl+Enter sends my last line',
     ].join('\n'),
-    pinned: true,
-    x: 0,
-    y: 0,
-    width: NOTE_WIDTH,
-    height: NOTE_HEIGHT,
+    data: {
+        pinned: true,
+        x: 0,
+        y: 0,
+        width: NOTE_WIDTH,
+        height: NOTE_HEIGHT,
+    },
 });
 
-/** One stored note, sanitized: a usable number and a clamped box survive. */
-const noteOf = (value: unknown): Note | undefined => {
-    if (!isRecord(value)) return undefined;
-    const n = finiteNumber(value['n']);
-    if (n === undefined) return undefined;
+/** The anchor offset from a target window: a pair of finite numbers. */
+const anchorOf = (value: unknown): [number, number] | undefined => {
+    if (!Array.isArray(value) || value.length !== 2) return undefined;
+    const dx = finiteNumber(value[0]);
+    const dy = finiteNumber(value[1]);
+    return dx === undefined || dy === undefined ? undefined : [dx, dy];
+};
+
+/** A note's placement: one bad field costs that field, not the note. */
+const noteDataOf = (value: unknown): Note['data'] => {
+    const data = isRecord(value) ? value : {};
     const sizeOf = (field: string, fallback: number, min: number): number =>
-        Math.max(min, finiteNumber(value[field]) ?? fallback);
+        Math.max(min, finiteNumber(data[field]) ?? fallback);
+    const anchor = anchorOf(data['anchor']);
     return {
-        n,
-        text: typeof value['text'] === 'string' ? value['text'] : '',
-        pinned: value['pinned'] === true,
-        x: finiteNumber(value['x']) ?? 0,
-        y: finiteNumber(value['y']) ?? 0,
+        pinned: data['pinned'] === true,
+        x: finiteNumber(data['x']) ?? 0,
+        y: finiteNumber(data['y']) ?? 0,
         width: sizeOf('width', NOTE_WIDTH, NOTE_MIN_WIDTH),
         height: sizeOf('height', NOTE_HEIGHT, NOTE_MIN_HEIGHT),
+        ...(anchor ? { anchor } : {}),
+    };
+};
+
+/** One stored note, sanitized: a usable id and a plain-text body survive. */
+const noteOf = (value: unknown): Note | undefined => {
+    if (!isRecord(value)) return undefined;
+    const id = value['id'];
+    if (typeof id !== 'string' || !id) return undefined;
+    const target = value['target'];
+    return {
+        id,
+        ...(typeof target === 'string' && target ? { target } : {}),
+        body: typeof value['body'] === 'string' ? value['body'] : '',
+        data: noteDataOf(value['data']),
     };
 };
 
 /**
- * Validate parsed notes: entries with a usable number survive, duplicates
+ * Validate parsed notes: entries with a usable id survive, duplicates
  * drop, and an empty list stays empty (the user deleted every note).
  */
 const sanitizeNotes = (value: unknown): Note[] | undefined => {
     if (!Array.isArray(value)) return undefined;
-    const seen = new Set<number>();
+    const seen = new Set<string>();
     return value.flatMap((entry) => {
         const note = noteOf(entry);
-        if (!note || seen.has(note.n)) return [];
-        seen.add(note.n);
+        if (!note || seen.has(note.id)) return [];
+        seen.add(note.id);
         return [note];
     });
 };
@@ -538,18 +569,8 @@ export const createWorkspace = (): Workspace => {
             write({ notes: seeded });
             return seeded;
         },
-        setNotes: (notes) =>
-            write({
-                notes: notes.map((note) => ({
-                    n: note.n,
-                    text: note.text,
-                    pinned: note.pinned,
-                    x: note.x,
-                    y: note.y,
-                    width: note.width,
-                    height: note.height,
-                })),
-            }),
+        // A note is already the document's shape; the write serializes it.
+        setNotes: (notes) => write({ notes }),
         sessionOf: (key) => stateOf().doc.sessions[key],
         rememberSession: (key, id) => {
             const sessions = stateOf().doc.sessions;

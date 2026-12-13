@@ -36,6 +36,9 @@ export class MinimapPlugin extends BaseSystemPlugin {
         zoom: 1500,
         enabled: true,
         intervalMs: 100,
+        /** Live world markers (unread windows), drawn over each thumbnail pass. */
+        markers: undefined as
+            (() => readonly { x: number; y: number; color: string }[]) | undefined,
     };
     private orthoCamera!: OrthographicCamera;
     private isDragging = false;
@@ -60,6 +63,12 @@ export class MinimapPlugin extends BaseSystemPlugin {
         this._buildCamera();
         window.addEventListener('pointermove', this._onPointerMove);
         window.addEventListener('pointerup', this._onPointerUp);
+    }
+
+    /** Set the backdrop colour (a live theme swap); the next pass redraws it. */
+    setBackground(color: number): void {
+        this.settings.bgColor = color;
+        this.sg.requestFrame?.();
     }
 
     /** Turn the minimap on or off without disposing the plugin. */
@@ -253,8 +262,7 @@ export class MinimapPlugin extends BaseSystemPlugin {
         if (this.container)
             this.container.style.display = collapsed ? 'none' : this.settings.enabled ? '' : 'none';
         if (this.thumbnail)
-            this.thumbnail.style.display =
-                collapsed || !this.settings.enabled ? 'none' : '';
+            this.thumbnail.style.display = collapsed || !this.settings.enabled ? 'none' : '';
         if (collapsed) this._ensureChip();
         if (this.chip) this.chip.style.display = collapsed && this.settings.enabled ? '' : 'none';
         this._updateOverlay();
@@ -362,6 +370,29 @@ export class MinimapPlugin extends BaseSystemPlugin {
         const ctx = thumb.getContext('2d');
         if (!ctx) return;
         ctx.drawImage(gl, Math.round(left * pr), Math.round(top * pr), w, w, 0, 0, w, w);
+        this._drawMarkers(ctx, w);
+    }
+
+    /**
+     * Live world markers over the thumbnail: unread windows read at any
+     * zoom. They share the thumbnail pass, so they cost no extra frame.
+     */
+    private _drawMarkers(ctx: CanvasRenderingContext2D, size: number): void {
+        const markers = this.settings.markers?.() ?? [];
+        if (!markers.length) return;
+        const half = this.halfSize;
+        if (!half) return;
+        const camera = this.orthoCamera;
+        const scale = size / (2 * half);
+        const radius = Math.max(2, size * 0.012);
+        for (const marker of markers) {
+            const x = (marker.x - camera.position.x + half) * scale;
+            const y = (camera.position.y + half - marker.y) * scale;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = marker.color;
+            ctx.fill();
+        }
     }
 
     // Overlay pass: border + main-camera viewport rectangle. Cheap; runs every frame.

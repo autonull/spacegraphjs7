@@ -17,8 +17,11 @@ program asked for the mouse — a plain prompt never sees either.
 
 Notes are part of the same space: **Notes → New note** drops one beside
 whatever you are looking at, ready to type into. Drag its head to move it,
-pull its corner to resize it, `⧉` copies its text, `⇲` pins it over the
-screen as a fixed widget, `⇱` drops it back into the space. Notes persist
+pull its corner to resize it, `⚓` anchors it to the window under its
+centre — the note then follows that window, and dragging it breaks free —
+`Ctrl`+`Enter` sends its last line (or selection) to the anchored
+terminal, `⧉` copies its text, `⇲` pins it over the screen as a fixed
+widget, `⇱` drops it back into the space. Notes persist
 across reloads — text, pin state and placement — and a pinned welcome note
 greets a first run. They are always editable by default; **Notes →
 Read-only notes** makes the whole layer read-only, and it stays off until
@@ -151,6 +154,8 @@ windows keep their given names (shells like fish retitle on every prompt).
 | drag a satellite's head          | park the satellite; `Side` toggles back to the parked spot                                                       |
 | click a URL                      | open it (the window keeps focus)                                                                                 |
 | `Ctrl`+`Shift`+`N`               | new note                                                                                                         |
+| `⚓` note head button            | anchor the note to the window under it, or release it                                                            |
+| `Ctrl`+`Enter` (in a note)       | send the note's last line (or selection) to its anchored terminal                                                |
 | `Ctrl`+`Shift`+`B`               | toggle broadcast (keys to every terminal)                                                                        |
 | Notes → Read-only notes          | make every note read-only, or editable again (off by default)                                                    |
 | Theme → Minimal / Friendly       | switch the chrome theme live; the choice persists                                                                |
@@ -273,7 +278,7 @@ itself remains the trust boundary.
 - `src/cell-math.ts` — pure grid math: point→cell, cell block→world rect,
   selection rows, wheel lines. `src/live-node.ts` — frame and plate hit
   areas resolved on the live projected node. `src/node-ids.ts` — the
-  `key:suffix` / `note:N` node-id scheme: builders, suffix constants and
+  `key:suffix` / `note:<id>` node-id scheme: builders, suffix constants and
   parsers, written once for every host module.
 - `src/page-sink.ts` — the renderer sink and event seam; `src/link-hover.ts`
   — the hovered bare URL in a window; `src/metaframes.ts` — live hover

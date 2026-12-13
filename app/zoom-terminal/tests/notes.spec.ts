@@ -111,6 +111,31 @@ test('a note copies its text from the frame head and the pinned widget', async (
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(NOTE_TEXT);
 });
 
+test('a note anchors to a window and sends its last line', async ({ page }) => {
+    await bootAt(page, '/?mode=sim');
+    await zt(page, 'addNote');
+    await page.waitForTimeout(700);
+    const [key] = await zt(page, 'notes');
+    await page.keyboard.type(NOTE_TEXT);
+    await page.waitForTimeout(400);
+
+    // Drag the note until its centre sits over the shell plate, then anchor.
+    const noteHead = await framePointOf(page, key!, 'head');
+    const shellHead = await framePointOf(page, 'shell', 'head');
+    await drag(page, noteHead, { x: shellHead.x, y: shellHead.y + 60 }, 12);
+    await page.waitForTimeout(600);
+    const anchorPoint = await framePointOf(page, key!, 'anchor');
+    await page.mouse.click(anchorPoint.x, anchorPoint.y);
+    await page.waitForTimeout(400);
+    expect(await page.locator('#status').textContent()).toContain('note anchored to shell');
+
+    // Ctrl+Enter sends the note's last line to the anchored terminal.
+    await page.locator(`[data-node-id="${key}"] .node-content`).click();
+    await page.keyboard.press('Control+Enter');
+    await page.waitForTimeout(400);
+    expect(await page.locator('#status').textContent()).toContain('sent to shell');
+});
+
 test('a note dragged over a window head owns the overlap cleanly', async ({ page }) => {
     await bootAt(page, '/?mode=sim');
     await zt(page, 'addNote');

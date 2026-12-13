@@ -9,8 +9,8 @@ import type { FramesHandle } from './frames';
 import { initialDefs } from './initial-defs';
 import { mountNotes, type NotesController } from './notes';
 import type { Terms } from './terms';
-import { MINIMAP_BG, THEME } from './theme';
-import { setPressed } from './util';
+import { minimapBackground, onThemeChange, THEME } from './theme';
+import { setPressed, type Rect } from './util';
 import { wall } from './workspace';
 
 /**
@@ -33,6 +33,14 @@ type BootHost = {
     projectWorld(point: readonly [number, number, number]): { x: number; y: number } | undefined;
     worldAt(clientX: number, clientY: number): { x: number; y: number } | undefined;
     pxPerUnit(): { readonly sx: number; readonly sy: number } | undefined;
+    /** The window under a world point (a note's anchor target). */
+    defAt(point: { readonly x: number; readonly y: number }): string | undefined;
+    /** A window's world rect, to keep anchored notes in step. */
+    rectOf(key: string): Rect | undefined;
+    /** Send a line to a window's session. */
+    send(key: string, text: string): void;
+    /** Unread window centres for the minimap markers. */
+    unreadMarkers(): readonly { readonly x: number; readonly y: number }[];
     createSpace(): void;
     reproject(): void;
     paintOverlays(): void;
@@ -43,7 +51,10 @@ type BootHost = {
     setNotes(notes: NotesController): void;
 };
 
-const mountMinimap = async (renderer: SpaceGraphRenderer): Promise<void> => {
+const mountMinimap = async (
+    renderer: SpaceGraphRenderer,
+    markers: () => readonly { readonly x: number; readonly y: number }[],
+): Promise<void> => {
     const sg = renderer.getSpaceGraph();
     if (!sg) return;
     // Off unless the header `map` opted in before (it also spends a second
@@ -57,9 +68,13 @@ const mountMinimap = async (renderer: SpaceGraphRenderer): Promise<void> => {
         alpha: 0.92,
         enabled,
         // Theme canvas colour, so the card thumbnails read against it.
-        bgColor: MINIMAP_BG,
+        bgColor: minimapBackground(),
+        // Unread windows ride the same thumbnail pass as the overview.
+        markers: () => markers().map((centre) => ({ ...centre, color: THEME.accent })),
     });
     await sg.pluginManager.use(minimap);
+    // A live theme swap repaints the backdrop; the markers read THEME live.
+    onThemeChange(() => minimap.setBackground(minimapBackground()));
     const toggle = el<HTMLButtonElement>('minimap-toggle');
     setPressed(toggle, enabled);
     toggle.addEventListener('click', () => {
@@ -89,7 +104,7 @@ export const mountBoot = async (host: BootHost): Promise<NotesController> => {
     const { renderer, terms } = host;
     const { mode, program, args } = bootParams();
     await renderer.mount(host.stage, { theme: THEME, projection: '2d', a11yMirror: true });
-    await mountMinimap(renderer);
+    await mountMinimap(renderer, host.unreadMarkers);
 
     const notes = mountNotes({
         stage: host.stage,
@@ -98,6 +113,9 @@ export const mountBoot = async (host: BootHost): Promise<NotesController> => {
         projectWorld: host.projectWorld,
         worldAt: host.worldAt,
         pxPerUnit: host.pxPerUnit,
+        defAt: host.defAt,
+        rectOf: host.rectOf,
+        send: host.send,
         onChange: () => {
             host.reproject();
             host.frames()?.syncChrome();

@@ -74,6 +74,16 @@ const main = async (): Promise<void> => {
         await page.waitForTimeout(900);
         await snap(page, resolve(out, '01-overview.png'));
 
+        // Glyph band: a short title and the unread dot, no buttons.
+        await page.evaluate(() => {
+            const vp = window.__zt.renderer.getViewport();
+            if (vp) window.__zt.renderer.setViewport({ zoom: 0.35, center: vp.center });
+        });
+        await page.waitForTimeout(900);
+        await snap(page, resolve(out, '01b-glyph-band.png'));
+        await page.evaluate(() => window.__zt.fitAll());
+        await page.waitForTimeout(900);
+
         // Headless tile lag: a freshly revealed plate can miss the first
         // screenshot (backing store is correct). A small camera nudge
         // invalidates the tile; the view returns to the same framing.

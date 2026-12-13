@@ -32,11 +32,11 @@ import { createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
 import { persistLayout, zAsc, zDesc, type TermDef } from './layout';
 import { areaIdAt } from './live-node';
-import { createPageSink, rendererEvent } from './page-sink';
+import { createPageSink, rendererEvent, zoomBand } from './page-sink';
 import { measureDefsDesc, measureHoverLink, measureProjection } from './stats';
 import { mountModeChip } from './mode-chip';
 import { CHROME, THEME, applyTheme, type ChromeTheme } from './theme';
-import { insideAnyRect, needFocus, type Rect } from './util';
+import { insideAnyRect, insideRect, needFocus, type Rect } from './util';
 import { wall } from './workspace';
 import { mountWorkspaceMenu } from './workspace-menu';
 
@@ -476,6 +476,7 @@ const frames = mountFrameHost({
     fontFamily: THEME.fontFamily,
     // Frame stacking order, mirroring projection: terminals by z, notes last.
     keys: () => [...zAsc(terms.defs).map((def) => def.key), ...(notes?.keys() ?? [])],
+    band: () => zoomBand(renderer.getViewport?.()?.zoom ?? 1),
     statusOf: (key) => focus.statusOf(key),
     worldRectOf: (key) => notes?.rectOf(key) ?? worldRects.get(key),
     pxPerUnit,
@@ -485,6 +486,15 @@ const frames = mountFrameHost({
     satellites,
     keyboards,
     syncChrome: () => frames.syncChrome(),
+});
+
+// The zoom band changes what a frame draws: sync chrome on a crossing only.
+let frameBand = zoomBand(renderer.getViewport?.()?.zoom ?? 1);
+renderer.on('viewportChange', ({ zoom }) => {
+    const next = zoomBand(zoom);
+    if (next === frameBand) return;
+    frameBand = next;
+    frames.syncChrome();
 });
 
 // ---------------------------------------------------------------------------
@@ -539,6 +549,25 @@ const boot = async (): Promise<void> => {
         projectWorld,
         worldAt,
         pxPerUnit,
+        // The window under a note: notes are excluded from this query, or a
+        // note could never anchor to the window beneath its own box.
+        defAt: (point) =>
+            zDesc(terms.defs).find((def) => {
+                const rect = worldRects.get(def.key);
+                return rect ? insideRect(point.x, point.y, rect) : false;
+            })?.key,
+        rectOf: (key) => worldRects.get(key),
+        send: (key, text) => {
+            setFocused(key);
+            space?.controller(key)?.input(text);
+        },
+        unreadMarkers: () =>
+            terms.defs.flatMap((def) => {
+                const rect = worldRects.get(def.key);
+                return def.unread && rect
+                    ? [{ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }]
+                    : [];
+            }),
         createSpace,
         reproject,
         paintOverlays,

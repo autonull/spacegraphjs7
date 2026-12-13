@@ -3,7 +3,7 @@ import type { Find } from './find';
 import type { TermDef } from './layout';
 import type { Overlays } from './overlays';
 import type { Terms } from './terms';
-import { noteIndexOf } from './node-ids';
+import { noteIdOf } from './node-ids';
 import { announceCopy, needFocus } from './util';
 
 /**
@@ -104,7 +104,7 @@ const copyCwd = (host: CommandHost, key: string): void => {
 const copyNoteText = (host: CommandHost, key: string): void => {
     const text = host.noteText(key);
     if (!text) host.status('nothing to copy');
-    else announceCopy(host.status, text, `copied note ${noteIndexOf(key)}`);
+    else announceCopy(host.status, text, `copied note ${noteIdOf(key)}`);
 };
 
 const focusAndFit = (host: CommandHost, key: string): void => {

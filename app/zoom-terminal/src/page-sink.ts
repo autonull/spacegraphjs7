@@ -12,6 +12,10 @@ import { FRAME_SUFFIX, KEYBOARD_SUFFIX, PANEL_SUFFIX } from './node-ids';
 /** Node-id suffixes whose clicks belong to their own modules, not the space. */
 const CHROME_SUFFIXES: readonly string[] = [FRAME_SUFFIX, PANEL_SUFFIX, KEYBOARD_SUFFIX];
 
+/** The projection's zoom band: dot, glyph or card content. */
+export const zoomBand = (zoom: number): 'dot' | 'glyph' | 'card' =>
+    zoom < 0.3 ? 'dot' : zoom < 0.45 ? 'glyph' : 'card';
+
 export const createPageSink = (renderer: SpaceGraphRenderer): TerminalSink<RenderModel> => ({
     render: (model) => renderer.setModel(model),
     show: () => undefined,
@@ -27,7 +31,7 @@ export const createPageSink = (renderer: SpaceGraphRenderer): TerminalSink<Rende
     onZoomBand: (callback) => {
         let last = '';
         const off = renderer.on('viewportChange', ({ zoom }) => {
-            const band = zoom < 0.3 ? 'dot' : zoom < 0.45 ? 'glyph' : 'card';
+            const band = zoomBand(zoom);
             if (band === last) return;
             last = band;
             callback(band);

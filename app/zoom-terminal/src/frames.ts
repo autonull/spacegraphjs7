@@ -44,7 +44,16 @@ export type FrameStatus = {
 };
 
 export type FrameAction =
-    'focus' | 'close' | 'pin' | 'copy' | 'bottom' | 'panel' | 'keyboard' | 'font-down' | 'font-up';
+    | 'focus'
+    | 'close'
+    | 'pin'
+    | 'anchor'
+    | 'copy'
+    | 'bottom'
+    | 'panel'
+    | 'keyboard'
+    | 'font-down'
+    | 'font-up';
 
 type FramePress = { id: string; areaId?: string; pointerId?: number };
 type FrameHover = { id?: string; areaId?: string };
@@ -53,6 +62,10 @@ type FramesHost = {
     readonly stage: HTMLElement;
     readonly keys: () => readonly string[];
     defOf(key: string): TermDef | undefined;
+    /** The zoom band: at glyph only a short title and the unread dot draw. */
+    band(): 'dot' | 'glyph' | 'card';
+    /** The window a note is anchored to, when any. */
+    noteTargetOf(key: string): string | undefined;
     readonly statusOf: (key: string) => FrameStatus;
     /** The window's world rect (matrix bounds for terminals, card rect for notes). */
     readonly worldRectOf: (key: string) => WorldRect | undefined;
@@ -155,11 +168,30 @@ const leftItemsOf = (def: TermDef | undefined, status: FrameStatus) =>
           ]
         : [];
 
-const rightItemsOf = (def: TermDef | undefined, status: FrameStatus) => {
+/** The glyph band: one short title and the unread/busy dot, no buttons. */
+const glyphItemsOf = (status: FrameStatus) =>
+    status.unread || status.busy
+        ? [chip('activity', status.unread ? '●' : '○', status.unread ? 'accent' : 'muted')]
+        : [];
+
+const shortTitle = (title: string): string =>
+    title.length > 16 ? `${title.slice(0, 15)}…` : title;
+
+const rightItemsOf = (
+    def: TermDef | undefined,
+    status: FrameStatus,
+    noteTarget: string | undefined,
+) => {
     const offset = scrollOffsetOf(status);
     const close = button('close', '×', 'Close');
     if (!def)
         return [
+            button(
+                'anchor',
+                '⚓',
+                noteTarget ? 'Release the window anchor' : 'Anchor to the window under the note',
+                noteTarget !== undefined,
+            ),
             button('copy', '⧉', 'Copy note text'),
             button('pin', '⇲', 'Pin over the space'),
             close,
@@ -271,12 +303,17 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     );
 
     const buildSpec = (key: string, index: number): RenderNode | undefined => {
+        const band = host.band();
+        // At dot the window is its content only; the frame draws nothing.
+        if (band === 'dot') return undefined;
         const rect = host.worldRectOf(key);
         if (!rect) return undefined;
         const def = host.defOf(key);
         const status = host.statusOf(key);
         const title = def?.title ?? key.replace(NOTE_PREFIX, 'note ');
-        const pip = pipOf(def, status);
+        // At glyph the head always shows, but only as a short title + dot.
+        const glyph = band === 'glyph';
+        const pip = glyph ? undefined : pipOf(def, status);
         return {
             id: frameId(key),
             kind: 'frame',
@@ -289,13 +326,15 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             affordances: ['move'],
             data: {
                 headH: HEAD_H,
-                title,
+                title: glyph ? shortTitle(title) : title,
                 focused: focusedKey === key,
-                alwaysHead: !def,
+                alwaysHead: glyph || !def,
                 fontFamily: host.fontFamily,
                 colors: host.colors,
-                left: leftItemsOf(def, status),
-                right: rightItemsOf(def, status),
+                left: glyph ? glyphItemsOf(status) : leftItemsOf(def, status),
+                right: glyph
+                    ? []
+                    : rightItemsOf(def, status, def ? undefined : host.noteTargetOf(key)),
                 ...(pip ? { pip } : {}),
             },
         };

@@ -56,6 +56,8 @@ export type Geometry = {
     pxPerUnit(): { sx: number; sy: number } | undefined;
     worldAt(clientX: number, clientY: number): { x: number; y: number } | undefined;
     keyAtPointer(clientX: number, clientY: number): string | undefined;
+    /** The topmost window whose plate (or head) holds this world point. */
+    defAt(point: { x: number; y: number }, head?: boolean): TermDef | undefined;
     gridOf(def: TermDef, rect?: WorldRect): Grid | undefined;
     cellAtPointer(event: PointerEvent | WheelEvent | MouseEvent):
         | {
@@ -167,6 +169,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
         pxPerUnit,
         worldAt,
         keyAtPointer,
+        defAt,
         gridOf,
         cellAtPointer,
         cellWorldRect,

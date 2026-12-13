@@ -7,7 +7,7 @@ import {
     type RenderModel,
     type RenderNode,
 } from '@spacegraphjs/renderer';
-import { NOTE_PREFIX, noteId, noteIndexOf } from './node-ids';
+import { NOTE_PREFIX, noteId } from './node-ids';
 import {
     actButton,
     actOf,
@@ -28,10 +28,14 @@ import type { Note } from './workspace';
 /**
  * Notes: free text in the space, one concept with two homes.
  *
- * An unpinned note is a graph node, so it pans and zooms with the camera, counts
- * in `fit`, and is moved by its frame head like a terminal window. A pinned note
- * is a fixed HUD widget over the stage: always readable, never in the way of the
- * world. `togglePin` moves a note between the two, keeping its text.
+ * A note is an annotation — `id`, an optional `target` window and a
+ * plain-text `body` — dropped in a world card. An unpinned note is a graph
+ * node, so it pans and zooms with the camera, counts in `fit`, and is moved
+ * by its frame head like a terminal window. An anchored note follows its
+ * window; dragging it breaks the anchor, and a window that goes away leaves
+ * the note where it was last seen. A pinned note is a fixed HUD widget over
+ * the stage: always readable, never in the way of the world. `togglePin`
+ * moves a note between the two, keeping its text.
  */
 
 /** Notes as the workspace document stores them: the whole layer per save. */
@@ -51,6 +55,12 @@ type NotesHost = {
     readonly worldAt: (clientX: number, clientY: number) => { x: number; y: number } | undefined;
     /** Screen pixels per world unit. */
     readonly pxPerUnit: () => { readonly sx: number; readonly sy: number } | undefined;
+    /** The window under a world point (an anchor target). */
+    defAt(point: { readonly x: number; readonly y: number }): string | undefined;
+    /** A window's world rect, to keep anchored notes in step. */
+    rectOf(key: string): Rect | undefined;
+    /** Send a line to a window's session. */
+    send(key: string, text: string): void;
     /** Notes changed: re-project them into the space. */
     onChange: () => void;
     status(text: string): void;
@@ -69,10 +79,16 @@ export type NotesController = {
     textOf(key: string): string | undefined;
     move(key: string, dx: number, dy: number): void;
     resize(key: string, width: number, height: number): void;
-    /** Create a note centred on `at` (world), staggered clear of the ones already there. */
+    /** Create a note centred on `at` (world), staggered clear of the rest. */
     add(at: { x: number; y: number }): void;
     remove(key: string): void;
     togglePin(key: string): void;
+    /** The window a note is anchored to, when any. */
+    targetOf(key: string): string | undefined;
+    /** Anchor or release a note: the window under its centre, or nothing. */
+    anchor(key: string): void;
+    /** Send the note's last line (or selection) to its anchored window. */
+    send(key: string): void;
     /** Notes are editable unless this global mode is on. */
     readOnly(): boolean;
     setReadOnly(value: boolean): void;
@@ -86,7 +102,7 @@ const STAGGER = 26;
 
 export const mountNotes = (host: NotesHost): NotesController => {
     const notes: Note[] = [];
-    const widgets = new Map<number, { handle: MetaWidgetHandle; dispose: () => void }>();
+    const widgets = new Map<string, { handle: MetaWidgetHandle; dispose: () => void }>();
     let counter = 0;
     let readOnly = storedJson(READ_ONLY_KEY) === true;
 
@@ -114,14 +130,24 @@ export const mountNotes = (host: NotesHost): NotesController => {
     };
 
     const findNote = (key: string): Note | undefined =>
-        notes.find((note) => note.n === noteIndexOf(key));
+        notes.find((note) => noteId(note.id) === key);
+
+    /** A free note id: the counter skips ids the document already owns. */
+    const nextId = (): string => {
+        let id: string;
+        do {
+            counter += 1;
+            id = `n${counter}`;
+        } while (notes.some((note) => note.id === id));
+        return id;
+    };
 
     /** The notes that live in the world (pinned ones are HUD widgets). */
-    const worldNotes = (): Note[] => notes.filter((note) => !note.pinned);
+    const worldNotes = (): Note[] => notes.filter((note) => !note.data.pinned);
 
-    const disposeWidget = (n: number): void => {
-        widgets.get(n)?.dispose();
-        widgets.delete(n);
+    const disposeWidget = (id: string): void => {
+        widgets.get(id)?.dispose();
+        widgets.delete(id);
     };
 
     /** Mutate one note, then persist (debounced) and re-project. */
@@ -133,10 +159,42 @@ export const mountNotes = (host: NotesHost): NotesController => {
         host.onChange();
     };
 
+    /**
+     * Keep anchored notes on their window. A window that went away frees the
+     * note where it was last seen, so an orphan never jumps.
+     */
+    const syncAnchors = (): void => {
+        for (const note of notes) {
+            if (!note.target || note.data.pinned) continue;
+            const rect = host.rectOf(note.target);
+            const offset = note.data.anchor;
+            if (rect && offset) {
+                note.data.x = rect.x + offset[0];
+                note.data.y = rect.y + offset[1];
+                continue;
+            }
+            delete note.target;
+            delete note.data.anchor;
+            scheduleSave();
+        }
+    };
+
+    /** Set or clear the anchor; the offset is the note's box from the window's. */
+    const anchorAt = (note: Note, target: string | undefined): void => {
+        if (!target) {
+            delete note.target;
+            delete note.data.anchor;
+            return;
+        }
+        const rect = host.rectOf(target);
+        note.target = target;
+        note.data.anchor = rect ? [note.data.x - rect.x, note.data.y - rect.y] : [0, 0];
+    };
+
     /** Typed text: the note updates and its layout save debounces. */
     const setText = (note: Note, text: string): void => {
         if (readOnly) return;
-        note.text = text;
+        note.body = text;
         scheduleSave();
     };
 
@@ -146,12 +204,12 @@ export const mountNotes = (host: NotesHost): NotesController => {
     ): void => {
         const root = document.createElement('div');
         root.className = `meta-widget zt-sticky${readOnly ? ' is-readonly' : ''}`;
-        root.dataset['ztNote'] = String(note.n);
+        root.dataset['ztNote'] = note.id;
         root.style.left = '16px';
         root.style.bottom = '16px';
         root.innerHTML =
             `<div class="meta-head" data-meta-drag>` +
-            `<span class="pane-title">note ${note.n}</span>` +
+            `<span class="pane-title">note ${note.id}</span>` +
             `<span class="pane-spacer"></span>` +
             actButton('copy', '⧉', 'Copy note text') +
             actButton('pin', '⇱', 'Drop the note into the space') +
@@ -159,37 +217,37 @@ export const mountNotes = (host: NotesHost): NotesController => {
             `</div><div class="meta-body" data-meta-body contenteditable="${readOnly ? 'false' : 'true'}" aria-readonly="${readOnly}" tabindex="0"></div>` +
             `<div class="meta-resize" data-meta-resize aria-hidden="true"></div>`;
         const body = root.querySelector<HTMLElement>('.meta-body')!;
-        body.textContent = note.text;
+        body.textContent = note.body;
         host.stage.append(root);
         const handle = mountMetaWidget(root, {
-            key: `note-${note.n}`,
+            key: `note-${note.id}`,
             stage: host.stage,
             minWidth: NOTE_MIN_WIDTH,
             minHeight: NOTE_MIN_HEIGHT,
-            defaultWidth: note.width,
-            defaultHeight: note.height,
+            defaultWidth: note.data.width,
+            defaultHeight: note.data.height,
             ...(initial ? { initial: { ...initial, font: 13 } } : {}),
         });
         body.addEventListener('input', () => setText(note, body.textContent ?? ''));
         root.addEventListener('click', (event) => {
             const act = actOf(event);
-            if (act === 'copy') announceCopy(host.status, note.text, `copied note ${note.n}`);
-            if (act === 'pin') togglePin(noteId(note.n));
-            if (act === 'close') remove(noteId(note.n));
+            if (act === 'copy') announceCopy(host.status, note.body, `copied note ${note.id}`);
+            if (act === 'pin') togglePin(noteId(note.id));
+            if (act === 'close') remove(noteId(note.id));
         });
-        widgets.set(note.n, { handle, dispose: () => root.remove() });
+        widgets.set(note.id, { handle, dispose: () => root.remove() });
     };
 
     /** Pin a world note where the eye left it: world → screen, keeping its box. */
     const pin = (note: Note): void => {
         const screen = projectWorldRect(host.projectWorld, {
-            x: note.x,
-            y: note.y,
-            width: note.width,
-            height: note.height,
+            x: note.data.x,
+            y: note.data.y,
+            width: note.data.width,
+            height: note.data.height,
         });
-        note.pinned = true;
-        disposeWidget(note.n);
+        note.data.pinned = true;
+        disposeWidget(note.id);
         mountWidget(
             note,
             screen
@@ -208,25 +266,25 @@ export const mountNotes = (host: NotesHost): NotesController => {
      * live centre (measured by its mounter) becomes the node's centre.
      */
     const unpin = (note: Note): void => {
-        const rect = widgets.get(note.n)?.handle.rect();
+        const rect = widgets.get(note.id)?.handle.rect();
         const scale = host.pxPerUnit();
         const centre = rect
             ? host.worldAt(rect.left + rect.width / 2, rect.top + rect.height / 2)
             : undefined;
         if (rect && centre && scale) {
-            note.width = Math.max(NOTE_MIN_WIDTH, Math.abs(rect.width / scale.sx));
-            note.height = Math.max(NOTE_MIN_HEIGHT, Math.abs(rect.height / scale.sy));
-            note.x = centre.x - note.width / 2;
-            note.y = centre.y - note.height / 2;
+            note.data.width = Math.max(NOTE_MIN_WIDTH, Math.abs(rect.width / scale.sx));
+            note.data.height = Math.max(NOTE_MIN_HEIGHT, Math.abs(rect.height / scale.sy));
+            note.data.x = centre.x - note.data.width / 2;
+            note.data.y = centre.y - note.data.height / 2;
         }
-        note.pinned = false;
-        disposeWidget(note.n);
+        note.data.pinned = false;
+        disposeWidget(note.id);
     };
 
     const togglePin = (key: string): void => {
         const note = findNote(key);
         if (!note) return;
-        if (note.pinned) unpin(note);
+        if (note.data.pinned) unpin(note);
         else pin(note);
         changed();
     };
@@ -234,36 +292,99 @@ export const mountNotes = (host: NotesHost): NotesController => {
     const remove = (key: string): void => {
         const note = findNote(key);
         if (!note) return;
-        disposeWidget(note.n);
+        disposeWidget(note.id);
         notes.splice(notes.indexOf(note), 1);
         changed();
     };
 
+    /** Anchor or release a note: the window under its centre, or nothing. */
+    const anchor = (key: string): void => {
+        const note = findNote(key);
+        if (!note) return;
+        if (note.target) {
+            anchorAt(note, undefined);
+            changed();
+            host.status('note is free');
+            return;
+        }
+        const target = host.defAt({
+            x: note.data.x + note.data.width / 2,
+            y: note.data.y + note.data.height / 2,
+        });
+        if (!target) {
+            host.status('no window under the note');
+            return;
+        }
+        anchorAt(note, target);
+        changed();
+        host.status(`note anchored to ${target}`);
+    };
+
+    /** The note's selection, else its last non-empty line. */
+    const textToSend = (note: Note): string => {
+        const body =
+            host.stage.querySelector<HTMLElement>(
+                `[data-node-id="${noteId(note.id)}"] .node-content`,
+            ) ?? host.stage.querySelector<HTMLElement>(`[data-zt-note="${note.id}"] .meta-body`);
+        const selection = window.getSelection();
+        const picked =
+            body && selection && selection.rangeCount > 0 && body.contains(selection.anchorNode)
+                ? selection.toString().trim()
+                : '';
+        if (picked) return picked;
+        return (
+            note.body
+                .split('\n')
+                .map((line) => line.trimEnd())
+                .filter((line) => line.trim())
+                .at(-1) ?? ''
+        );
+    };
+
+    /** Send the note's last line (or selection) to its anchored window. */
+    const send = (key: string): void => {
+        const note = findNote(key);
+        if (!note) return;
+        if (!note.target) {
+            host.status('note is not anchored');
+            return;
+        }
+        const text = textToSend(note);
+        if (!text) {
+            host.status('nothing to send');
+            return;
+        }
+        host.send(note.target, text.endsWith('\n') ? text : `${text}\n`);
+        host.status(`sent to ${note.target}`);
+    };
+
     /** Put the caret in a fresh world note: `+note` should be ready to type into. */
-    const focusBody = (n: number): void => {
+    const focusBody = (id: string): void => {
         requestAnimationFrame(() => {
             host.stage
                 .querySelector<HTMLElement>(
-                    `[data-node-id="${noteId(n)}"] [contenteditable="true"]`,
+                    `[data-node-id="${noteId(id)}"] [contenteditable="true"]`,
                 )
                 ?.focus();
         });
     };
 
     const add = (at: { x: number; y: number }): void => {
-        counter += 1;
         const shift = notes.length * STAGGER;
-        notes.push({
-            n: counter,
-            text: '',
-            pinned: false,
-            x: at.x - NOTE_WIDTH / 2 + shift,
-            y: at.y - NOTE_HEIGHT / 2 - shift,
-            width: NOTE_WIDTH,
-            height: NOTE_HEIGHT,
-        });
+        const note: Note = {
+            id: nextId(),
+            body: '',
+            data: {
+                pinned: false,
+                x: at.x - NOTE_WIDTH / 2 + shift,
+                y: at.y - NOTE_HEIGHT / 2 - shift,
+                width: NOTE_WIDTH,
+                height: NOTE_HEIGHT,
+            },
+        };
+        notes.push(note);
         changed();
-        if (!readOnly) focusBody(counter);
+        if (!readOnly) focusBody(note.id);
     };
 
     /** Switch the whole note layer between editable and read-only. */
@@ -272,25 +393,24 @@ export const mountNotes = (host: NotesHost): NotesController => {
         readOnly = value;
         storeJson(READ_ONLY_KEY, value);
         // Pinned widgets carry their editable state in the DOM; remount them.
-        for (const note of notes.filter((note) => note.pinned)) {
-            disposeWidget(note.n);
+        for (const note of notes.filter((note) => note.data.pinned)) {
+            disposeWidget(note.id);
             mountWidget(note);
         }
         changed();
     };
 
-    /** Adopt one saved note: unique, counter raised, pinned ones mounted. */
-    const adopt = (note: Note, seen: Set<number>): void => {
-        if (seen.has(note.n)) return;
-        seen.add(note.n);
+    /** Adopt one saved note: unique, pinned ones mounted. */
+    const adopt = (note: Note, seen: Set<string>): void => {
+        if (seen.has(note.id)) return;
+        seen.add(note.id);
         notes.push(note);
-        counter = Math.max(counter, note.n);
-        if (note.pinned) mountWidget(note);
+        if (note.data.pinned) mountWidget(note);
     };
 
     /** The document's notes: a first run already carries the welcome note. */
     const restore = (): void => {
-        const seen = new Set<number>();
+        const seen = new Set<string>();
         for (const note of host.store.load()) adopt(note, seen);
     };
 
@@ -316,25 +436,43 @@ export const mountNotes = (host: NotesHost): NotesController => {
         body.focus();
     });
 
+    /** A note's key from an event: a world node or a pinned widget. */
+    const noteKeyAt = (event: Event): string | undefined => {
+        const id = nodeIdOf(event);
+        if (id?.startsWith(NOTE_PREFIX)) return id;
+        const pinned = targetOf(event)?.closest<HTMLElement>('[data-zt-note]')?.dataset['ztNote'];
+        return pinned ? noteId(pinned) : undefined;
+    };
+
+    // Ctrl+Enter in a note sends its last line (or selection) to its window.
+    host.stage.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
+        const key = noteKeyAt(event);
+        if (!key) return;
+        event.preventDefault();
+        send(key);
+    });
+
     return {
-        nodes: (baseRank) =>
-            worldNotes().map((note, index): RenderNode => ({
-                id: noteId(note.n),
+        nodes: (baseRank) => {
+            syncAnchors();
+            return worldNotes().map((note, index): RenderNode => ({
+                id: noteId(note.id),
                 kind: 'note',
-                label: `note ${note.n}`,
-                // Notes stack above every terminal (hit tests agree): each owns
-                // the screen plane of the rank after the last window.
+                label: `note ${note.id}`,
+                // Notes stack above every terminal (hit tests agree): each
+                // owns the screen plane of the rank after the last window.
                 position: [
-                    note.x + note.width / 2,
-                    note.y + note.height / 2,
+                    note.data.x + note.data.width / 2,
+                    note.data.y + note.data.height / 2,
                     baseRank + index + 0.5,
                 ],
-                size: [note.width, note.height, 1],
+                size: [note.data.width, note.data.height, 1],
                 shape: 'card',
                 affordances: ['select'],
                 data: {
                     editable: !readOnly,
-                    content: note.text,
+                    content: note.body,
                     // The frame head moves a note, exactly as it moves a window.
                     draggable: false,
                     className: `zt-note${readOnly ? ' is-readonly' : ''}`,
@@ -351,30 +489,51 @@ export const mountNotes = (host: NotesHost): NotesController => {
                     minWidth: NOTE_MIN_WIDTH,
                     minHeight: NOTE_MIN_HEIGHT,
                 },
-            })),
-        keys: () => worldNotes().map((note) => noteId(note.n)),
+            }));
+        },
+        keys: () => worldNotes().map((note) => noteId(note.id)),
         rectOf: (key) => {
             const note = findNote(key);
-            return note && !note.pinned
-                ? { x: note.x, y: note.y, width: note.width, height: note.height }
+            return note && !note.data.pinned
+                ? {
+                      x: note.data.x,
+                      y: note.data.y,
+                      width: note.data.width,
+                      height: note.data.height,
+                  }
                 : undefined;
         },
         contains: (point) =>
-            notes.some((note) => !note.pinned && insideRect(point.x, point.y, note)),
-        textOf: (key) => findNote(key)?.text,
+            notes.some(
+                (note) =>
+                    !note.data.pinned &&
+                    insideRect(point.x, point.y, {
+                        x: note.data.x,
+                        y: note.data.y,
+                        width: note.data.width,
+                        height: note.data.height,
+                    }),
+            ),
+        textOf: (key) => findNote(key)?.body,
         move: (key, dx, dy) =>
             mutate(key, (note) => {
-                note.x += dx;
-                note.y += dy;
+                // Dragging breaks the anchor: the note keeps the new spot.
+                delete note.target;
+                delete note.data.anchor;
+                note.data.x += dx;
+                note.data.y += dy;
             }),
         resize: (key, width, height) =>
             mutate(key, (note) => {
-                note.width = Math.max(NOTE_MIN_WIDTH, width);
-                note.height = Math.max(NOTE_MIN_HEIGHT, height);
+                note.data.width = Math.max(NOTE_MIN_WIDTH, width);
+                note.data.height = Math.max(NOTE_MIN_HEIGHT, height);
             }),
         add,
         remove,
         togglePin,
+        targetOf: (key) => findNote(key)?.target,
+        anchor,
+        send,
         readOnly: () => readOnly,
         setReadOnly,
         flush,

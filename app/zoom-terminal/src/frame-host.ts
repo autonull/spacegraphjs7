@@ -27,6 +27,8 @@ type FrameHostContext = {
     readonly fontFamily: string;
     readonly keys: () => readonly string[];
     defOf(key: string): TermDef | undefined;
+    /** The zoom band: at glyph only a short title and the unread dot draw. */
+    band(): 'dot' | 'glyph' | 'card';
     statusOf(key: string): FrameStatus;
     worldRectOf(key: string): Rect | undefined;
     pxPerUnit(): { readonly sx: number; readonly sy: number } | undefined;
@@ -53,6 +55,7 @@ export const mountFrameHost = (host: FrameHostContext): FramesHandle => {
         close: (key, def) => (def ? host.terms.removeTerminal(key) : notes()?.remove(key)),
         copy: (key) => host.shortcuts.copyNoteText(key),
         pin: (key) => notes()?.togglePin(key),
+        anchor: (key) => notes()?.anchor(key),
         // Titlebar font steppers take the satellite's own path (settle + status).
         'font-down': (key) => host.satellites.act(key, 'font-down'),
         'font-up': (key) => host.satellites.act(key, 'font-up'),
@@ -79,6 +82,8 @@ export const mountFrameHost = (host: FrameHostContext): FramesHandle => {
         stage: host.stage,
         keys: host.keys,
         defOf: host.defOf,
+        band: host.band,
+        noteTargetOf: (key) => notes()?.targetOf(key),
         statusOf: host.statusOf,
         worldRectOf: host.worldRectOf,
         pxPerUnit: host.pxPerUnit,

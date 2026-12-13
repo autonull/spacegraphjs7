@@ -37,4 +37,18 @@ describe('chrome themes', () => {
         theme.applyTheme('minimal');
         expect(theme.SURFACE.noteRadius).toBe('0');
     });
+
+    test('a live theme swap moves the minimap backdrop and notifies once', async () => {
+        const theme = await load('minimal');
+        const before = theme.minimapBackground();
+        const seen: number[] = [];
+        const off = theme.onThemeChange(() => seen.push(theme.minimapBackground()));
+        theme.applyTheme('friendly');
+        expect(seen).toHaveLength(1);
+        expect(seen[0]).not.toBe(before);
+        theme.applyTheme('minimal');
+        expect(seen).toHaveLength(2);
+        expect(seen[1]).toBe(before);
+        off();
+    });
 });

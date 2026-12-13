@@ -37,14 +37,19 @@ describe('workspace document', () => {
         const wall = createWorkspace();
         expect(wall.doc()).toMatchObject({ name: 'Welcome', theme: 'minimal' });
         expect(wall.terms()).toBeUndefined();
-        expect(wall.notes()).toEqual([expect.objectContaining({ n: 1, pinned: true })]);
+        expect(wall.notes()).toEqual([
+            expect.objectContaining({
+                id: 'welcome',
+                data: expect.objectContaining({ pinned: true }),
+            }),
+        ]);
     });
 
     test('a first run seeds one welcome note and writes it once', () => {
         const wall = createWorkspace();
         const notes = wall.notes();
         expect(notes).toHaveLength(1);
-        expect(notes[0]?.pinned).toBe(true);
+        expect(notes[0]?.data.pinned).toBe(true);
         // A second read answers the saved note, not another seed.
         expect(createWorkspace().notes()).toEqual(notes);
     });

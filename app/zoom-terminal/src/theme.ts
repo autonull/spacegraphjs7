@@ -167,7 +167,16 @@ export let THEME = themeOf(INITIAL_TOKENS);
 export const CHROME = chromeOf(SURFACE, THEME);
 
 /** The minimap canvas backdrop: the space's own background, as 0xRRGGBB. */
-export const MINIMAP_BG = Number.parseInt(INITIAL_TOKENS.colors.background.slice(1), 16);
+export const minimapBackground = (): number => Number.parseInt(THEME.background.slice(1), 16);
+
+/** Consumers that follow a live theme swap (the minimap's backdrop). */
+const themeHandlers = new Set<() => void>();
+
+/** Run `handler` after every `applyTheme`; the returned call unsubscribes. */
+export const onThemeChange = (handler: () => void): (() => void) => {
+    themeHandlers.add(handler);
+    return () => themeHandlers.delete(handler);
+};
 
 /**
  * Apply a theme in place and return the renderer theme for `setTheme`.
@@ -182,5 +191,6 @@ export const applyTheme = (name: ChromeTheme): RenderTheme => {
     Object.assign(SURFACE, surface);
     Object.assign(CHROME, chromeOf(surface, theme));
     THEME = theme;
+    for (const handler of themeHandlers) handler();
     return theme;
 };
