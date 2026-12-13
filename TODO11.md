@@ -1,5 +1,8 @@
 # TODO11 — Zoom-terminal: cleanup, product track and growth
 
+**Closed 2026-12-13 — continued in `TODO12.md`** (P7's remainder and the
+growth register).
+
 Purpose: TODO10 closed shell-first startup, the smaller roots and the
 fast loop. This plan has two tracks. **Cleanup** finishes the duplicate
 register from the 2026-12-12 survey where it still pays. **Product**
@@ -601,6 +604,31 @@ closed as stale: the app has declared `@spacegraphjs/shared` since
   shim's 5 lines from pi-repl to pi-kit and the guard adds 8 test lines.
 - Commits: shim `7413d300`, theme-key guard `9f32f37b`.
 
+**2026-12-13 — the chrome-sync gate closed in `506576c1`: 25 windows stay under budget.**
+`scripts/chrome-bench.ts` (and `run chrome-bench`) reads
+`__zt.stats().syncChrome` on a quiet `?mode=sim` wall after a 3 s
+settle at 1, 9, 17 and 25 windows: 2 syncs at 1.35 ms, 2 at 1.85 ms,
+2 at 2.35 ms and 4 at 2.63 ms. The 4 ms budget holds with the glyph
+and dot bands and the install row in place, so the full sync stays (item
+16 and the P4 Phase 7 gate close). The bench exits non-zero above the
+budget, so a chrome change that crosses it fails loudly instead of
+waiting for a survey.
+
+- The meter stays: these numbers, not a new cache, are the reason the
+  full sync remains.
+
+**2026-12-13 — this file closes.** Cleanup: #32 (the shared browser
+shim) and #36 (the theme-key guard) landed; #31 was stale; #30 closes as
+not extractable (only `toDataURL` is shared, and a module would add a
+round trip per read); #37/#38 wait for their test files and #27 waits
+for a flake. Phase 7: the README audit, the light minimap shot, item 25,
+the square chrome, the PWA shell, its smoke and the chrome gate are all
+landed. `TODO12.md` carries P7's remainder (a workspace per window, the
+gated Tauri shell) and the growth register.
+
+- The register below stays as the survey record; do not re-open its
+  landed rows.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
@@ -681,9 +709,10 @@ Cuts and closures after the design pass (2026-12-12):
   P0/P5, 22 with P4, 23 with P1, 25 with P2, 26/33 with P7, 29 with
   P4, 37/38 with the module that touches them.
 - Items 2.1, 2.2, 6, 7, 8, 10 and 11 land when their file is touched.
-- Kept as written: 19 (landed), 27 (flake-driven only), 30, 34, 35
-  (gated). #31 is closed as stale (declared since `3e4b346f`); #32 and
-  #36 landed with this cleanup.
+- Kept as written: 19 (landed), 27 (flake-driven only), 34, 35
+  (gated), 37/38 (when their files are touched). #30 closes with its
+  analysis (only `toDataURL` is shared); #31 is stale (declared since
+  `3e4b346f`); #32 and #36 landed.
 
 The point-helper item (#11) stays as written; #30 is the readback
 helper, not the coordinate wrappers. Item #12 remains local-only.
@@ -990,14 +1019,17 @@ touched; PTY projections stop rescanning cells; no shots change.
 - Keep `retries: 0`; the full-run page crash is triaged in Phase 0,
   not hidden by a retry.
 
-### 4.6 One tracked GL readback
+### 4.6 One tracked GL readback — closed as not extractable
 
 - The readback is tracked code, not scaffolding: `scripts/shot.ts`
   `snap` and `tests/support.ts` `paintedIn` both turn a GL canvas into
-  a 2D image. Add `scripts/readback.ts` with a self-contained
-  browser-side function (no Node imports) that draws a GL canvas into an
-  offscreen canvas and returns its pixels; the shot helper keeps its
-  hide/overlay/restore wrapper and calls the same readback.
+  a 2D image. The survey proposed `scripts/readback.ts`; reading both
+  shows they share only `toDataURL` + an image load (≈10 lines) and
+  differ in everything after it: `snap` overlays every GL canvas and
+  restores it, `paintedIn` samples one box of one canvas against the
+  matrix background. Playwright serializes each `page.evaluate` function,
+  so a shared module would add a round trip per read and grow both call
+  sites; the two readbacks stay as written.
 
 ### 4.7 Package and shim hygiene — landed
 
@@ -1121,9 +1153,10 @@ Landed: the README claims are aligned (the OSC 7 cwd fallback, the live
 minimap backdrop, `?program`/`?args` precedence), the light minimap shot
 is captured, item 25 generalizes `setPressed`, the app chrome has
 square borders, and the installable shell (manifest, service worker,
-install affordance, summon) with its smoke. Still open: the 25-window
-chrome sync measurement, the kept cleanup items and a workspace per
-window (carried into `TODO12.md`).
+install affordance, summon) with its smoke, and the chrome-sync gate
+(25 windows, mean 2.63 ms). Still open: #30's readback analysis (recorded
+as not extractable), #37/#38 when their files are touched, and a workspace
+per window (carried into `TODO12.md`).
 
 - Update `README.md` "How it works" only for moved seams and new
   product surfaces (workspace, palette, annotations, session
@@ -1541,22 +1574,18 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 
 ## Next session — start here
 
-- Sessions 1–6 are done (P0–P6), and P7's host URL/token and its PWA
-  shell are done. The P7 remainder is a workspace per window plus the
-  Tauri-only tray and OS-wide hotkey; both go to `TODO12.md`.
-- The kept cleanup is now #30 (the tracked GL readback helper) with
-  #37/#38 (one `TermsHost` stub, one affordance-overlay read) when the
-  files they touch are opened, plus #27 only when a fixed wait flakes.
-  With those landed, close this file and write `TODO12.md` for P7's
-  remainder and the growth register.
-- Do not start with a seam sweep; the seam groups land with the modules
-  that need them.
+- This file is closed. Read `TODO12.md` instead: it carries P7's
+  remainder (a workspace per window, then the gated Tauri shell), the
+  growth register and the standing triggers.
+- Sessions 1–6 (P0–P6), P7's host URL/token, its PWA shell and the
+  chrome gate are done; the kept cleanup landed or closed with this
+  file.
 - Read the P7 deviation first: a `?host=` without `?token=` still dials
   the sidecar, but a token-protected host refuses an unknown browser
   origin. Beyond loopback the token is required, not optional.
-- P4 leaves one gate item for Phase 7: chrome sync at 25 windows
-  (`__zt.stats`). Item 21 and the light minimap shot are closed (P6 and
-  the Phase 7 shot).
+- P4's Phase 7 gate is closed: `run chrome-bench` reads 2.63 ms mean
+  chrome sync at 25 windows (budget 4 ms), so the full sync stays. Item
+  21 and the light minimap shot closed earlier (P6 and the Phase 7 shot).
 - P5 leaves: a restored close relaunches (sim scrollback, PTY fresh)
   and keeps its closed-stack entry; a pinned note's screen box is not
   restored (the widget owns it); the camera stack is 20 frames and not
