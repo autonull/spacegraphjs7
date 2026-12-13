@@ -27,7 +27,7 @@
         "@spacegraphjs/kernel": "workspace:*"
     },
     "devDependencies": {
-        "typescript": "^7.0.2"
+        "typescript": "^6.0.3"
     },
     "license": "MIT",
     "engines": {

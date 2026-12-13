@@ -51,7 +51,7 @@
         "@solidjs/web": "^2.0.5",
         "@spacegraphjs/svg-renderer": "workspace:*",
         "solid-js": "^2.0.5",
-        "typescript": "^7.0.2",
+        "typescript": "^6.0.3",
         "vite": "^8.4.1",
         "vitest": "^5.1.2"
     },
