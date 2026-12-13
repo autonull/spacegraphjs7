@@ -28,10 +28,10 @@ export default defineConfig({
                     replacement: resolve(workspace, 'packages/shared/src/tokens.ts'),
                 },
                 // `tui` imports `node:fs` for its real-terminal stdout path only; the
-                // headless app this demo drives never calls it (see pi-repl's shim).
+                // headless app this demo drives never calls it (see pi-kit's shim).
                 {
                     find: /^node:fs$/,
-                    replacement: resolve(root, '../pi-repl/src/node-fs-shim.ts'),
+                    replacement: resolve(root, '../pi-kit/src/node-fs-shim.ts'),
                 },
             ],
         ),
