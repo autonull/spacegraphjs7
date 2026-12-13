@@ -6,11 +6,11 @@ work and its evidence stay in `TODO11.md § Status log`.
 
 ## Current state at handoff (2026-12-13)
 
-- `app/zoom-terminal/src` 52 files / 9,555 lines; `main.ts` 820 (the
-  ≤500 budget is still owed); `workspace.ts` 662; server 647 across 4
+- `app/zoom-terminal/src` 53 files / 9,665 lines; `main.ts` 843 (the
+  ≤500 budget is still owed); `workspace.ts` 666; server 647 across 4
   files; the browser `node:fs` shim lives in
   `app/pi-kit/src/node-fs-shim.ts`.
-- Unit 114/114 in 23 files; full e2e 104/104 at one worker in 9.5 min
+- Unit 118/118 in 24 files; full e2e 107/107 at one worker in 10.2 min
   with no `Page crashed`. Shots captured to git-ignored `shots/`.
 - `run chrome-bench` (new): 2 syncs at 1.35 ms, 1.85 ms and 2.35 ms at
   1/9/17 windows, 4 at 2.63 ms at 25 windows — the 4 ms budget holds,
@@ -19,6 +19,31 @@ work and its evidence stay in `TODO11.md § Status log`.
   camera, theme and profiles; `Welcome` is the seed.
 
 ## Status log
+
+**2026-12-13 — Track P landed in `bb2de9a8`: a permalink per view.**
+`src/permalink.ts` adopts the library's versioned `viewStateCodec` from
+`spacegraphjs/view-state` (the re-scope: `navigation/deep-link` is not an
+export subpath and its root drags Solid, while the view state is the
+host-extensible compact `?at=` codec). It frames the wall, the band, the
+camera zoom and centre, and the focused card, and clamps a hand-edited
+zoom. `workspace.ts` selects `?at=`'s wall like `?workspace=`, and a
+document operation drops the link, so an old view never pulls a switch
+back. `boot.ts` replays the view instead of the saved camera; **Workspace
+→ Copy link to this view** copies it (`link copied`).
+
+- Fixed the bug its test exposed: a menubar click refocused the window
+  under the header (the click-to-focus handler hit-tested the world
+  first). The header, the palette, the minimap and the native chrome now
+  own their clicks; `tests/input.spec.ts` pins it.
+- Unit: 118/118 in 24 files (`tests/permalink.test.ts` 4: round trip,
+  bands, a corrupt/future link, a clamped hand edit + the drop). Full
+  e2e: 107/107 at one worker in 10.2 min, no `Page crashed`;
+  `tests/workspace.spec.ts` 9/9 (the replay: wall, card, zoom and
+  centre; and the drop after a switch).
+- App source: 53 files / 9,665 lines; `main.ts` 843 (+23: the view apply
+  and the permalink host); `permalink.ts` 67.
+- The band comes from `page-sink`'s `zoomBand`: one band function, not a
+  second copy (`1b42f363`).
 
 **2026-12-13 — Track W landed in `714309e5`: one wall per window.**
 `workspace.ts` pins each window's wall in `sessionStorage`
@@ -223,8 +248,8 @@ pnpm --dir app/zoom-terminal run render-bench
 
 ## Next session — start here
 
-- Track W is done; P7's product work is complete. The next item is
-  Track D, and it stays dormant until a daily-use report names a
+- Tracks W and P are done; P7's product work is complete. The next item
+  is Track D, and it stays dormant until a daily-use report names a
   missing tray, hotkey or native notice.
 - Without that report, the work is the growth register and the standing
   triggers: the `main.ts ≤ 500` budget, the crash triage, #27/#37/#38 on
