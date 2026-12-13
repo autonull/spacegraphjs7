@@ -6,10 +6,11 @@ work and its evidence stay in `TODO11.md § Status log`.
 
 ## Current state at handoff (2026-12-13)
 
-- `app/zoom-terminal/src` 52 files / 9,509 lines; `main.ts` 819 (the
-  ≤500 budget is still owed); server 647 across 4 files; the browser
-  `node:fs` shim lives in `app/pi-kit/src/node-fs-shim.ts`.
-- Unit 111/111 in 23 files; full e2e 102/102 at one worker in 9.3 min
+- `app/zoom-terminal/src` 52 files / 9,555 lines; `main.ts` 820 (the
+  ≤500 budget is still owed); `workspace.ts` 662; server 647 across 4
+  files; the browser `node:fs` shim lives in
+  `app/pi-kit/src/node-fs-shim.ts`.
+- Unit 114/114 in 23 files; full e2e 104/104 at one worker in 9.5 min
   with no `Page crashed`. Shots captured to git-ignored `shots/`.
 - `run chrome-bench` (new): 2 syncs at 1.35 ms, 1.85 ms and 2.35 ms at
   1/9/17 windows, 4 at 2.63 ms at 25 windows — the 4 ms budget holds,
@@ -17,7 +18,32 @@ work and its evidence stay in `TODO11.md § Status log`.
 - Seeds are a saved wall: a workspace document carries windows, notes,
   camera, theme and profiles; `Welcome` is the seed.
 
-## Track W — a workspace per window (S/M)
+## Status log
+
+**2026-12-13 — Track W landed in `714309e5`: one wall per window.**
+`workspace.ts` pins each window's wall in `sessionStorage`
+(`zoom-terminal:wall`): a boot selects `?workspace=` first, then the
+pin, then the index's `current`; only an explicit URL moves `current`,
+and a switch, save-as, reset or import pins its target before the
+reload. The Workspace menu gains **Open in a new window** (`window.open`
+of the current wall with its launch mode). The other-tab notice already
+keys on the document, so a different wall in another tab stays quiet.
+
+- Unit: 114/114 in 23 files (`tests/workspace.test.ts` 12/12: pinned
+  reload, switch pin, stale pin, URL override). Full e2e: 104/104 at one
+  worker in 9.5 min, no `Page crashed`; `tests/workspace.spec.ts` 7/7 —
+  two windows keep two walls across their own reloads, a third takes the
+  last used wall, and the menu opens the wall in its own window.
+- App source: 52 files / 9,555 lines; `main.ts` 820 (+1: the new menu
+  item); `workspace-menu.ts` 154 (+12).
+- Re-scoped: a manifest "New window" shortcut is not used. A shortcut
+  launch focuses or navigates the installed window, so it cannot open a
+  second one; the menu item is the browser's version (the manifest keeps
+  the palette summons).
+- Shots unchanged: the new row sits in a closed pulldown, and the wall
+  itself renders the same.
+
+## Track W — a workspace per window (S/M) — landed
 
 Today every window of the app shows the same wall: the index holds one
 `current` pointer and one `localStorage` document per slug. A second
@@ -45,7 +71,8 @@ Gates:
 - One `zoom-terminal:workspace:<slug>` document per wall, no storage
   version, and export still strips session ids.
 - The Workspace menu gains **Open in a new window** (`window.open` of
-  the current wall), and the manifest gains a `New window` shortcut.
+  the current wall). A manifest shortcut cannot do this (it focuses or
+  navigates the installed window), so the menu is the summon.
 - The suite still ends with zero live sessions per spec.
 
 ## Track D — the desktop shell (M/L, gated)
@@ -196,11 +223,11 @@ pnpm --dir app/zoom-terminal run render-bench
 
 ## Next session — start here
 
-- Start with Track W (a workspace per window): the `sessionStorage`
-  pointer, the index keeping the last used wall, the menu's **Open in a
-  new window** with the manifest shortcut, and the two-page e2e. It is
-  the last P7 product item.
-- Track D stays dormant until a daily-use report names a missing
-  tray/hotkey/notice.
+- Track W is done; P7's product work is complete. The next item is
+  Track D, and it stays dormant until a daily-use report names a
+  missing tray, hotkey or native notice.
+- Without that report, the work is the growth register and the standing
+  triggers: the `main.ts ≤ 500` budget, the crash triage, #27/#37/#38 on
+  their triggers. Pick one only with a named user-facing reason.
 - Do not start with a seam sweep or a library lift; both land with the
   module that needs them.
