@@ -1,5 +1,6 @@
 import { clamp } from '@spacegraphjs/renderer';
 import { formatViewCenter, parseViewCenter, viewStateCodec } from 'spacegraphjs/view-state';
+import { zoomBand } from './page-sink';
 
 /**
  * A permalink is the wall at one view: the workspace, the camera and the
@@ -8,9 +9,6 @@ import { formatViewCenter, parseViewCenter, viewStateCodec } from 'spacegraphjs/
  * is never pulled back by an old link.
  */
 
-const BANDS = ['dot', 'glyph', 'card'] as const;
-export type Band = (typeof BANDS)[number];
-
 export type View = {
     readonly slug: string;
     readonly zoom: number;
@@ -18,15 +16,12 @@ export type View = {
     readonly focus?: string;
 };
 
-/** The band a camera zoom shows (page-sink's thresholds). */
-export const bandOf = (zoom: number): Band => (zoom < 0.3 ? 'dot' : zoom < 0.45 ? 'glyph' : 'card');
-
 const codec = viewStateCodec<View>({
     format: 'compact',
     keys: ['version', 'layout', 'band', 'zoom', 'fcenter', 'focus'],
     flatten: (view) => ({
         layout: view.slug,
-        band: bandOf(view.zoom),
+        band: zoomBand(view.zoom),
         zoom: view.zoom,
         fcenter: formatViewCenter(view.center),
         ...(view.focus ? { focus: view.focus } : {}),

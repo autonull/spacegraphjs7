@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { bandOf, dropView, permalinkOf, viewAt } from '../src/permalink';
+import { zoomBand } from '../src/page-sink';
+import { dropView, permalinkOf, viewAt } from '../src/permalink';
 
 const searchOf = (link: string): string => new URL(link).search;
 
@@ -24,9 +25,9 @@ describe('permalink', () => {
     });
 
     test('the band follows the zoom', () => {
-        expect(bandOf(0.2)).toBe('dot');
-        expect(bandOf(0.36)).toBe('glyph');
-        expect(bandOf(1)).toBe('card');
+        expect(zoomBand(0.2)).toBe('dot');
+        expect(zoomBand(0.36)).toBe('glyph');
+        expect(zoomBand(1)).toBe('card');
     });
 
     test('a missing, corrupt or future link is no view', () => {
