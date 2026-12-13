@@ -541,6 +541,19 @@ local-origin rule stays. `server/session-rules.ts` gains
   token-protected host refuses the browser origin it does not know. The
   token is required beyond loopback, and the README says so.
 
+**2026-12-13 — Phase 7 pass in `7f99f5f9`: square chrome, README audit and the light minimap shot.**
+`setPressed` now covers `menuitemradio` (item 25), and `chrome-theme.ts`
+paints its checks through it. The app's rounded chrome is gone: the
+friendly 7/12px radii, the mode pill and the note radius (`0`) no longer
+round a border, and docked plates set `radius: 0`. The README records the
+`?program`/`?args` precedence and the live minimap backdrop.
+`scripts/shot.ts` captures `13-minimap-light.png` with `prefers-color-scheme:
+light`, friendly and the minimap on, and asserts that state; the capture
+shows square cards and the light map backdrop. Unit 108/108; full e2e
+98/98 at one worker in 8.6 min, no `Page crashed`; the shot run is
+clean. P4's light-theme minimap shot is closed; the 25-window chrome
+sync is still owed.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
@@ -1060,6 +1073,12 @@ Rules for every gate:
 
 ## Phase 7 — Polish, docs and shots (S)
 
+Landed: the README claims are aligned (the OSC 7 cwd fallback, the live
+minimap backdrop, `?program`/`?args` precedence), the light minimap shot
+is captured, item 25 generalizes `setPressed`, and the app chrome has
+square borders. Still open: the 25-window chrome sync measurement, the
+kept cleanup items and the P7 shell.
+
 - Update `README.md` "How it works" only for moved seams and new
   product surfaces (workspace, palette, annotations, session
   reattach); keep the controls and themes tables exact.
@@ -1180,7 +1199,7 @@ first one; nothing reads them yet.
 - Gate: unit tests for annotation anchoring and send targets met
   (`tests/notes.test.ts`, `tests/theme.test.ts`); notes and workspace
   e2e green. Chrome sync at 25 windows (`__zt.stats`) is still owed;
-  the light-theme shot waits for Phase 7.
+  the light minimap shot is captured in Phase 7.
 
 ### P5 — Snap, undo and focus (M) — done, see the status log
 
@@ -1478,9 +1497,9 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 - Read the P7 deviation first: a `?host=` without `?token=` still dials
   the sidecar, but a token-protected host refuses an unknown browser
   origin. Beyond loopback the token is required, not optional.
-- P4 leaves two gate items for Phase 7: chrome sync at 25 windows
-  (`__zt.stats`) and the light-theme minimap shot. Item 21 is closed by
-  P6.
+- P4 leaves one gate item for Phase 7: chrome sync at 25 windows
+  (`__zt.stats`). Item 21 and the light minimap shot are closed (P6 and
+  the Phase 7 shot).
 - P5 leaves: a restored close relaunches (sim scrollback, PTY fresh)
   and keeps its closed-stack entry; a pinned note's screen box is not
   restored (the widget owns it); the camera stack is 20 frames and not
@@ -1497,8 +1516,8 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
   it runs: Vite reloads every page and the run fails.
 - The renderer page crash is still open: `workers: 1` is a measured
   mitigation; a cause and fix are owed before two files run again.
-- The sim palette does not change (2.3 cut); the expected at-rest
-  changes are glyph labels, annotations and the light-theme minimap.
+- The sim palette does not change (2.3 cut); the at-rest changes are
+  glyph labels, annotations and the captured light minimap.
 - Do not run the e2e suite on `:5188` while the app is in use: the
   suite owns the port and kills the tab's sockets mid-run.
 - `app/zoom-terminal/shots/` is gitignored (the proof captures live
