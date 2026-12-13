@@ -15,6 +15,8 @@ import { mountLinkHover } from './link-hover';
 import { mountMetaframes } from './metaframes';
 import { mountPointer } from './pointer';
 import { mountBars } from './bars';
+import { createCommands } from './commands';
+import { mountPalette, type Palette } from './palette';
 import { mountShortcuts } from './shortcuts';
 import { installApi } from './api';
 import { mountFocus } from './focus';
@@ -234,7 +236,7 @@ const camera = createCamera({
     defs: () => terms.defs,
     noteKeys: () => notes?.keys() ?? [],
 });
-const { fitAll, fitTerminal, fitPanel } = camera;
+const { fitAll, fitTerminal, fitPanel, fitNote } = camera;
 
 const onNodePointerDown = rendererEvent(renderer, 'nodePointerDown');
 const onNodeClick = rendererEvent(renderer, 'nodeClick');
@@ -385,18 +387,12 @@ const bars = mountBars({
 const adjustFont = (step: number): void =>
     withFocused('size its font', (key) => satellites.act(key, step > 0 ? 'font-up' : 'font-down'));
 
-const shortcuts = mountShortcuts({
+let palette: Palette | undefined;
+
+const commands = createCommands({
     defOf,
     focusedKey,
-    broadcastOn: () => focus.broadcastOn(),
-    focusedDefs: () => focus.focusedDefs(),
     setFocused,
-    controllerOf,
-    keyAtPointer,
-    inFrameChrome: (clientX, clientY) => {
-        const point = worldAt(clientX, clientY);
-        return point ? overChrome(point) : false;
-    },
     status,
     overlays,
     terms,
@@ -410,7 +406,44 @@ const shortcuts = mountShortcuts({
     fitTerminal,
     toggleBroadcast: () => focus.toggleBroadcast(),
     noteText: (key) => notes?.textOf(key),
+    palette: { open: () => palette?.open() },
 });
+
+const shortcuts = mountShortcuts(
+    {
+        defOf,
+        focusedKey,
+        broadcastOn: () => focus.broadcastOn(),
+        focusedDefs: () => focus.focusedDefs(),
+        setFocused,
+        controllerOf,
+        keyAtPointer,
+        inFrameChrome: (clientX, clientY) => {
+            const point = worldAt(clientX, clientY);
+            return point ? overChrome(point) : false;
+        },
+        status,
+        overlays,
+        terms,
+        bars,
+    },
+    commands,
+);
+
+palette = mountPalette({
+    root: el('palette'),
+    input: el<HTMLInputElement>('palette-input'),
+    list: el('palette-list'),
+    commands: commands.entries,
+    defs: () => terms.defs,
+    linesOf,
+    notes: () => notes,
+    setFocused,
+    fitTerminal,
+    fitNote,
+    focusIme: () => overlays.focusIme(),
+});
+
 // Mouse + wheel gestures live in pointer.ts (selection, mouse reports, wheel
 // history); mounted here so its stage listeners register after the docked
 // satellites' and before the notes' (boot).

@@ -72,6 +72,9 @@ export const BAR_SELECTOR = '#findbar, #renamebar';
 /** The minimap corner owns its gestures and keys. */
 export const MINIMAP_SELECTOR = '.sg-minimap';
 
+/** The one command palette overlay: it owns its own keys. */
+export const PALETTE_SELECTOR = '#palette';
+
 /** The a11y mirror (and the minimap) own their keys. */
 export const MIRROR_SELECTOR = '[data-sg-a11y-mirror], .sg-minimap';
 

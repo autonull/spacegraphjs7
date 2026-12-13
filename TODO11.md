@@ -330,11 +330,39 @@ binds the host once; `helpRows()` builds the card from the table.
 - App source: 45 files / 7,811 lines (44 / 7,594 at P1); `main.ts` 566.
   The `main.ts ≤ 500` budget, one `seams` object and the palette are
   P2 batch 2, not this commit.
-- Remaining P2 work: the palette overlay (`Ctrl+Shift+Space`, prefixes
-  `>`/`@`/`#`/`?`, focus trap, listbox, fuzzy match) fed by the same
-  `entries`; the `when` field lands with it so a command without a
-  focused window can render disabled; then the one `seams` object in
-  `main.ts`.
+- Remaining P2 work (batch 2 landed separately): the one `seams` object
+  in `main.ts`. `when` is deferred: a command without a focused window
+  still runs and reports through `status`, so no row needs disabling yet.
+
+**2026-12-13 — P2 batch 2 landed: the palette over the one command table.**
+`src/palette.ts` (255 lines) is one overlay over the same `entries`:
+`>` commands, `@` windows (cwd, unread, last line), `#` world notes
+(first line plus the rest) and `?` text in all windows (sequential per
+window, 30-row cap). `parseInput`/`fuzzyScore` are pure; rows render
+into one listbox with `aria-activedescendant`, one focus trap, arrows,
+Enter, Esc and a click-outside close.
+
+- Chord: `Ctrl+Shift+Space` is one more entry in `commands.ts`; the help
+  card and the README controls row derive from it. `shortcuts.ts` ignores
+  `#palette` for click, keydown, keyup and paste, so the overlay owns
+  its own keys.
+- One creation point: `main.ts` builds `createCommands` after `bars` and
+  passes it to `shortcuts` (whose host is now routing only: 193 lines) and
+  to `palette`; the palette's forward seam lets the table's `palette`
+  command open it. `camera.fitNote(key)` frames a note's graph node.
+- `#` lists world notes only: pinned notes are always visible HUD
+  widgets, so jumping to one has no world target. Notes remain a later
+  generic annotation model (P4).
+- Unit: 83/83 in 18 files (`tests/palette.test.ts` pins the prefixes
+  and the fuzzy order). `tests/palette.spec.ts` 4/4 green: command →
+  rename bar, `@` jump and fit, `?` across the wall, and the focus trap.
+- App source: 46 files / 8,129 lines (45 / 7,811 at batch 1);
+  `main.ts` 599 (566 at batch 1: the command mount and the palette
+  mount).
+- Remaining P2 work: the one `seams` object in `main.ts`, target ≤500.
+  `when` stays deferred: a command without a focused window still runs
+  and reports through `status`, so no row needs disabling yet.
+- Full e2e: 87/87 at one worker in 8.7 min, no `Page crashed`.
 
 ## Work register (remaining, ranked)
 
@@ -919,21 +947,23 @@ phase is a refactor-only commit.
 Profiles are in the document shape and stay empty until P3 saves the
 first one; nothing reads them yet.
 
-### P2 — Command table and palette (M) — batch 1 done, see the status log
+### P2 — Command table and palette (M) — batches 1–2 done, seams remain
 
 - `src/commands.ts`: one entry per action (`id`, label, keys, chord,
-  run). The router, help card and README guard derive from it; the
-  palette will list the same entries. This is Phase 4.1, now a keystone.
+  run). The router, help card, README guard and palette derive from it.
+  This is Phase 4.1, now a keystone.
 - Palette: one DOM overlay (focus trap, listbox, fuzzy input) on
   `Ctrl+Shift+Space` (`Ctrl+Shift+P` is the panel), with prefixes:
   `>` commands, `@` windows (title, cwd, unread count, last line),
-  `#` notes, `?` text in all windows. Global find streams per window
-  on demand, no cache, no server search. Add `when?` to the command
-  table here, so a command that needs a focused window renders disabled.
-- One `seams` object in `main.ts`, passed as `{...seams, …}` to each
-  mount; module-specific config stays separate. Target `main.ts` ≤500.
+  `#` world notes, `?` text in all windows. Text streams per window on
+  demand, no cache, no server search. `when?` stays deferred until a
+  row must render disabled.
+- Remaining: one `seams` object in `main.ts`, passed as `{...seams, …}`
+  to each mount; module-specific config stays separate. Target
+  `main.ts` ≤500.
 - Gate: unit tests for command matching; e2e palette jump, digest and
-  find; help card and README still agree.
+  find; help card and README still agree. Landed: 83 unit tests,
+  `tests/palette.spec.ts`.
 
 ### P3 — Profiles and restart (S)
 

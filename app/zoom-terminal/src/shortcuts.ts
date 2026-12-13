@@ -1,7 +1,10 @@
 import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
-import type { CommandHost } from './commands';
-import { commandAt, createCommands } from './commands';
+import type { Bars } from './bars';
+import type { Commands } from './commands';
+import { commandAt } from './commands';
 import type { TermDef } from './layout';
+import type { Overlays } from './overlays';
+import type { Terms } from './terms';
 import { SCREEN_SUFFIX } from './node-ids';
 import {
     BAR_SELECTOR,
@@ -9,6 +12,7 @@ import {
     EDITABLE_SELECTOR,
     MINIMAP_SELECTOR,
     MIRROR_SELECTOR,
+    PALETTE_SELECTOR,
     insideEvent,
     nodeIdOf,
     ownerKeyOf,
@@ -24,14 +28,22 @@ import {
 
 type Controller = NonNullable<ReturnType<TerminalTuiSpaceController['controller']>>;
 
-type ShortcutsHost = CommandHost & {
+type ShortcutsHost = {
+    defOf(key: string): TermDef | undefined;
+    focusedKey(): string | undefined;
     broadcastOn(): boolean;
     /** The sessions a paste goes to: broadcast, else the focused one. */
     focusedDefs(): readonly TermDef[];
+    setFocused(key: string | undefined): void;
     controllerOf(key: string): Controller | undefined;
     keyAtPointer(clientX: number, clientY: number): string | undefined;
     /** Whether a screen point is over native frame chrome (head/grip/pip). */
     inFrameChrome(clientX: number, clientY: number): boolean;
+    status(text: string): void;
+    overlays: Overlays;
+    terms: Terms;
+    /** The help card owns Esc while it is open. */
+    bars: Pick<Bars, 'helpOpen' | 'closeHelp'>;
 };
 
 export type Shortcuts = {
@@ -40,9 +52,7 @@ export type Shortcuts = {
     copyNoteText(key: string): void;
 };
 
-export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
-    const commands = createCommands(host);
-
+export const mountShortcuts = (host: ShortcutsHost, commands: Commands): Shortcuts => {
     const focusedKey = (): string | undefined => host.focusedKey();
 
     /**
@@ -61,8 +71,9 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     document.addEventListener(
         'click',
         (event) => {
-            // The minimap owns its corner: a pan-drag there never refocuses.
-            if (insideEvent(event, MINIMAP_SELECTOR)) return;
+            // The minimap and the palette own their corners: neither refocuses.
+            if (insideEvent(event, MINIMAP_SELECTOR) || insideEvent(event, PALETTE_SELECTOR))
+                return;
             // Native chrome (frame/docked plates, incl. parked over a screen)
             // never refocuses from the click: its own press owns the gesture,
             // and window focus moves on grab (frames) or not at all (plates).
@@ -100,6 +111,8 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
             // An IME is composing: every key belongs to the candidate window, and
             // Enter there commits the composition, not the shell's line.
             if (host.overlays.isComposing() || event.isComposing || event.key === 'Process') return;
+            // The palette owns its keys, including Escape, Enter and arrows.
+            if (insideEvent(event, PALETTE_SELECTOR)) return;
             // An editable note owns its keys: its own copy and the browser's
             // editing shortcuts are not the app's chords.
             if (inEditable(event)) return;
@@ -142,6 +155,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     );
 
     document.addEventListener('keyup', (event) => {
+        if (insideEvent(event, PALETTE_SELECTOR)) return;
         const key = focusedKey();
         if (!key) return;
         // Key releases are kitty held-key events: only simulated TUI apps track
@@ -159,6 +173,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         'paste',
         (event) => {
             if (!keyTarget()) return;
+            if (insideEvent(event, PALETTE_SELECTOR)) return;
             if (inEditable(event) || inTransientBar(event)) return;
             const text = event.clipboardData?.getData('text');
             if (!text) return;

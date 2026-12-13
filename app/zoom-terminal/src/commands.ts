@@ -31,6 +31,8 @@ export type CommandHost = {
     toggleBroadcast(): void;
     /** A note's text, for the copy-note command. */
     noteText(key: string): string | undefined;
+    /** The command palette surface, opened by its chord. */
+    palette: { open(): void };
 };
 
 /** A physical or layout chord: the router adds Ctrl+Shift to every one. */
@@ -286,6 +288,13 @@ export const commandSpecs: readonly CommandSpec[] = [
         // where Shift+Slash reports something else.
         chord: [{ key: '?' }, { code: 'Slash' }],
         run: (host) => host.bars.toggleHelp(),
+    },
+    {
+        id: 'palette',
+        label: 'command palette',
+        keys: 'Ctrl+Shift+Space',
+        chord: [{ code: 'Space' }],
+        run: (host) => host.palette.open(),
     },
     {
         id: 'copy-cwd',

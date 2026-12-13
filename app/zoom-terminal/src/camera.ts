@@ -20,6 +20,8 @@ export type Camera = {
     fitAll(duration?: number): void;
     fitTerminal(key: string): void;
     fitPanel(key: string): void;
+    /** Frame one note (its graph node is the note key). */
+    fitNote(key: string): void;
     /** World point at the centre of the visible region (note spawn anchor). */
     centre(): { x: number; y: number };
 };
@@ -48,6 +50,7 @@ export const createCamera = (host: CameraHost): Camera => {
                 duration,
             ),
         fitTerminal,
+        fitNote: (key) => fitIds([key]),
         fitPanel: (key) => {
             const def = host.defs().find((entry) => entry.key === key);
             fitIds(def ? dockIds(def) : [screenId(key)]);

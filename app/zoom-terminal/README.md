@@ -147,6 +147,7 @@ windows keep their given names (shells like fish retitle on every prompt).
 | `Ctrl`+`Shift`+`U`               | focus the next unread window                                                                                     |
 | `Ctrl`+`Shift`+`F`               | find in the focused terminal, through its whole history (`Aa` in the find bar toggles case-insensitive matching) |
 | `Ctrl`+`Shift`+`?`               | shortcut help card (`Esc` closes)                                                                                |
+| `Ctrl`+`Shift`+`Space`           | command palette: commands, windows (`@`), notes (`#`) and text in all windows (`?`)                              |
 | drag a satellite's head          | park the satellite; `Side` toggles back to the parked spot                                                       |
 | click a URL                      | open it (the window keeps focus)                                                                                 |
 | `Ctrl`+`Shift`+`N`               | new note                                                                                                         |
