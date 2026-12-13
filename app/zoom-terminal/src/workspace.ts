@@ -112,7 +112,7 @@ const SEED_NAME = 'Welcome';
 const INDEX_KEY = 'zoom-terminal:workspaces';
 const docKey = (slug: string): string => `zoom-terminal:workspace:${slug}`;
 /** The theme hint the inline boot script reads before this module loads. */
-const THEME_HINT = 'zoom-terminal:theme';
+export const THEME_HINT = 'zoom-terminal:theme';
 
 /** A stored value, with `null` (an absent key) read as absent. */
 const storedValue = (key: string): unknown => {

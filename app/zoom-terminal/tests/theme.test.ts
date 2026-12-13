@@ -1,4 +1,7 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { THEME_HINT } from '../src/workspace';
 
 /** Load the token module after choosing the theme it reads at import time. */
 const load = async (theme: 'minimal' | 'friendly') => {
@@ -50,5 +53,13 @@ describe('chrome themes', () => {
         expect(seen).toHaveLength(2);
         expect(seen[1]).toBe(before);
         off();
+    });
+
+    test('the inline boot script reads the one theme key before a paint', async () => {
+        const html = await readFile(resolve(import.meta.dirname, '../index.html'), 'utf8');
+        const boot = html.slice(0, html.indexOf('<style>'));
+        const keys = [...boot.matchAll(/localStorage\.(?:get|set)Item\('([^']+)'/g)];
+        // Two reads of the one key: the saved theme, then the URL's choice.
+        expect(keys.map((match) => match[1])).toEqual([THEME_HINT, THEME_HINT]);
     });
 });
