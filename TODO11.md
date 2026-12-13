@@ -583,6 +583,24 @@ row.
 - Shots unchanged: the new item sits in a closed pulldown and the icons
   never appear on the wall.
 
+**2026-12-13 — kept cleanup landed in `7413d300`: the browser shim moved, the theme key guarded.**
+`app/pi-repl/src/node-fs-shim.ts` moved to `app/pi-kit/src/node-fs-shim.ts`
+(#32): both Vite configs (pi-repl and zoom-terminal) alias `node:fs` to
+it, so neither app reaches into another; `tui` 0.3.0 imports `node:fs`
+only in its CLI entrypoints, so nothing calls the shim at boot.
+`workspace.ts` exports `THEME_HINT`, and `tests/theme.test.ts` reads
+`index.html`: the inline boot script's two `localStorage` keys must both
+equal it, and the script must sit before the stylesheet (#36). #31 is
+closed as stale: the app has declared `@spacegraphjs/shared` since
+`3e4b346f`.
+
+- Unit: 111/111 in 23 files. The app typechecks (pi-kit, pi-repl,
+  zoom-terminal) and root `pnpm run check` are clean;
+  `tests/boot.spec.ts` 8/8 at one worker.
+- App source: 52 files / 9,509 lines, unchanged: the move carries the
+  shim's 5 lines from pi-repl to pi-kit and the guard adds 8 test lines.
+- Commits: shim `7413d300`, theme-key guard `9f32f37b`.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
@@ -620,33 +638,33 @@ small correctness gaps, test/CI drift and two more liftable seams.
 They are additions to the register above (new ids start at 14); none
 re-opens an item already landed.
 
-| #   | Work                                                                       | Evidence                                                                 | Kind      | Risk                              | Phase |
-| --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------- | --------------------------------- | ----- |
-| 14  | Cache the topmost window order by a z signature                            | `geometry.ts` `defAt`/`defsDesc`; `pointer.ts` calls it on every move    | perf      | measure, order must follow raises | 3     |
-| 15  | Remember docked plates once per projection, not in `nodes()` and `edges()` | `docked.ts` `remember` called twice per projection per dock              | perf      | none                              | 3     |
-| 16  | Per-window frame chrome sync (or a cheaper spec signature)                 | `frames.ts` `syncChrome`; `focus.ts` calls it on every screen push       | perf      | measure first (TODO10 P5)         | 0/6   |
-| 17  | Coalesce hover-link checks to one rAF                                      | `pointer.ts` scans the snapshot on every raw `pointermove`               | perf      | hover must stay current           | 3     |
-| 18  | Throttle the PTY cwd `readlink`; add OSC 7 fallback                        | `server/pty-host.ts` `push` reads `/proc/<pid>/cwd` every 16ms           | perf/port | Linux-only today                  | 3     |
-| 19  | Dispose a session the space refuses                                        | `terms.ts` `launch`: no `space` or `addTerminal` false leaks the session | bug       | test the refusal path             | 3     |
-| 20  | Reset drag/selection on `pointercancel`                                    | `pointer.ts` has no cancel cleanup; frames/docked/keyboard do            | bug       | selection state                   | 3     |
-| 21  | Hide the IME anchor when its rect is missing                               | `overlays.ts` `placeIme` returns and leaves the old caret position       | bug       | IME popup                         | 3     |
-| 22  | ~~Update the minimap background on a live theme switch~~ (landed, P4)      | `theme.ts` `onThemeChange`; `MinimapPlugin.setBackground`                | bug       | closed                            | 3     |
-| 23  | Seed the welcome note when a legacy save sanitizes empty (dropped)         | no legacy shape exists: no migration, no v1 notes                        | —         | closed as unnecessary             | —     |
-| 24  | Saved-layout vs interactive scale/grid bounds (landed in P1)               | `workspace.ts` clamps a stored grid/scale as corrupt input               | decision  | closed                            | 3     |
-| 25  | Generalize `setPressed` to `menuitemradio`; use it for the theme menu      | `util.ts` `setPressed`; `chrome-theme.ts` paints checks by hand          | cleanup   | aria only                         | 4     |
-| 26  | Document URL `?program`/`?args` vs a saved command                         | `initial-defs.ts` applies them only when the saved entry has none        | docs      | surprising precedence             | 7     |
-| 27  | Replace observable fixed waits in e2e                                      | 155 in `tests/*.spec.ts` plus 2 in support helpers (=157)                | test      | keep gesture settle waits         | 4     |
-| 28  | Triage the full-run `satellites.spec` page crash                           | 74/75 green, 1 `Page crashed`, isolated rerun 8/8                        | test      | CI stability                      | 0     |
-| 29  | Add a pinned-note-over-frame regression test                               | `0ef7c41e` guard has no e2e pin                                          | test      | overlap case                      | 3     |
-| 30  | Extract the tracked GL readback helper                                     | `scripts/shot.ts` `snap`; `tests/support.ts` `paintedIn`                 | ~30       | browser-side evaluate             | 4     |
-| 31  | Declare `@spacegraphjs/shared` in the app package                          | `src/theme.ts` imports `shared/tokens`; `package.json` omits it          | packaging | pnpm lockfile                     | 4     |
-| 32  | Move `node:fs` shim from pi-repl to pi-kit                                 | `vite.config.ts` imports `../pi-repl/src/node-fs-shim.ts`                | ~10       | two Vite configs                  | 4     |
-| 33  | Audit README claims (cwd, minimap theme, URL program)                      | `README.md`; PTY cwd is `/proc`-only; minimap theme now bug 22           | docs      | trust                             | 7     |
-| 34  | Lift `terminalCellMetrics`                                                 | `render.ts` `cellWidth`/`cellHeight`; pi-repl `tui-render.ts` `gridFor`  | ~10 host  | second consumer                   | 5     |
-| 35  | Lift a generic find bar (bar chrome, keys, count/step hooks)               | `find.ts` bar wiring; pi-repl `ui/find.ts`                               | ~30 host  | two hosts, design needed          | 5/6   |
-| 36  | Guard the duplicated theme bootstrap key                                   | `index.html` inline script; `chrome-theme.ts` `THEME_KEY`                | check     | inline must run first             | 4/7   |
-| 37  | One `TermsHost` test stub                                                  | `tests/initial-defs.test.ts`; `tests/overlays.test.ts`                   | ~15 test  | tests only                        | 4     |
-| 38  | One affordance-overlay read in `windows.spec`                              | `tests/windows.spec.ts` repeats the canvas query 3×                      | ~10 test  | tests only                        | 4     |
+| #   | Work                                                                             | Evidence                                                                 | Kind      | Risk                              | Phase |
+| --- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------- | --------------------------------- | ----- |
+| 14  | Cache the topmost window order by a z signature                                  | `geometry.ts` `defAt`/`defsDesc`; `pointer.ts` calls it on every move    | perf      | measure, order must follow raises | 3     |
+| 15  | Remember docked plates once per projection, not in `nodes()` and `edges()`       | `docked.ts` `remember` called twice per projection per dock              | perf      | none                              | 3     |
+| 16  | Per-window frame chrome sync (or a cheaper spec signature)                       | `frames.ts` `syncChrome`; `focus.ts` calls it on every screen push       | perf      | measure first (TODO10 P5)         | 0/6   |
+| 17  | Coalesce hover-link checks to one rAF                                            | `pointer.ts` scans the snapshot on every raw `pointermove`               | perf      | hover must stay current           | 3     |
+| 18  | Throttle the PTY cwd `readlink`; add OSC 7 fallback                              | `server/pty-host.ts` `push` reads `/proc/<pid>/cwd` every 16ms           | perf/port | Linux-only today                  | 3     |
+| 19  | Dispose a session the space refuses                                              | `terms.ts` `launch`: no `space` or `addTerminal` false leaks the session | bug       | test the refusal path             | 3     |
+| 20  | Reset drag/selection on `pointercancel`                                          | `pointer.ts` has no cancel cleanup; frames/docked/keyboard do            | bug       | selection state                   | 3     |
+| 21  | Hide the IME anchor when its rect is missing                                     | `overlays.ts` `placeIme` returns and leaves the old caret position       | bug       | IME popup                         | 3     |
+| 22  | ~~Update the minimap background on a live theme switch~~ (landed, P4)            | `theme.ts` `onThemeChange`; `MinimapPlugin.setBackground`                | bug       | closed                            | 3     |
+| 23  | Seed the welcome note when a legacy save sanitizes empty (dropped)               | no legacy shape exists: no migration, no v1 notes                        | —         | closed as unnecessary             | —     |
+| 24  | Saved-layout vs interactive scale/grid bounds (landed in P1)                     | `workspace.ts` clamps a stored grid/scale as corrupt input               | decision  | closed                            | 3     |
+| 25  | Generalize `setPressed` to `menuitemradio`; use it for the theme menu            | `util.ts` `setPressed`; `chrome-theme.ts` paints checks by hand          | cleanup   | aria only                         | 4     |
+| 26  | Document URL `?program`/`?args` vs a saved command                               | `initial-defs.ts` applies them only when the saved entry has none        | docs      | surprising precedence             | 7     |
+| 27  | Replace observable fixed waits in e2e                                            | 155 in `tests/*.spec.ts` plus 2 in support helpers (=157)                | test      | keep gesture settle waits         | 4     |
+| 28  | Triage the full-run `satellites.spec` page crash                                 | 74/75 green, 1 `Page crashed`, isolated rerun 8/8                        | test      | CI stability                      | 0     |
+| 29  | Add a pinned-note-over-frame regression test                                     | `0ef7c41e` guard has no e2e pin                                          | test      | overlap case                      | 3     |
+| 30  | Extract the tracked GL readback helper                                           | `scripts/shot.ts` `snap`; `tests/support.ts` `paintedIn`                 | ~30       | browser-side evaluate             | 4     |
+| 31  | ~~Declare `@spacegraphjs/shared` in the app package~~ (closed: since `3e4b346f`) | `src/theme.ts` imports `shared/tokens`; `package.json` omits it          | packaging | pnpm lockfile                     | 4     |
+| 32  | ~~Move `node:fs` shim from pi-repl to pi-kit~~ (landed)                          | `vite.config.ts` imports `../pi-repl/src/node-fs-shim.ts`                | ~10       | two Vite configs                  | 4     |
+| 33  | Audit README claims (cwd, minimap theme, URL program)                            | `README.md`; PTY cwd is `/proc`-only; minimap theme now bug 22           | docs      | trust                             | 7     |
+| 34  | Lift `terminalCellMetrics`                                                       | `render.ts` `cellWidth`/`cellHeight`; pi-repl `tui-render.ts` `gridFor`  | ~10 host  | second consumer                   | 5     |
+| 35  | Lift a generic find bar (bar chrome, keys, count/step hooks)                     | `find.ts` bar wiring; pi-repl `ui/find.ts`                               | ~30 host  | two hosts, design needed          | 5/6   |
+| 36  | ~~Guard the duplicated theme bootstrap key~~ (landed)                            | `index.html` inline script; `workspace.ts` `THEME_HINT`                  | check     | inline must run first             | 4/7   |
+| 37  | One `TermsHost` test stub                                                        | `tests/initial-defs.test.ts`; `tests/overlays.test.ts`                   | ~15 test  | tests only                        | 4     |
+| 38  | One affordance-overlay read in `windows.spec`                                    | `tests/windows.spec.ts` repeats the canvas query 3×                      | ~10 test  | tests only                        | 4     |
 
 Cuts and closures after the design pass (2026-12-12):
 
@@ -661,10 +679,11 @@ Cuts and closures after the design pass (2026-12-12):
   is no legacy save to preserve.
 - Folded into the product track: 1 with P2/P4, 18 with P0, 20/21 with
   P0/P5, 22 with P4, 23 with P1, 25 with P2, 26/33 with P7, 29 with
-  P4, 36 with P4, 37/38 with the module that touches them.
+  P4, 37/38 with the module that touches them.
 - Items 2.1, 2.2, 6, 7, 8, 10 and 11 land when their file is touched.
-- Kept as written: 19 (landed), 27 (flake-driven only), 30, 31, 32,
-  34, 35 (gated).
+- Kept as written: 19 (landed), 27 (flake-driven only), 30, 34, 35
+  (gated). #31 is closed as stale (declared since `3e4b346f`); #32 and
+  #36 landed with this cleanup.
 
 The point-helper item (#11) stays as written; #30 is the readback
 helper, not the coordinate wrappers. Item #12 remains local-only.
@@ -980,20 +999,16 @@ touched; PTY projections stop rescanning cells; no shots change.
   offscreen canvas and returns its pixels; the shot helper keeps its
   hide/overlay/restore wrapper and calls the same readback.
 
-### 4.7 Package and shim hygiene
+### 4.7 Package and shim hygiene — landed
 
-- `app/zoom-terminal` imports `@spacegraphjs/shared/tokens` and
-  `@spacegraphjs/shared/utils` but does not declare `@spacegraphjs/shared`.
-  Add it as a workspace dependency and refresh the lockfile; a
-  path-mapped typecheck hides the omission.
-- `vite.config.ts` reaches into `../pi-repl/src/node-fs-shim.ts`.
-  Move the shim to `app/pi-kit/src/node-fs-shim.ts` and update both
-  Vite configs; `pi-kit` is already the shared app kit and exports
-  `./*`.
-- The theme key is duplicated in the inline `index.html` bootstrap and
-  `chrome-theme.ts`. Inline code cannot import, so export `THEME_KEY`
-  and add a small test that reads `index.html` and asserts the literal
-  matches; that is the one guard the split allows.
+- `@spacegraphjs/shared` is declared in the app; the survey row was
+  stale (declared since `3e4b346f`).
+- The `node:fs` shim lives in `app/pi-kit/src/node-fs-shim.ts`, and both
+  Vite configs (pi-repl, zoom-terminal) alias `node:fs` to it.
+- The theme key is split between the inline `index.html` bootstrap and
+  `workspace.ts` `THEME_HINT`. Inline code cannot import, so the key is
+  exported and `tests/theme.test.ts` reads `index.html` and asserts both
+  literals match and the script sits before the stylesheet.
 
 ### 4.8 One test fixture
 
@@ -1391,7 +1406,7 @@ additive; the card-kind table stays app-local.
 | 6       | P5 snap + undo + focus/back — landed                                         | snap/undo/back e2e; head fix at every zoom                |
 | 7       | P6 notifications + a11y; global find in the palette — landed                 | hidden-tab notice; listbox/keyboard path; live mirror     |
 | 8       | P7 host URL/token — landed                                                   | sidecar handshake; 401 without token                      |
-| 9       | P7 PWA shell (install, summon, offline) — landed                              | shell smoke; workspace per window + tray/hotkey carried   |
+| 9       | P7 PWA shell (install, summon, offline) — landed                             | shell smoke; workspace per window + tray/hotkey carried   |
 
 Cleanup runs inside these sessions, not as a track of its own: 3.6
 with P0/P5, 3.9 with P4, 4.2–4.4 and 4.6–4.8 with the module that
@@ -1529,12 +1544,11 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 - Sessions 1–6 are done (P0–P6), and P7's host URL/token and its PWA
   shell are done. The P7 remainder is a workspace per window plus the
   Tauri-only tray and OS-wide hotkey; both go to `TODO12.md`.
-- The next session is the kept cleanup: #31 (declare
-  `@spacegraphjs/shared` in the app package), #32 (`node:fs` shim from
-  pi-repl to pi-kit), #36 (guard the duplicated theme bootstrap key),
-  then #30 with #37/#38 when the file it touches is opened. With those
-  landed, close this file and write `TODO12.md` for P7's remainder and
-  the growth register.
+- The kept cleanup is now #30 (the tracked GL readback helper) with
+  #37/#38 (one `TermsHost` stub, one affordance-overlay read) when the
+  files they touch are opened, plus #27 only when a fixed wait flakes.
+  With those landed, close this file and write `TODO12.md` for P7's
+  remainder and the growth register.
 - Do not start with a seam sweep; the seam groups land with the modules
   that need them.
 - Read the P7 deviation first: a `?host=` without `?token=` still dials
@@ -1568,8 +1582,9 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
   the Tauri shell) and the growth register.
 - P1 leaves the theme hint (`zoom-terminal:theme`) beside the document:
   the inline boot script paints it before the modules load, and
-  `workspace.setTheme` writes both. Do not remove it without moving that
-  script into the document read.
+  `workspace.setTheme` writes both. `tests/theme.test.ts` fails if the
+  two keys drift or the script moves after the stylesheet; do not remove
+  it without moving that script into the document read.
 - `workspace.ts` is 568 lines and `workspace-menu.ts` 142; the palette
   (P2) will call the menu's operations, so keep the document API as it is
   and move the prompt bar into the command palette rather than growing a
