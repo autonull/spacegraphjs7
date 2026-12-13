@@ -486,7 +486,7 @@ The four actions are palette commands; capabilities add `snap`,
 - Commits: snap `76825871`, head fix `78e092cb`, undo/camera
   `607289ad`, camera-key guard `c67db361`.
 
-**2026-12-13 — P6 landed: hidden-tab notices, an a11y pass and item 21.**
+**2026-12-13 — P6 landed in `1b8fa9b5`: hidden-tab notices, an a11y pass and item 21.**
 `src/notify.ts` is the View → Notifications toggle: one permission ask,
 one coalesced notice (`tag: 'zoom-terminal'`) for unread windows while
 `document.hidden`, never the focused one, persisted as
@@ -1173,7 +1173,7 @@ first one; nothing reads them yet.
 - Gate met: 6 pure snap tests, 4 history tests, and e2e snap/undo/
   back/head. No cache was added (no `__zt.stats` number).
 
-### P6 — Global find, notifications and a11y (S) — done, see the status log
+### P6 — Global find, notifications and a11y (S) — done in `1b8fa9b5`, see the status log
 
 - Landed: View → Notifications (`src/notify.ts`) asks permission once,
   posts one coalesced notice for unread windows while the tab is hidden,
