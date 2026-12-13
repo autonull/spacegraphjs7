@@ -18,6 +18,7 @@ const CAPABILITIES = [
     'dive',
     'fit',
     'tile',
+    'snap',
     'notes',
     'frames',
     'metaframes',

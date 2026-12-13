@@ -19,6 +19,7 @@ import { createCommands } from './commands';
 import { mountPalette, type Palette } from './palette';
 import { mountProfiles } from './profiles';
 import { mountShortcuts } from './shortcuts';
+import { guideQuads, type SnapGuide, type SnapTolerance } from './snap';
 import { installApi } from './api';
 import { mountFocus } from './focus';
 import type { NotesController } from './notes';
@@ -312,6 +313,41 @@ const keyboards = createKeyboards({
 /** Selection/find quad tints: the CSS mixes the DOM layer used, over the theme accent. */
 const tint = (percent: number): string =>
     `color-mix(in srgb, ${THEME.accent} ${percent}%, transparent)`;
+/** Live snap guides for the window drag (see snap.ts): world lines. */
+let guides: readonly SnapGuide[] = [];
+/** 8 screen pixels in world units on each axis, for the snap. */
+const snapTolerance = (): SnapTolerance => {
+    const scale = pxPerUnit();
+    return scale
+        ? {
+              x: 8 / Math.max(1e-9, Math.abs(scale.sx)),
+              y: 8 / Math.max(1e-9, Math.abs(scale.sy)),
+          }
+        : { x: 0, y: 0 };
+};
+/** Every box a dragged window or note snaps to: the rest of the space. */
+const snapTargets = (key: string): readonly Rect[] => [
+    ...terms.defs.flatMap((def) => {
+        const rect = worldRects.get(def.key);
+        return def.key === key || !rect ? [] : [rect];
+    }),
+    ...(notes?.keys() ?? []).flatMap((note) => {
+        const rect = notes?.rectOf(note);
+        return note === key || !rect ? [] : [rect];
+    }),
+];
+/** The guides as overlay quads, one screen pixel wide. */
+const guideQuadsOf = (): readonly OverlayQuad[] => {
+    const scale = pxPerUnit();
+    if (!scale || !guides.length) return [];
+    const thickness = 1 / Math.max(Math.abs(scale.sx), Math.abs(scale.sy));
+    return guideQuads(guides, thickness, tint(72));
+};
+const setGuides = (next: readonly SnapGuide[]): void => {
+    if (next === guides) return;
+    guides = next;
+    paintOverlays();
+};
 
 /** Selection + IME surfaces (see overlays.ts); all geometry stays with the host. */
 const overlays = mountOverlays({
@@ -327,6 +363,7 @@ const overlays = mountOverlays({
     setOverlayQuads: (quads: readonly OverlayQuad[]) => {
         if (supports(renderer.capabilities, 'overlayQuads')) renderer.setOverlayQuads?.(quads);
     },
+    guideQuads: guideQuadsOf,
     tint,
     defRect: (def) => {
         const rect = worldRects.get(def.key);
@@ -481,6 +518,9 @@ const frames = mountFrameHost({
     worldRectOf: (key) => notes?.rectOf(key) ?? worldRects.get(key),
     pxPerUnit,
     worldAt,
+    snapTargets,
+    snapTolerance,
+    setGuides,
     notes: () => notes,
     shortcuts,
     satellites,
@@ -595,6 +635,7 @@ const boot = async (): Promise<void> => {
         overlays,
         frames,
         statusOf: (key) => focus.statusOf(key),
+        guides: () => guides,
         settleLayout,
         addNote,
         wall,

@@ -41,6 +41,8 @@ type OverlaysHost = {
     cellRect: CellScreenRectFn;
     /** Push this paint's world-rect quads to the renderer's overlay. */
     setOverlayQuads(quads: readonly OverlayQuad[]): void;
+    /** The drag's snap guides, painted with the selection. */
+    guideQuads(): readonly OverlayQuad[];
     /** The live theme tint at an opacity percent (read on every paint). */
     tint(percent: number): string;
     /** A window's whole model rect on screen (the IME fallback anchor). */
@@ -170,6 +172,7 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
                 }
             }
             paintFindMatches(quad);
+            for (const line of host.guideQuads()) collected.push(line);
             host.setOverlayQuads(collected);
             placeIme();
         },

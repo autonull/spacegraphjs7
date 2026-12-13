@@ -6,6 +6,7 @@ import type { Keyboards } from './keyboard';
 import type { TermDef } from './layout';
 import type { NotesController } from './notes';
 import { rendererEvent } from './page-sink';
+import type { SnapGuide, SnapTolerance } from './snap';
 import type { Satellites } from './satellite';
 import type { Shortcuts } from './shortcuts';
 import type { Terms } from './terms';
@@ -33,6 +34,12 @@ type FrameHostContext = {
     worldRectOf(key: string): Rect | undefined;
     pxPerUnit(): { readonly sx: number; readonly sy: number } | undefined;
     worldAt(clientX: number, clientY: number): { x: number; y: number } | undefined;
+    /** The boxes a dragged box snaps to (other windows and notes). */
+    snapTargets(key: string): readonly Rect[];
+    /** The snap distance per axis, for 8 screen pixels. */
+    snapTolerance(): SnapTolerance;
+    /** The live guides, or none when a drag ends. */
+    setGuides(guides: readonly SnapGuide[]): void;
     space(): TerminalTuiSpaceController | undefined;
     notes(): NotesController | undefined;
     terms: Pick<Terms, 'removeTerminal'>;
@@ -88,6 +95,9 @@ export const mountFrameHost = (host: FrameHostContext): FramesHandle => {
         worldRectOf: host.worldRectOf,
         pxPerUnit: host.pxPerUnit,
         worldAt: host.worldAt,
+        snapTargets: host.snapTargets,
+        snapTolerance: host.snapTolerance,
+        setGuides: host.setGuides,
         areaAt: (nodeId, point) => areaIdAt(host.renderer, nodeId, point),
         areaRectOf: (nodeId, areaId) => areaWorldRect(host.renderer, nodeId, areaId),
         colors: host.colors,

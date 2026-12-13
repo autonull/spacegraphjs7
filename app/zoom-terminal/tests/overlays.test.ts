@@ -41,6 +41,7 @@ describe('overlays', () => {
             setOverlayQuads: (next) => {
                 quads = next;
             },
+            guideQuads: () => [],
             tint: () => tint,
             defRect: () => undefined,
             snapshotOf: () => undefined,

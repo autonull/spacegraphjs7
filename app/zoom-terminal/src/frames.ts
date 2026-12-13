@@ -16,6 +16,7 @@ import type { TermDef } from './layout';
 import type { ChromeColors } from './theme';
 import { FRAME_SUFFIX, frameId, keyOfSuffixed, NOTE_PREFIX } from './node-ids';
 import { cellHeight, cellWidth, type WorldRect } from './render';
+import { snapTo, type SnapGuide, type SnapTolerance } from './snap';
 import { measureSyncChrome } from './stats';
 import {
     MAX_COLUMNS,
@@ -77,6 +78,12 @@ type FramesHost = {
     areaRectOf(nodeId: string, areaId: string): WorldRect | undefined;
     readonly colors: ChromeColors;
     readonly fontFamily: string;
+    /** The boxes a dragged box snaps to (other windows and notes). */
+    snapTargets(key: string): readonly WorldRect[];
+    /** The snap distance per axis, for 8 screen pixels. */
+    snapTolerance(): SnapTolerance;
+    /** The live guides, or none when a drag ends. */
+    setGuides(guides: readonly SnapGuide[]): void;
     onMove(key: string, dxWorld: number, dyWorld: number): void;
     /** A title bar was grabbed: this window is the one being worked with. */
     onGrab?(key: string): void;
@@ -113,7 +120,9 @@ type Gesture = {
     pointerId: number;
     startClient: { x: number; y: number };
     startWorld: { x: number; y: number };
-    lastWorld: { x: number; y: number };
+    applied: { x: number; y: number };
+    targets: readonly WorldRect[];
+    tolerance: SnapTolerance;
     moved: boolean;
     columns: number;
     rows: number;
@@ -247,7 +256,9 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             pointerId,
             startClient: press,
             startWorld,
-            lastWorld: startWorld,
+            applied: { x: rect.x, y: rect.y },
+            targets: host.snapTargets(key),
+            tolerance: host.snapTolerance(),
             moved: false,
             columns: def?.columns ?? 0,
             rows: def?.rows ?? 0,
@@ -397,9 +408,20 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         if (!world) return;
         const g = gesture;
         if (g.mode === 'move') {
-            const dx = world.x - g.lastWorld.x;
-            const dy = world.y - g.lastWorld.y;
-            g.lastWorld = world;
+            const raw = {
+                ...g.rect,
+                x: g.rect.x + world.x - g.startWorld.x,
+                y: g.rect.y + world.y - g.startWorld.y,
+            };
+            // Alt is the drag's own escape hatch: the box follows the pointer.
+            const snap = event.altKey
+                ? { dx: 0, dy: 0, guides: [] }
+                : snapTo(raw, g.targets, g.tolerance);
+            const next = { x: raw.x + snap.dx, y: raw.y + snap.dy };
+            const dx = next.x - g.applied.x;
+            const dy = next.y - g.applied.y;
+            g.applied = next;
+            host.setGuides(snap.guides);
             if (dx || dy) {
                 host.onMove(g.key, dx, dy);
                 g.moved = true;
@@ -440,6 +462,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         if (!gesture || event.pointerId !== gesture.pointerId) return;
         const g = gesture;
         gesture = undefined;
+        host.setGuides([]);
         if (g.moved) host.onSettled(g.key);
     };
     window.addEventListener('pointerup', endGesture);

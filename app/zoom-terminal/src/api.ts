@@ -11,6 +11,7 @@ import type { NotesController } from './notes';
 import type { Overlays } from './overlays';
 import type { Satellites } from './satellite';
 import type { Shortcuts } from './shortcuts';
+import type { SnapGuide } from './snap';
 import type { Rect } from './util';
 import { stats } from './stats';
 import type { Terms } from './terms';
@@ -41,6 +42,8 @@ type ApiHost = {
     defOf(key: string): TermDef | undefined;
     statusOf(key: string): FrameStatus;
     setFocused(key: string | undefined): void;
+    /** The live drag guides, in world coordinates. */
+    guides(): readonly SnapGuide[];
     settleLayout(): void;
     fitAll(): void;
     fitTerminal(key: string): void;
@@ -104,6 +107,7 @@ const CAPABILITIES: readonly string[] = [
     'raise',
     'parking',
     'motion',
+    'snap',
     'wall',
     'minimap',
     'themes',
@@ -219,6 +223,7 @@ const createApi = (host: ApiHost) => {
             return rect ? screenBoxOf(rect) : undefined;
         },
         frameHover: () => host.frames.hoverState(),
+        guides: () => host.guides(),
         capabilities: () => [...CAPABILITIES],
         addNote: () => host.addNote(),
         stats: () => stats(),
