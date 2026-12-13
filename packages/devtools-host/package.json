@@ -11,7 +11,7 @@
         "@spacegraphjs/renderer": "workspace:*"
     },
     "devDependencies": {
-        "@types/chrome": "^0.0.310",
+        "@types/chrome": "^0.3.10",
         "vite": "^5.0.0",
         "typescript": "^5.0.0"
     },
