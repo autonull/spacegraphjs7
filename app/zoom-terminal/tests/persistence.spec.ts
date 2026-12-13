@@ -93,19 +93,16 @@ test('a custom program survives duplicate and reload', async ({ page }) => {
         page,
         `/?mode=pty&program=/usr/bin/python3&args=${encodeURIComponent(JSON.stringify(['-u']))}`,
     );
-    await page.waitForTimeout(1000);
-    expect(await zt(page, 'text', 'build')).toContain('>>>');
+    await expect.poll(() => zt(page, 'text', 'build'), { timeout: 5000 }).toContain('>>>');
 
     await zt(page, 'duplicate', 'build');
-    await page.waitForTimeout(1000);
     const copy = (await zt(page, 'defs')).find((def) => def.title === 'build copy');
     expect(copy).toBeTruthy();
-    expect(await zt(page, 'text', copy!.key)).toContain('>>>');
+    await expect.poll(() => zt(page, 'text', copy!.key), { timeout: 5000 }).toContain('>>>');
 
     await reload(page);
-    await page.waitForTimeout(1200);
     const restored = (await zt(page, 'defs')).find((def) => def.key === copy!.key);
     expect(restored?.title).toBe('build copy');
     // The copy still runs python3 after reload: its command persisted.
-    expect(await zt(page, 'text', copy!.key)).toContain('>>>');
+    await expect.poll(() => zt(page, 'text', copy!.key), { timeout: 5000 }).toContain('>>>');
 });
