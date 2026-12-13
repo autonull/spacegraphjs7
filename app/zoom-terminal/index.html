@@ -876,6 +876,15 @@
                         >
                             <span>Minimap</span>
                         </button>
+                        <button
+                            type="button"
+                            role="menuitemcheckbox"
+                            id="notifications-toggle"
+                            aria-checked="false"
+                            aria-pressed="false"
+                        >
+                            <span>Notifications</span>
+                        </button>
                     </div>
                 </div>
                 <div class="menu" data-menu="workspace">
@@ -1028,7 +1037,7 @@
             <h2>SHORTCUTS</h2>
             <dl></dl>
         </section>
-        <span id="a11y-live" aria-live="polite"></span>
+        <span id="a11y-live" aria-live="polite" aria-atomic="true"></span>
         <script type="module" src="/src/main.ts"></script>
     </body>
 </html>

@@ -105,7 +105,13 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
         const rect =
             (cursor ? host.cellRect(def, cursor.x, cursor.y, 1, 1) : undefined) ??
             host.defRect(def);
-        if (!rect) return;
+        if (!rect) {
+            // A focused def with no projected rect has no caret to follow:
+            // hide the anchor instead of leaving it at the previous cell.
+            ime.style.left = '-40px';
+            ime.style.top = '-40px';
+            return;
+        }
         ime.style.left = `${rect.left}px`;
         ime.style.top = `${rect.top}px`;
         ime.style.height = `${Math.max(1, rect.height)}px`;

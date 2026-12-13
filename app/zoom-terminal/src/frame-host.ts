@@ -88,7 +88,7 @@ export const mountFrameHost = (host: FrameHostContext): FramesHandle => {
         },
     };
 
-    return mountFrames({
+    const frames = mountFrames({
         stage: host.stage,
         keys: host.keys,
         defOf: host.defOf,
@@ -152,4 +152,15 @@ export const mountFrameHost = (host: FrameHostContext): FramesHandle => {
         onSettled: host.saveLayout,
         onAction: (key, action) => actions[action](key, host.defOf(key)),
     });
+
+    // The zoom band changes what a frame draws: sync chrome on a crossing only.
+    let band = host.band();
+    host.renderer.on('viewportChange', () => {
+        const next = host.band();
+        if (next === band) return;
+        band = next;
+        frames.syncChrome();
+    });
+
+    return frames;
 };

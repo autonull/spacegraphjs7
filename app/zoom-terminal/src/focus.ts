@@ -28,6 +28,10 @@ type FocusHost = {
     repaint(): void;
     readonly broadcastEl: HTMLElement;
     status(text: string): void;
+    /** Say something to screen readers without rewriting the menubar hint. */
+    announce(text: string): void;
+    /** A hidden tab may want one desktop notice for new output. */
+    notify(): void;
 };
 
 export type Focus = {
@@ -59,7 +63,10 @@ export const mountFocus = (host: FocusHost): Focus => {
 
     const markOutput = (def: TermDef): void => {
         def.lastOutputAt = Date.now();
-        if (focusedKey !== def.key) def.unread = true;
+        if (focusedKey !== def.key) {
+            def.unread = true;
+            host.announce(`${def.title} has new output`);
+        }
     };
 
     const wireScreen = (def: TermDef): void => {
@@ -78,7 +85,10 @@ export const mountFocus = (host: FocusHost): Focus => {
             adoptTitle();
             // Only real output counts as activity: a scroll reply redraws the same
             // lines, and re-marking it would make every window look unread.
-            if (cause === 'output') markOutput(def);
+            if (cause === 'output') {
+                markOutput(def);
+                host.notify();
+            }
             // Output rewrites the visible cells: the selection no longer addresses
             // text the user could see, so it goes with the old screen.
             const dropped = host.overlays.getSelection()?.key === def.key;

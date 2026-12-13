@@ -37,6 +37,7 @@ import { areaIdAt } from './live-node';
 import { createPageSink, rendererEvent, zoomBand } from './page-sink';
 import { measureDefsDesc, measureHoverLink, measureProjection } from './stats';
 import { mountModeChip } from './mode-chip';
+import { mountNotifications } from './notify';
 import { CHROME, THEME, applyTheme, type ChromeTheme } from './theme';
 import { insideAnyRect, insideRect, needFocus, type Rect } from './util';
 import { wall, type Note, type SavedTerm } from './workspace';
@@ -65,6 +66,11 @@ const metaframes = mountMetaframes(renderer);
 const statusEl = el('status');
 const liveEl = el('a11y-live');
 
+/** Say something to screen readers without rewriting the menubar hint. */
+const announce = (text: string): void => {
+    if (liveEl.textContent !== text) liveEl.textContent = text;
+};
+
 /** The menubar line, mirrored to the polite live region for screen readers. */
 const status = (text: string): void => {
     if (statusEl.textContent !== text) {
@@ -76,7 +82,7 @@ const status = (text: string): void => {
                 easing: 'ease-out',
             });
     }
-    if (liveEl.textContent !== text) liveEl.textContent = text;
+    announce(text);
 };
 
 mountMenus(el('menubar'));
@@ -145,6 +151,14 @@ const terms = createTerms({
 });
 
 const { defOf } = terms;
+
+/** Unread windows notify a hidden tab (see notify.ts); the focused one never does. */
+const notifications = mountNotifications({
+    toggle: el<HTMLButtonElement>('notifications-toggle'),
+    unreadTitles: () =>
+        terms.defs.filter((def) => def.unread && def.key !== focusedKey()).map((def) => def.title),
+    status,
+});
 
 /** One layout snapshot: windows, notes and focus; text stays out of it. */
 type LayoutState = {
@@ -531,6 +545,8 @@ const focus = mountFocus({
     reproject,
     repaint: paintOverlays,
     broadcastEl: el('broadcast'),
+    announce,
+    notify: () => notifications.output(),
 });
 
 const addNote = (): void => notes?.add(camera.centre());
@@ -657,15 +673,6 @@ const frames = mountFrameHost({
     satellites,
     keyboards,
     syncChrome: () => frames.syncChrome(),
-});
-
-// The zoom band changes what a frame draws: sync chrome on a crossing only.
-let frameBand = zoomBand(renderer.getViewport?.()?.zoom ?? 1);
-renderer.on('viewportChange', ({ zoom }) => {
-    const next = zoomBand(zoom);
-    if (next === frameBand) return;
-    frameBand = next;
-    frames.syncChrome();
 });
 
 // ---------------------------------------------------------------------------

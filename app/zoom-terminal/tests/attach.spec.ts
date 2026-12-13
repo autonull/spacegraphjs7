@@ -47,6 +47,7 @@ test('a session past its TTL relaunches with a notice', async ({ page }) => {
     expect(await zt(page, 'sessionId', 'shell')).not.toBe(before);
     expect(await zt(page, 'text', 'shell')).not.toContain('ZT_TTL_MARKER');
     await expect(page.locator('#status')).toContainText('session lost');
+    await expect(page.locator('#a11y-live')).toContainText('session lost');
 });
 
 test('a second client takes the session and the first detaches', async ({ page }) => {

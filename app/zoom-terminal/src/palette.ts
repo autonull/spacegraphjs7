@@ -205,6 +205,7 @@ export const mountPalette = (host: PaletteHost): Palette => {
         if (!open) return;
         open = false;
         root.hidden = true;
+        input.setAttribute('aria-expanded', 'false');
         input.value = '';
         list.replaceChildren();
         rows = [];
@@ -213,6 +214,7 @@ export const mountPalette = (host: PaletteHost): Palette => {
     const openPalette = (): void => {
         open = true;
         root.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
         input.value = '';
         source();
         input.focus();

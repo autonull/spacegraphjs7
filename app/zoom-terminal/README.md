@@ -126,7 +126,7 @@ windows keep their given names (shells like fish retitle on every prompt).
 | wheel over a window              | scroll its history                                                                                               |
 | `Shift`+wheel                    | scroll a page at a time, even over a full-screen program                                                         |
 | `Ctrl`+wheel                     | zoom the camera                                                                                                  |
-| drag a title bar                 | move the window in the space; edges and centres snap to neighbours (hold `Alt` to place freely)                 |
+| drag a title bar                 | move the window in the space; edges and centres snap to neighbours (hold `Alt` to place freely)                  |
 | pull the corner                  | resize the grid (notes: resize the note)                                                                         |
 | `Shift`+pull the corner          | change the font size, leaving the grid alone                                                                     |
 | `−`/`+` titlebar buttons         | change the font size, leaving the grid alone                                                                     |
@@ -151,10 +151,10 @@ windows keep their given names (shells like fish retitle on every prompt).
 | `Ctrl`+`Shift`+`F`               | find in the focused terminal, through its whole history (`Aa` in the find bar toggles case-insensitive matching) |
 | `Ctrl`+`Shift`+`?`               | shortcut help card (`Esc` closes)                                                                                |
 | `Ctrl`+`Shift`+`Space`           | command palette: commands, windows (`@`), notes (`#`) and text in all windows (`?`)                              |
-| `Esc`, then `Ctrl`+`Z`           | undo the last layout change (windows, notes and parking)                                                        |
-| `Esc`, then `Ctrl`+`Shift`+`Z`    | redo the last layout change                                                                                      |
+| `Esc`, then `Ctrl`+`Z`           | undo the last layout change (windows, notes and parking)                                                         |
+| `Esc`, then `Ctrl`+`Shift`+`Z`   | redo the last layout change                                                                                      |
 | `Esc`, then `F`                  | fit the last focused window                                                                                      |
-| `Esc`, then `Shift`+`F`           | fit every window                                                                                                 |
+| `Esc`, then `Shift`+`F`          | fit every window                                                                                                 |
 | `Esc`, then `Backspace`          | go back to the view before the last dive or palette jump                                                         |
 | drag a satellite's head          | park the satellite; `Side` toggles back to the parked spot                                                       |
 | click a URL                      | open it (the window keeps focus)                                                                                 |
@@ -191,12 +191,19 @@ command palette.
 
 The menubar groups actions in pulldowns: **Terminal** (new, duplicate,
 rename, close, reopen, save as profile, new from profile, restart,
-broadcast), **Notes** (new, read-only), **View** (fit, tile, minimap),
-**Workspace** (save as, switch, reset, export, import) and **Theme**
-(minimal, friendly). The Workspace trigger carries
+broadcast), **Notes** (new, read-only), **View** (fit, tile, minimap,
+notifications), **Workspace** (save as, switch, reset, export, import)
+and **Theme** (minimal, friendly). The Workspace trigger carries
 the current wall's name. The `pty`/`sim` pill retries the PTY host; `?`
 opens the shortcut card. One menu opens at a time; outside presses, `Esc`
 and choosing an item close it.
+
+**View → Notifications** posts one desktop notice for unread windows
+while the tab is hidden: the prompt asks for browser permission once,
+output from several windows coalesces into the latest unread set, the
+focused window never notifies, and the choice persists. The status line
+and the live region announce unread output and a lost session for screen
+readers.
 
 ## Themes
 
@@ -345,6 +352,9 @@ itself remains the trust boundary.
 - `src/shell-app.ts` — simulated shells for `?mode=sim` (same session surface).
 - `src/bars.ts` — the rename prompt and shortcut help card: transient
   screen-space bars like find, owning their elements and keys.
+- `src/notify.ts` — hidden-tab notices: one coalesced desktop
+  notification for unread windows, one permission ask, and the persisted
+  View toggle.
 - `src/clock.ts` — the host clock: the 100ms sweep advancing apps, draining
   shell jobs, shipping clipboard output and closing dead windows.
 - `src/focus.ts` — focus and presence: the keyboard-bound window (or

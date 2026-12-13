@@ -465,6 +465,7 @@ keyboard. `Ctrl+Z`/`Ctrl+Shift+Z` undo/redo there; with no redo
 pending, `Ctrl+Shift+Z` still reopens, so the P0 chord keeps working.
 The four actions are palette commands; capabilities add `snap`,
 `undo`, `redo` and `back`.
+
 - Follow-up fix (`78e092cb`): P4 dropped the whole frame below 0.45
   zoom and trimmed glyph heads to a title+dot, so the per-window
   menubar vanished with no hit areas left to hover or click. Every
@@ -484,6 +485,34 @@ The four actions are palette commands; capabilities add `snap`,
   (the widget owns it). The main budget moves to P6 as recorded.
 - Commits: snap `76825871`, head fix `78e092cb`, undo/camera
   `607289ad`, camera-key guard `c67db361`.
+
+**2026-12-13 — P6 landed: hidden-tab notices, an a11y pass and item 21.**
+`src/notify.ts` is the View → Notifications toggle: one permission ask,
+one coalesced notice (`tag: 'zoom-terminal'`) for unread windows while
+`document.hidden`, never the focused one, persisted as
+`zoom-terminal:notify`; a stored on follows a browser denial down.
+`focus.markOutput` announces `<title> has new output` to `#a11y-live`
+without rewriting the menubar hint, and the live region is
+`aria-atomic`. The palette toggles `aria-expanded` on open/close, so its
+listbox/combobox state follows the overlay; `overlays.placeIme` hides the
+anchor (`-40px`) when a focused def has no projected rect (item 21). The
+zoom-band chrome sync moved from `main.ts` into `frame-host.ts`, beside
+the frames it syncs. The capability list gains `notifications`.
+
+- Global find was already the palette's `?` prefix (P2 batch 2); P6
+  only pins its a11y attributes and keyboard path.
+- Unit: 99/99 in 21 files. Full e2e: 97/97 at one worker in 9.1 min,
+  no `Page crashed`. `tests/a11y.spec.ts` (3) pins the live mirror and
+  the unread announcement, the palette listbox/`aria-expanded` state and
+  the stubbed hidden-tab notice (one ask, one notice, none while the tab
+  is visible); `attach.spec` now asserts the live region hears
+  `session lost`.
+- App source: 50 files / 9,324 lines; `main.ts` 810 (803 at P5: the
+  notices mount, the announce seam and the capability; the band
+  listener left). The `main.ts ≤500` budget is still not met: the
+  remaining lines are module callbacks, not repeated seams.
+- Remaining from P4's gate: chrome sync at 25 windows (`__zt.stats`)
+  and the light-theme minimap shot; both wait for Phase 7.
 
 ## Work register (remaining, ranked)
 
@@ -1144,16 +1173,17 @@ first one; nothing reads them yet.
 - Gate met: 6 pure snap tests, 4 history tests, and e2e snap/undo/
   back/head. No cache was added (no `__zt.stats` number).
 
-### P6 — Global find, notifications and a11y (S)
+### P6 — Global find, notifications and a11y (S) — done, see the status log
 
-- Global find in the palette streams per window, sequential, capped;
-  a result jumps and fits.
-- Notifications: only when `document.hidden`, coalesced, one
-  permission ask, a menubar toggle; never for the focused window.
-- A11y: palette listbox semantics; SR announcements for unread and
-  session lost; a keyboard-only pass.
-- Gate: e2e hidden-tab notification (stubbed permission), a11y
-  attributes, palette keyboard path.
+- Landed: View → Notifications (`src/notify.ts`) asks permission once,
+  posts one coalesced notice for unread windows while the tab is hidden,
+  never for the focused window, and persists the toggle; the palette `?`
+  find was already there, and its listbox/`aria-expanded` state now
+  matches the overlay. The live region announces unread output and
+  `session lost`; item 21 hides the IME anchor when its rect is missing.
+- Gate met: `tests/a11y.spec.ts` (3) stubs permission and asserts one
+  ask, one hidden notice and none while visible; `attach.spec` asserts the
+  live region; the palette keyboard path stays in `palette.spec`.
 
 ### P7 — Desktop shell (M/L)
 
@@ -1263,16 +1293,16 @@ additive; the card-kind table stays app-local.
 
 ## Sequencing and effort
 
-| Session | Work                                                                         | Exit                                                            |
-| ------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| 1       | P0 registry + lifetime + suite TTL/assert; crash flags, RSS/fd, smoke script | done: attach spec; zero sessions; crash triage carried          |
-| 2       | P1 workspace document + switcher/export (no version, no migration)           | switch/round-trip e2e; seed wall                                |
-| 3       | P2 command table + seams + palette (commands, `@`, digest)                   | palette finds/jumps; help/README agree                          |
-| 4       | P3 profiles + restart                                                        | profile launch/restart e2e                                      |
-| 5       | P4 annotations + send line; glyph labels; minimap theme — landed             | glyph shot; notes/workspace e2e; chrome budget still owed       |
-| 6       | P5 snap + undo + focus/back — landed                                         | snap/undo/back e2e; head fix at every zoom                      |
-| 7       | P6 notifications + a11y; global find in the palette                          | hidden-tab notification; listbox/keyboard path                  |
-| 8–9     | P7 host URL/token, then desktop shell                                        | handshake; shell smoke                                          |
+| Session | Work                                                                         | Exit                                                      |
+| ------- | ---------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 1       | P0 registry + lifetime + suite TTL/assert; crash flags, RSS/fd, smoke script | done: attach spec; zero sessions; crash triage carried    |
+| 2       | P1 workspace document + switcher/export (no version, no migration)           | switch/round-trip e2e; seed wall                          |
+| 3       | P2 command table + seams + palette (commands, `@`, digest)                   | palette finds/jumps; help/README agree                    |
+| 4       | P3 profiles + restart                                                        | profile launch/restart e2e                                |
+| 5       | P4 annotations + send line; glyph labels; minimap theme — landed             | glyph shot; notes/workspace e2e; chrome budget still owed |
+| 6       | P5 snap + undo + focus/back — landed                                         | snap/undo/back e2e; head fix at every zoom                |
+| 7       | P6 notifications + a11y; global find in the palette — landed                 | hidden-tab notice; listbox/keyboard path; live mirror     |
+| 8–9     | P7 host URL/token, then desktop shell                                        | handshake; shell smoke                                    |
 
 Cleanup runs inside these sessions, not as a track of its own: 3.6
 with P0/P5, 3.9 with P4, 4.2–4.4 and 4.6–4.8 with the module that
@@ -1407,27 +1437,26 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 
 ## Next session — start here
 
-- Sessions 1–5 are done (P0–P5). P5 landed `snap.ts`, document-
-  snapshot undo and the camera stack, and fixed P4's head regression
-  (`78e092cb`). Session 6 is P6: notifications and a11y, plus the
-  palette's existing global find. Do not start with a seam sweep; the
-  seam groups land with the modules that need them.
+- Sessions 1–6 are done (P0–P6). P6 landed `notify.ts`, the a11y
+  pass and item 21. Session 7 is P7: first the host URL and a launch
+  token (`?host=`, token in the handshake), then the Tauri/PWA shell. Do
+  not start with a seam sweep; the seam groups land with the modules
+  that need them.
 - P4 leaves two gate items for Phase 7: chrome sync at 25 windows
-  (`__zt.stats`) and the light-theme minimap shot. Item 21 (hide a
-  missing IME anchor) is still open and lands with P6.
+  (`__zt.stats`) and the light-theme minimap shot. Item 21 is closed by
+  P6.
 - P5 leaves: a restored close relaunches (sim scrollback, PTY fresh)
   and keeps its closed-stack entry; a pinned note's screen box is not
   restored (the widget owns it); the camera stack is 20 frames and not
   persisted. Fix one only with a user report.
-- `main.ts` grew to 803 with P5 (history capture/signature/restore,
-  camera-mode keys, note layout seam). The ≤500 budget still waits:
-  P6 should move notification/menu host config into modules rather
-  than spread it further.
+- `main.ts` is 810 after P6 (`notify` mount, announce seam, capability;
+  the band listener left). The ≤500 budget still waits: P7 should move
+  sidecar/desktop host config into modules rather than spread it further.
 - Crash triage still owes one `--disable-gpu` run with per-worker servers
   and RSS/fd/child counts; keep `workers: 1` until it names a cause.
-- Re-run `__zt.stats()` only when P4/P5 or Phase 7 needs fresh
+- Re-run `__zt.stats()` only when P4/P6 or Phase 7 needs fresh
   numbers; the Phase 0 numbers close 14–17 and the find trigger.
-- E2E runs one worker (9.1 min, 94 tests). Do not edit source while
+- E2E runs one worker (9.1 min, 97 tests). Do not edit source while
   it runs: Vite reloads every page and the run fails.
 - The renderer page crash is still open: `workers: 1` is a measured
   mitigation; a cause and fix are owed before two files run again.
