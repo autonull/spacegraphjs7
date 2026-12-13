@@ -214,6 +214,7 @@ the loopback HTTP + WebSocket front (113 lines, from 315), and
 detaches, `kill` ends, `ZOOM_TERMINAL_SESSION_TTL` (default 10 min) and
 `ZOOM_TERMINAL_MAX_DETACHED` (8) retire idle sessions, and `/pty-stats`
 reports `{sessions, detached, clients, shells}`.
+
 - Client: `pty-app` reattaches on load (the host session id lives beside
   the layout in `zoom-terminal:sessions`), releases with `detach` (typing
   reattaches; the shell keeps running), relaunches with a `session lost`
@@ -256,6 +257,49 @@ reports `{sessions, detached, clients, shells}`.
   No `--disable-gpu` run is conclusive at this test volume, so the cause
   is still open; `workers: 1` stays and the next slot is a run with
   `--disable-gpu` plus per-worker servers and RSS/fd/child counts.
+
+**2026-12-12 — P1 landed: one workspace document, its walls and its camera.**
+`src/workspace.ts` (608 lines) is the one document (`v: 3`): the windows,
+the notes, the camera, the theme and the profiles, keyed by a slug, with
+an index that names every wall and which one is current. `layout.ts` keeps
+the live window shapes, the seed wall and the round-trip mapping (124
+lines, from 295); `notes.ts` mounts the saved note layer and saves through
+the document (382, from 425); `chrome-theme.ts` writes the theme into it;
+`boot.ts` restores the camera.
+
+- Migration: `layout-v2`, `notes-v2`/`notes-v1` and the raw `theme-v1`
+  hint become the Welcome wall once. v1 HUD notes arrive pinned, and a
+  corrupt v1 set that held entries seeds the welcome note (item 23). A
+  loaded grid and scale clamp to the interactive bounds — 24–180 columns,
+  8–60 rows, 0.55–1.9 — so one legacy value shrinks once (item 24); the
+  layout test pins the clamp and the README documents it.
+- `?workspace=<name or slug>` selects a saved wall and makes it current;
+  an unknown name keeps the current wall and reports it. The Workspace
+  menu's trigger carries the wall's name: save as (a free slug; the copy
+  drops session ids), switch to, reset to the seed Welcome, export JSON
+  (no session ids: they are machine-local) and import JSON (a new wall).
+  Save-as, switch, reset and import reload once, so the wall boots exactly
+  as saved.
+- A second tab writes the same wall: last write wins, and the other tab's
+  menubar reports `workspace changed in another tab` until it reloads.
+  Notes ids are per wall, because they live in its document.
+- The camera restores as fit + stored view, and only after that does boot
+  listen for `viewportChange`. The fit anchors the renderer's zoom range,
+  so a stored normalized zoom maps back exactly; a plain fly before the
+  fit landed at half scale, and a listener registered earlier saved the
+  pre-fit default as a camera (both caught by `visual.spec.ts:65`,
+  `visual.spec.ts:271` and `notes.spec.ts:114`).
+- App source: 44 files / 7,632 lines (42 / 7,034 at P0); `main.ts` 568
+  (532 at P0: the menu mount, the camera listener and the boot report).
+  The `main.ts ≤ 500` budget still belongs to P2's one `seams` object.
+- Unit: 73/73 in 16 files (`tests/workspace.test.ts` pins the migration,
+  the index, save-as, switch, the URL select, export/import and the camera
+  debounce). E2E: 84/84 at one worker in 8.2 min, no `Page crashed`;
+  `tests/workspace.spec.ts` pins save-as, switch, the URL boot, the
+  export round trip, the camera restore, the second-tab notice and the
+  reset.
+- TODO11 items closed: 23 and 24. Item 22 (minimap background on a live
+  theme switch) is still open, as are the other Phase 3.7/3.8 items.
 
 ## Work register (remaining, ranked)
 
@@ -559,15 +603,13 @@ touched; PTY projections stop rescanning cells; no shots change.
   callback) from boot and update `settings.bgColor` from the theme
   apply path; a dark→light switch must repaint the map light. Lands in
   P4 with unread dots on the same pass.
-- **Legacy notes:** `notes.restore` returns early for any saved v2
-  array (empty means none), but a corrupt v1 set sanitizes to zero and
-  leaves a blank space. Keep "empty v2 means none"; seed the welcome
-  when the _legacy_ source had entries and all were dropped. This
-  migration lands once with the workspace document (P1).
-- **Saved bounds:** decided: a loaded scale/grid clamps to the
-  interactive bounds on load (0.55–1.9, 180×60); the layout test pins
-  the clamp and the README documents it. A legacy 2.5 window shrinks
-  once, and no interactive value is re-clamped.
+- **Legacy notes:** landed in P1 with the workspace document. An empty
+  v2 set stays empty (the user deleted every note); a corrupt v1 set that
+  held entries seeds the welcome note (`workspace.ts` `migratedNotes`).
+- **Saved bounds:** landed in P1. A loaded scale/grid clamps to the
+  interactive bounds on load (0.55–1.9, 24–180 columns, 8–60 rows); the
+  layout test pins the clamp and the README documents it. A legacy 2.5
+  window shrinks once, and no interactive value is re-clamped.
 
 ### 3.8 Hot-path caches and pointer coalescing
 
@@ -824,18 +866,21 @@ phase is a refactor-only commit.
 - Gate: `persistence`, `satellites`, `find` and the new attach spec
   green; zero-session assertion green.
 
-### P1 — Workspace document (M)
+### P1 — Workspace document (M) — done, see the status log
 
 - One `Workspace` document (`v: 3`) with terms, notes, camera,
   profiles and theme; an index key; `?workspace=<slug>`; save-as,
   switch, reset to the seed “Welcome”, export/import JSON with
-  `sessionId` stripped.
+  session ids stripped (they live in the document's `sessions` map).
 - Migration: the v2 layout key and the notes keys become the first
-  workspace; the legacy-note fix (3.7) lands here once, not twice.
+  workspace; the legacy-note fix (3.7) landed here once, not twice.
 - A second tab on the same workspace is last-write-wins with a
   notice; the camera restores on switch; note ids are per workspace.
 - Gate: migration unit tests; e2e switch/reload/export round trip; old
-  saves boot unchanged.
+  saves boot unchanged. Landed: 73 unit tests, `tests/workspace.spec.ts`.
+
+Profiles are in the document shape and stay empty until P3 saves the
+first one; nothing reads them yet.
 
 ### P2 — Command table and palette (M)
 
@@ -1008,16 +1053,16 @@ additive; the card-kind table stays app-local.
 
 ## Sequencing and effort
 
-| Session | Work                                                                         | Exit                                                     |
-| ------- | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Session | Work                                                                         | Exit                                                   |
+| ------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1       | P0 registry + lifetime + suite TTL/assert; crash flags, RSS/fd, smoke script | done: attach spec; zero sessions; crash triage carried |
-| 2       | P1 workspace document + migration + switcher/export                          | old saves boot; switch/round-trip e2e                    |
-| 3       | P2 command table + seams + palette (commands, `@`, digest)                   | palette finds/jumps; help/README agree                   |
-| 4       | P3 profiles + restart                                                        | profile launch/restart e2e                               |
-| 5       | P4 annotations + send line; glyph labels; minimap theme                      | shots; chrome budget                                     |
-| 6       | P5 snap + undo + focus/back                                                  | pure snap tests; undo e2e                                |
-| 7       | P6 global find + notifications + a11y                                        | palette find; hidden-tab notice                          |
-| 8–9     | P7 host URL/token, then desktop shell                                        | handshake; shell smoke                                   |
+| 2       | P1 workspace document + migration + switcher/export                          | old saves boot; switch/round-trip e2e                  |
+| 3       | P2 command table + seams + palette (commands, `@`, digest)                   | palette finds/jumps; help/README agree                 |
+| 4       | P3 profiles + restart                                                        | profile launch/restart e2e                             |
+| 5       | P4 annotations + send line; glyph labels; minimap theme                      | shots; chrome budget                                   |
+| 6       | P5 snap + undo + focus/back                                                  | pure snap tests; undo e2e                              |
+| 7       | P6 global find + notifications + a11y                                        | palette find; hidden-tab notice                        |
+| 8–9     | P7 host URL/token, then desktop shell                                        | handshake; shell smoke                                 |
 
 Cleanup runs inside these sessions, not as a track of its own: 3.6
 with P0/P5, 3.9 with P4, 4.2–4.4 and 4.6–4.8 with the module that
@@ -1146,12 +1191,15 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 
 - Session 1 (P0) is done: the registry, attach/detach/TTL, `/pty-stats`,
   the zero-session fixture and `tests/attach.spec.ts` landed
-  (`b5bbbde0`, `f01d0fd7`, `e80a8cf8`, `a1f7d4a9`). Session 2 is P1: the
-  one `Workspace` document (`v: 3`), the v2 layout + notes migration,
-  the `?workspace=` switcher and export/import. This is where items 23
-  and 24 land, and where the session-id store folds into the document
-  (stripped on export). Do not start with a seam sweep; the seam groups
-  land with the modules that need them.
+  (`b5bbbde0`, `f01d0fd7`, `e80a8cf8`, `a1f7d4a9`). Session 2 (P1) is
+  done: the one `Workspace` document (`v: 3`), the migration, the
+  `?workspace=` select, the Workspace menu and export/import landed
+  (items 23 and 24 close with it). Session 3 is P2: `src/commands.ts`
+  (one table for the router, the help card, the README guard and the
+  palette), the palette overlay with its prefixes, and the one `seams`
+  object in `main.ts` (target ≤ 500 lines; it is 567 after P1). Do not
+  start with a seam sweep; the seam groups land with the modules that
+  need them.
 - Crash triage still owes one `--disable-gpu` run with per-worker servers
   and RSS/fd/child counts; keep `workers: 1` until it names a cause.
 - Re-run `__zt.stats()` only when P4/P5 or Phase 7 needs fresh
@@ -1167,3 +1215,11 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 - `app/zoom-terminal/shots/` is gitignored (the proof captures live
   there); `TODO.daemon.md` at the root is untracked and pre-existing.
 - Carried into `TODO12.md`: P7 and the growth register.
+- P1 leaves the theme hint (`zoom-terminal:theme-v1`) beside the
+  document: the inline boot script paints it before the modules load, and
+  `workspace.setTheme` writes both. Do not remove it without moving that
+  script into the document read.
+- `workspace.ts` is 608 lines and `workspace-menu.ts` 142; the palette
+  (P2) will call the menu's operations, so keep the document API as it is
+  and move the prompt bar into the command palette rather than growing a
+  second UI path.

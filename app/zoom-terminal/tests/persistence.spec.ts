@@ -57,8 +57,14 @@ test('a detached PTY window keeps its screen, then closes and reopens', async ({
     expect(await zt(page, 'focused')).toBe('shell');
 });
 
-test('boot survives a legacy pre-v2 layout value in localStorage', async ({ page }) => {
+test('boot migrates a legacy pre-v2 layout value into the first workspace', async ({ page }) => {
+    // The fixture already booted this page: seed the v2 keys only once, then
+    // clear the v3 document so the next boot has something to migrate.
     await page.addInitScript(() => {
+        if (localStorage.getItem('zt-legacy')) return;
+        localStorage.clear();
+        localStorage.setItem('zt-init', '1');
+        localStorage.setItem('zt-legacy', '1');
         localStorage.setItem(
             'zoom-terminal:layout-v2',
             JSON.stringify([
@@ -80,8 +86,9 @@ test('boot survives a legacy pre-v2 layout value in localStorage', async ({ page
     await bootAt(page, '/?mode=sim');
     const defs = await zt(page, 'defs');
     // Layout restore is on: the one valid legacy entry boots, the broken
-    // one is dropped, dead fields stripped.
+    // one is dropped, dead fields stripped — and it lives in Welcome now.
     expect(defs.map((def) => def.key)).toEqual(['old']);
+    expect(await zt(page, 'workspace')).toMatchObject({ name: 'Welcome', slug: 'welcome' });
     expect(defs[0]).toMatchObject({ title: 'old', columns: 60, rows: 15, scale: 1 });
     expect(defs.every((def) => def.columns >= 12 && def.rows >= 4 && def.scale > 0)).toBe(true);
     expect(

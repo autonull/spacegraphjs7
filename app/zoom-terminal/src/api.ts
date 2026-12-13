@@ -14,6 +14,8 @@ import type { Shortcuts } from './shortcuts';
 import type { Rect } from './util';
 import { stats } from './stats';
 import type { Terms } from './terms';
+import type { Workspace } from './workspace';
+import type { WorkspaceMenu } from './workspace-menu';
 
 /**
  * The `__zt` window API: the test/script surface over the live host —
@@ -44,6 +46,8 @@ type ApiHost = {
     fitTerminal(key: string): void;
     fitPanel(key: string): void;
     addNote(): void;
+    wall: Workspace;
+    workspaceMenu: WorkspaceMenu;
 };
 
 const CAPABILITIES: readonly string[] = [
@@ -218,6 +222,16 @@ const createApi = (host: ApiHost) => {
         capabilities: () => [...CAPABILITIES],
         addNote: () => host.addNote(),
         stats: () => stats(),
+        workspace: () => ({
+            name: host.wall.doc().name,
+            slug: host.wall.slug,
+            workspaces: [...host.wall.index().slugs],
+        }),
+        saveWorkspaceAs: (name: string) => host.workspaceMenu.saveAs(name),
+        switchWorkspace: (name: string) => host.workspaceMenu.switchTo(name),
+        resetWorkspace: () => host.workspaceMenu.reset(),
+        exportWorkspace: () => host.workspaceMenu.exportJson(),
+        importWorkspace: (text: string) => host.workspaceMenu.importJson(text),
         panels: () => satellites.openKeys(terms.defs),
         panelOpen: (key: string) => host.defOf(key)?.panelOpen ?? false,
         togglePanel: (key: string) => satellites.toggle(key),

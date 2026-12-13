@@ -34,6 +34,14 @@ export const MAX_SCALE = 1.9;
 export const NOTE_MIN_WIDTH = 160;
 export const NOTE_MIN_HEIGHT = 80;
 
+/** Default box of a fresh note, in world units. */
+export const NOTE_WIDTH = 300;
+export const NOTE_HEIGHT = 160;
+
+/** A finite number, or undefined: a saved or URL value is never trusted. */
+export const finiteNumber = (value: unknown): number | undefined =>
+    typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
 /** Default grid for a fresh terminal: the satellite Reset look lands here too. */
 export const DEFAULT_COLUMNS = 68;
 export const DEFAULT_ROWS = 20;

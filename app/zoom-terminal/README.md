@@ -42,12 +42,40 @@ it to the parked spot beside its window. `⛶ Fit` frames the terminal and
 its satellite together, `Duplicate` clones the window with its settings,
 `Copy cwd` puts the window's working directory on the clipboard, and
 `Reset` restores the default font and grid. Sizes are per-window and
-persist with the layout across reloads, along with each window's position,
-title, program/arguments and working directory (simulated shells also keep
-their scrollback;
-real PTY programs relaunch fresh in their saved directory). The seeded
-windows deliberately span scales and shapes (a wide large-print banner, a
-tall dim log column) to show it.
+persist across reloads, along with each window's position, title,
+program/arguments and working directory (simulated shells also keep their
+scrollback; real PTY programs relaunch fresh in their saved directory). A
+saved size clamps to the interactive bounds on load (0.55–1.9 scale,
+24–180 columns, 8–60 rows): one legacy value shrinks once, and no gesture
+re-clamps it. The
+seeded windows deliberately span scales and shapes (a wide large-print
+banner, a tall dim log column) to show it.
+
+## Workspaces
+
+A workspace is one wall: its windows, its notes, its camera, its theme and
+its saved profiles. The button beside **Theme** names the current one —
+`Welcome` on a first run. Its menu keeps more than one wall around:
+
+| Item             | Effect                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| Save as…         | copy the current wall under a name and switch to the copy (the copy opens fresh shells) |
+| Switch to…       | switch to an existing wall by name; it restores its windows, notes, theme and camera    |
+| Reset to Welcome | replace the Welcome wall with the seed wall and switch to it                            |
+| Export JSON      | copy the current wall to the clipboard (no session ids: they are machine-local)         |
+| Import JSON…     | paste an exported wall; it lands as a new workspace and becomes current                 |
+
+`?workspace=<name>` boots straight into a saved wall (`?workspace=two`, or
+its display name). An unknown name keeps the current wall and says so. The
+document lives in `localStorage` under `zoom-terminal:workspace-v3:<slug>`,
+with an index of every wall; the pre-workspace `layout-v2` and `notes-v1/2`
+keys migrate into Welcome on the first boot, and older builds still boot
+from them.
+
+Two tabs on the same wall both write it: the last write wins, and the other
+tab's menubar says it changed in another tab until you reload it. Switching
+walls, saving a copy and importing reload the page once, so the wall boots
+exactly as it was saved.
 
 ## Run
 
@@ -124,9 +152,11 @@ windows keep their given names (shells like fish retitle on every prompt).
 
 The menubar groups actions in pulldowns: **Terminal** (new, duplicate,
 rename, close, reopen, broadcast), **Notes** (new, read-only), **View**
-(fit, tile, minimap), and **Theme** (minimal, friendly). The `pty`/`sim`
-pill retries the PTY host; `?` opens the shortcut card. One menu opens at
-a time; outside presses, `Esc` and choosing an item close it.
+(fit, tile, minimap), **Workspace** (save as, switch, reset, export,
+import) and **Theme** (minimal, friendly). The Workspace trigger carries
+the current wall's name. The `pty`/`sim` pill retries the PTY host; `?`
+opens the shortcut card. One menu opens at a time; outside presses, `Esc`
+and choosing an item close it.
 
 ## Themes
 

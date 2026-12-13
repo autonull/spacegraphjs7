@@ -34,6 +34,8 @@ import { measureDefsDesc, measureHoverLink, measureProjection } from './stats';
 import { mountModeChip } from './mode-chip';
 import { CHROME, THEME, applyTheme, type ChromeTheme } from './theme';
 import { insideAnyRect, needFocus, type Rect } from './util';
+import { wall } from './workspace';
+import { mountWorkspaceMenu } from './workspace-menu';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
@@ -129,6 +131,13 @@ const modeChip = mountModeChip({ chip: el('mode'), terms, status });
 
 /** Persist the layout (see layout.ts). */
 const saveLayout = (): void => persistLayout(terms.defs);
+
+/** Persist everything live before a document operation reads it back. */
+const saveNow = (): void => {
+    saveLayout();
+    notes?.flush();
+    wall.flush();
+};
 
 // ---------------------------------------------------------------------------
 // Sink + projection (host owns offsets; applied once in project())
@@ -457,12 +466,32 @@ const applyChromeTheme = (name: ChromeTheme): void => {
     paintOverlays();
 };
 
-mountChromeTheme({
+const chromeThemeMenu = mountChromeTheme({
     minimal: el('theme-minimal'),
     friendly: el('theme-friendly'),
     apply: applyChromeTheme,
     status,
 });
+// ---------------------------------------------------------------------------
+// Workspace menu (the document: save as, switch, reset, export/import)
+const workspaceMenu = mountWorkspaceMenu({
+    trigger: el('workspace-trigger'),
+    bar: el('workspacebar'),
+    input: el<HTMLInputElement>('workspace-input'),
+    okButton: el('workspace-ok'),
+    cancelButton: el('workspace-cancel'),
+    saveAsButton: el('workspace-save-as'),
+    switchButton: el('workspace-switch'),
+    resetButton: el('workspace-reset'),
+    exportButton: el('workspace-export'),
+    importButton: el('workspace-import'),
+    wall,
+    saveNow,
+    status,
+});
+// A second tab on this wall writes the document: last write wins, and this
+// tab stops writing its stale copy only when the user reloads.
+wall.watch(() => status('workspace changed in another tab — reload to see it'));
 
 // ---------------------------------------------------------------------------
 // Boot
@@ -490,6 +519,9 @@ const boot = async (): Promise<void> => {
         },
     });
     notesLock.paint();
+    chromeThemeMenu.syncSaved();
+    const notice = wall.notice();
+    if (notice) status(notice);
     installApi({
         renderer,
         space: () => space,
@@ -511,6 +543,8 @@ const boot = async (): Promise<void> => {
         fitTerminal,
         fitPanel,
         addNote,
+        wall,
+        workspaceMenu,
     });
 };
 

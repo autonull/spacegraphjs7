@@ -11,6 +11,7 @@ import { mountNotes, type NotesController } from './notes';
 import type { Terms } from './terms';
 import { MINIMAP_BG, THEME } from './theme';
 import { setPressed } from './util';
+import { wall } from './workspace';
 
 /**
  * Boot: mount the renderer and its minimap, mount notes, probe the PTY host,
@@ -92,6 +93,8 @@ export const mountBoot = async (host: BootHost): Promise<NotesController> => {
 
     const notes = mountNotes({
         stage: host.stage,
+        // The notes live in the workspace document: one save writes the layer.
+        store: { load: () => wall.notes(), save: (value) => wall.setNotes(value) },
         projectWorld: host.projectWorld,
         worldAt: host.worldAt,
         pxPerUnit: host.pxPerUnit,
@@ -121,7 +124,14 @@ export const mountBoot = async (host: BootHost): Promise<NotesController> => {
     // backdrop/row nodes declare nothing and stay unframed.
     renderer.on('viewportChange', () => host.paintOverlays());
     host.frames()?.syncChrome();
+    // The fit anchors the zoom range, so a saved camera restores on the
+    // same frame it was saved with; a first run keeps the fit.
     host.fitAll(0);
+    const camera = wall.camera();
+    if (camera) renderer.flyToViewport(camera, { duration: 0 });
+    // Remember the camera only once the boot view settled: the default a
+    // mount emits before the fit must not read as a saved camera later.
+    renderer.on('viewportChange', (viewport) => wall.rememberCamera(viewport));
     // One status line: the camera hint must not overwrite the transport report.
     const transport = sim
         ? 'simulated shells (?mode=sim)'

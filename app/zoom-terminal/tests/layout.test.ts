@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { sanitizeSavedTerms } from '../src/layout';
+import { sanitizeSavedTerms } from '../src/workspace';
 
 describe('sanitizeSavedTerms', () => {
     test('legacy pre-v2 entries survive with dead fields stripped', () => {
@@ -86,7 +86,8 @@ describe('sanitizeSavedTerms', () => {
         const [term] = sanitizeSavedTerms([
             { key: 'big', title: 'big', columns: 9999, rows: 999, scale: 99, offset: [0, 0] },
         ])!;
-        expect(term).toMatchObject({ columns: 400, rows: 200, scale: 2.5 });
+        // A loaded value clamps to the interactive bounds, not the mirror's.
+        expect(term).toMatchObject({ columns: 180, rows: 60, scale: 1.9 });
     });
 
     test('command, args and titleCustom survive; junk in them is stripped', () => {

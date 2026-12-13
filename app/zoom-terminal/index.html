@@ -54,7 +54,7 @@
             /* Every chrome button shares this base; contexts add their diffs. */
             header button,
             #findbar button,
-            #renamebar button,
+            :is(#renamebar, #workspacebar) button,
             .meta-head button {
                 font: inherit;
                 color: var(--muted);
@@ -67,7 +67,7 @@
             }
             header button:active,
             #findbar button:active,
-            #renamebar button:active,
+            :is(#renamebar, #workspacebar) button:active,
             .meta-head button:active {
                 translate: 0 1px;
             }
@@ -253,7 +253,7 @@
             }
             /* Find bar and rename prompt: transient screen-space tools, bottom-centre. */
             #findbar,
-            #renamebar {
+            :is(#renamebar, #workspacebar) {
                 position: absolute;
                 left: 50%;
                 transform: translateX(-50%);
@@ -269,17 +269,20 @@
             #findbar {
                 bottom: 14px;
             }
-            #renamebar {
+            :is(#renamebar, #workspacebar) {
                 bottom: 64px;
             }
+            #workspacebar {
+                bottom: 114px;
+            }
             #findbar[hidden],
-            #renamebar[hidden],
+            :is(#renamebar, #workspacebar)[hidden],
             #helpbar[hidden] {
                 display: none;
             }
             /* Transient bars arrive with one short cue, never a loop. */
             #findbar:not([hidden]),
-            #renamebar:not([hidden]) {
+            :is(#renamebar, #workspacebar):not([hidden]) {
                 animation: bar-in 140ms ease-out;
             }
             #helpbar:not([hidden]) {
@@ -317,7 +320,7 @@
             /* Keyboard focus stays visible on every chrome control. */
             header button:focus-visible,
             #findbar button:focus-visible,
-            #renamebar button:focus-visible,
+            :is(#renamebar, #workspacebar) button:focus-visible,
             .meta-head button:focus-visible,
             #find-input:focus-visible,
             #rename-input:focus-visible {
@@ -331,13 +334,13 @@
                 text-align: center;
             }
             #findbar button,
-            #renamebar button {
+            :is(#renamebar, #workspacebar) button {
                 border: 1px solid var(--line);
                 padding: 2px 7px;
             }
             #findbar button:hover,
             #findbar button[aria-pressed='true'],
-            #renamebar button:hover {
+            :is(#renamebar, #workspacebar) button:hover {
                 color: var(--accent);
                 border-color: var(--accent);
             }
@@ -526,7 +529,7 @@
             }
             html[data-theme='friendly'] header button,
             html[data-theme='friendly'] #findbar button,
-            html[data-theme='friendly'] #renamebar button,
+            html[data-theme='friendly'] :is(#renamebar, #workspacebar) button,
             html[data-theme='friendly'] .meta-head button {
                 border-radius: 7px;
             }
@@ -568,7 +571,7 @@
                 border-radius: 7px;
             }
             html[data-theme='friendly'] #findbar,
-            html[data-theme='friendly'] #renamebar,
+            html[data-theme='friendly'] :is(#renamebar, #workspacebar),
             html[data-theme='friendly'] #helpbar {
                 background: linear-gradient(
                     180deg,
@@ -596,7 +599,7 @@
                 backdrop-filter: blur(10px) saturate(1.06);
             }
             html[data-theme='friendly'] #findbar:not([hidden]),
-            html[data-theme='friendly'] #renamebar:not([hidden]) {
+            html[data-theme='friendly'] :is(#renamebar, #workspacebar):not([hidden]) {
                 animation: friendly-bar-in 180ms ease-out;
             }
             html[data-theme='friendly'] #helpbar:not([hidden]) {
@@ -630,18 +633,18 @@
             @media (prefers-reduced-motion: reduce) {
                 header button,
                 #findbar button,
-                #renamebar button,
+                :is(#renamebar, #workspacebar) button,
                 .meta-head button,
                 #find-input,
                 #rename-input {
                     transition: none;
                 }
                 #findbar:not([hidden]),
-                #renamebar:not([hidden]),
+                :is(#renamebar, #workspacebar):not([hidden]),
                 #helpbar:not([hidden]),
                 .meta-widget.zt-sticky,
                 html[data-theme='friendly'] #findbar:not([hidden]),
-                html[data-theme='friendly'] #renamebar:not([hidden]),
+                html[data-theme='friendly'] :is(#renamebar, #workspacebar):not([hidden]),
                 html[data-theme='friendly'] #helpbar:not([hidden]),
                 html[data-theme='friendly'] .meta-widget.zt-sticky {
                     animation: none;
@@ -787,6 +790,37 @@
                         </button>
                     </div>
                 </div>
+                <div class="menu" data-menu="workspace">
+                    <button
+                        class="menu-trigger"
+                        type="button"
+                        id="workspace-trigger"
+                        data-menu-trigger="workspace"
+                        aria-haspopup="menu"
+                        aria-expanded="false"
+                        title="Workspace: save as, switch or export it"
+                    >
+                        Welcome
+                    </button>
+                    <div class="menu-pop" role="menu" data-menu-pop="workspace" hidden>
+                        <button type="button" role="menuitem" id="workspace-save-as">
+                            <span>Save as…</span>
+                        </button>
+                        <button type="button" role="menuitem" id="workspace-switch">
+                            <span>Switch to…</span>
+                        </button>
+                        <button type="button" role="menuitem" id="workspace-reset">
+                            <span>Reset to Welcome</span>
+                        </button>
+                        <div class="menu-sep" role="separator"></div>
+                        <button type="button" role="menuitem" id="workspace-export">
+                            <span>Export JSON</span>
+                        </button>
+                        <button type="button" role="menuitem" id="workspace-import">
+                            <span>Import JSON…</span>
+                        </button>
+                    </div>
+                </div>
                 <div class="menu" data-menu="theme">
                     <button
                         class="menu-trigger"
@@ -869,6 +903,11 @@
             <button id="find-close" type="button" title="Close find (Esc)" aria-label="Close find">
                 ×
             </button>
+        </div>
+        <div id="workspacebar" hidden role="dialog" aria-label="Save workspace as">
+            <input id="workspace-input" type="text" aria-label="Workspace name" />
+            <button id="workspace-ok" type="button" title="Apply (Enter)">ok</button>
+            <button id="workspace-cancel" type="button" title="Cancel (Esc)">×</button>
         </div>
         <div id="renamebar" hidden role="dialog" aria-label="Rename terminal">
             <input id="rename-input" type="text" aria-label="Terminal name" />

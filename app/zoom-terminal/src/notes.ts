@@ -1,5 +1,4 @@
 import {
-    isRecord,
     mountMetaWidget,
     projectWorldRect,
     storeJson,
@@ -8,7 +7,6 @@ import {
     type RenderModel,
     type RenderNode,
 } from '@spacegraphjs/renderer';
-import { finiteNumber } from './layout';
 import { NOTE_PREFIX, noteId, noteIndexOf } from './node-ids';
 import {
     actButton,
@@ -17,12 +15,15 @@ import {
     holderOf,
     insideRect,
     nodeIdOf,
+    NOTE_HEIGHT,
+    NOTE_WIDTH,
     NOTE_MIN_HEIGHT,
     NOTE_MIN_WIDTH,
     targetOf,
     type Rect,
 } from './util';
 import { SURFACE } from './theme';
+import type { Note } from './workspace';
 
 /**
  * Notes: free text in the space, one concept with two homes.
@@ -33,18 +34,15 @@ import { SURFACE } from './theme';
  * world. `togglePin` moves a note between the two, keeping its text.
  */
 
-type Note = {
-    n: number;
-    text: string;
-    pinned: boolean;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
+/** Notes as the workspace document stores them: the whole layer per save. */
+export type NotesStore = {
+    load(): readonly Note[];
+    save(notes: readonly Note[]): void;
 };
 
 type NotesHost = {
     readonly stage: HTMLElement;
+    readonly store: NotesStore;
     /** World point → the stage's own screen space (the canvas origin). */
     readonly projectWorld: (
         point: readonly [number, number, number],
@@ -78,16 +76,12 @@ export type NotesController = {
     /** Notes are editable unless this global mode is on. */
     readOnly(): boolean;
     setReadOnly(value: boolean): void;
+    /** Write a pending debounced save now (a workspace switch or an export). */
+    flush(): void;
 };
 
-// Text, pin state and geometry survive reloads via the v2 key below,
-// sanitized on load like the layout.
-const STORAGE_KEY = 'zoom-terminal:notes-v2';
-const LEGACY_KEY = 'zoom-terminal:notes-v1';
 /** Global read-only mode: off by default, so every note starts editable. */
 const READ_ONLY_KEY = 'zoom-terminal:notes-readonly-v1';
-const DEFAULT_WIDTH = 300;
-const DEFAULT_HEIGHT = 160;
 const STAGGER = 26;
 
 export const mountNotes = (host: NotesHost): NotesController => {
@@ -96,7 +90,10 @@ export const mountNotes = (host: NotesHost): NotesController => {
     let counter = 0;
     let readOnly = storedJson(READ_ONLY_KEY) === true;
 
-    const save = (): void => storeJson(STORAGE_KEY, notes);
+    const save = (): void => {
+        saveTimer = undefined;
+        host.store.save(notes);
+    };
 
     const changed = (): void => {
         save();
@@ -108,6 +105,12 @@ export const mountNotes = (host: NotesHost): NotesController => {
     const scheduleSave = (): void => {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(save, 300);
+    };
+
+    const flush = (): void => {
+        if (saveTimer === undefined) return;
+        clearTimeout(saveTimer);
+        save();
     };
 
     const findNote = (key: string): Note | undefined =>
@@ -254,10 +257,10 @@ export const mountNotes = (host: NotesHost): NotesController => {
             n: counter,
             text: '',
             pinned: false,
-            x: at.x - DEFAULT_WIDTH / 2 + shift,
-            y: at.y - DEFAULT_HEIGHT / 2 - shift,
-            width: DEFAULT_WIDTH,
-            height: DEFAULT_HEIGHT,
+            x: at.x - NOTE_WIDTH / 2 + shift,
+            y: at.y - NOTE_HEIGHT / 2 - shift,
+            width: NOTE_WIDTH,
+            height: NOTE_HEIGHT,
         });
         changed();
         if (!readOnly) focusBody(counter);
@@ -276,66 +279,19 @@ export const mountNotes = (host: NotesHost): NotesController => {
         changed();
     };
 
-    /** One stored note, sanitized; `pinned` overrides for the legacy HUD shape. */
-    const saneNote = (value: unknown, pinned = false): Note | undefined => {
-        if (!isRecord(value)) return undefined;
-        const n = finiteNumber(value['n']);
-        if (n === undefined) return undefined;
-        const sizeOf = (field: string, fallback: number, min: number): number =>
-            Math.max(min, finiteNumber(value[field]) ?? fallback);
-        return {
-            n,
-            text: typeof value['text'] === 'string' ? value['text'] : '',
-            pinned: pinned || value['pinned'] === true,
-            x: finiteNumber(value['x']) ?? 0,
-            y: finiteNumber(value['y']) ?? 0,
-            width: sizeOf('width', DEFAULT_WIDTH, NOTE_MIN_WIDTH),
-            height: sizeOf('height', DEFAULT_HEIGHT, NOTE_MIN_HEIGHT),
-        };
-    };
-
     /** Adopt one saved note: unique, counter raised, pinned ones mounted. */
-    const adopt = (note: Note | undefined, seen: Set<number>): void => {
-        if (!note || seen.has(note.n)) return;
+    const adopt = (note: Note, seen: Set<number>): void => {
+        if (seen.has(note.n)) return;
         seen.add(note.n);
         notes.push(note);
         counter = Math.max(counter, note.n);
         if (note.pinned) mountWidget(note);
     };
 
-    /** The first-run note: the two homes, pinned so it explains the space. */
-    const welcome = (): Note => ({
-        n: 1,
-        text: [
-            'welcome to the zooming terminal',
-            '',
-            'drag my head to move me · pull my corner to resize',
-            '⇱ drops me into the space, where I zoom with it',
-        ].join('\n'),
-        pinned: true,
-        x: 0,
-        y: 0,
-        width: DEFAULT_WIDTH,
-        height: DEFAULT_HEIGHT,
-    });
-
+    /** The document's notes: a first run already carries the welcome note. */
     const restore = (): void => {
-        const saved = storedJson(STORAGE_KEY);
-        // v1 notes were fixed HUD widgets: sanitize them pinned to the defaults.
-        const legacy = Array.isArray(saved) ? undefined : storedJson(LEGACY_KEY);
-        const source = Array.isArray(saved) ? saved : Array.isArray(legacy) ? legacy : [];
         const seen = new Set<number>();
-        for (const entry of source) adopt(saneNote(entry, legacy !== undefined), seen);
-        // v2 (even an empty array) is the current shape: keep it as it is.
-        if (Array.isArray(saved)) return;
-        // A v1 layout migrates once; without one, seed the welcome note.
-        if (!source.length) {
-            const note = welcome();
-            notes.push(note);
-            counter = note.n;
-            mountWidget(note);
-        }
-        save();
+        for (const note of host.store.load()) adopt(note, seen);
     };
 
     restore();
@@ -421,5 +377,6 @@ export const mountNotes = (host: NotesHost): NotesController => {
         togglePin,
         readOnly: () => readOnly,
         setReadOnly,
+        flush,
     };
 };

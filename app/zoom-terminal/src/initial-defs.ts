@@ -1,12 +1,5 @@
-import {
-    bootBanner,
-    loadSaved,
-    seedDefs,
-    sessionOf,
-    type MakeDef,
-    type SavedTerm,
-    type TermDef,
-} from './layout';
+import { bootBanner, loadSaved, seedDefs, type MakeDef, type TermDef } from './layout';
+import { wall, type SavedTerm } from './workspace';
 
 type InitialDefsHost = {
     makeDef(opts: MakeDef): TermDef;
@@ -38,7 +31,7 @@ export const initialDefs = ({
             args: entry.args ?? (index === 0 ? args : undefined),
             // A reload reattaches the host session recorded beside the
             // layout; a URL program asks for a new shell instead.
-            sessionId: command === entry.command ? sessionOf(entry.key) : undefined,
+            sessionId: command === entry.command ? wall.sessionOf(entry.key) : undefined,
         });
         if (saved?.length && def.kind === 'sim')
             def.shell.restore({

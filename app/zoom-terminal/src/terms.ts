@@ -3,15 +3,8 @@ import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import { createShellApp } from './shell-app';
 import { createPtySession } from './pty-app';
 import type { TermSession } from './session';
-import {
-    savedTermOf,
-    bootBanner,
-    forgetSession,
-    rememberSession,
-    type MakeDef,
-    type SavedTerm,
-    type TermDef,
-} from './layout';
+import { bootBanner, savedTermOf, type MakeDef, type TermDef } from './layout';
+import { wall, type SavedTerm } from './workspace';
 import { cellHeight, cellWidth } from './render';
 import { DEFAULT_COLUMNS, DEFAULT_ROWS } from './util';
 
@@ -86,12 +79,12 @@ export const createTerms = (host: TermsHost): Terms => {
                   sessionId: base.sessionId,
                   onSession: (id) => {
                       def.sessionId = id;
-                      // The id lives beside the layout: a reload reattaches
-                      // this shell instead of opening another one.
-                      rememberSession(base.key, id);
+                      // The id lives in the workspace document: a reload
+                      // reattaches this shell instead of opening another one.
+                      wall.rememberSession(base.key, id);
                   },
                   onLost: () => {
-                      forgetSession(base.key);
+                      wall.forgetSession(base.key);
                       host.status(`${def.title} session lost — relaunched`);
                   },
               })
@@ -247,7 +240,7 @@ export const createTerms = (host: TermsHost): Terms => {
         }
         // The captured reopen relaunches fresh: the killed session's id
         // would only buy a failed attach.
-        forgetSession(key);
+        wall.forgetSession(key);
         defs.splice(index, 1);
         def.shell.dispose();
         space.removeTerminal(key);
