@@ -115,6 +115,14 @@ sets a window title (an editor naming its file) names the window head too —
 until you rename it yourself; a manual rename always wins. Plain shell
 windows keep their given names (shells like fish retitle on every prompt).
 
+**Host URL and token.** `?host=127.0.0.1:5191` points the page at a
+sidecar host (a full `ws://`/`https://` URL works too), and
+`?token=<token>` offers the token in the WebSocket handshake (`zt`, then
+the token) and in the health request. Start the sidecar with the same
+token: `ZOOM_TERMINAL_PTY_TOKEN=<token> pnpm --dir app/zoom-terminal run
+server`. It binds loopback unless `ZOOM_TERMINAL_PTY_HOST` names another
+address. Without `?host=`, the page uses the dev proxy exactly as before.
+
 ## Controls
 
 | Input                            | Effect                                                                                                           |
@@ -257,13 +265,19 @@ saved command and reports `session lost`.
 
 ## Security
 
-`server/pty-host.ts` binds **127.0.0.1 only** and spawns commands as the
-user who launched it. It is a local development tool — never expose port
-5190 (or the vite proxy) beyond localhost. Browser WebSocket handshakes
+`server/pty-host.ts` binds **127.0.0.1 by default** and spawns commands as
+the user who launched it. It is a local development tool — never expose the
+port (or the vite proxy) beyond localhost. Browser WebSocket handshakes
 must carry this machine's own `Origin` — loopback, its host name, or one
-of its LAN/tailnet addresses (`server/origin.ts` rejects any other site),
+of its LAN/tailnet addresses (`server/origin.ts` rejects any other site) —
 but non-browser local processes can still connect without one, so the port
 itself remains the trust boundary.
+
+A sidecar can bind beyond loopback only with `ZOOM_TERMINAL_PTY_HOST` and
+`ZOOM_TERMINAL_PTY_TOKEN`. The token then gates every WebSocket handshake
+and the health/stats endpoints, and the origin list no longer applies: the
+token is the capability. The page carries it in `?token=`; a wrong or
+missing token is refused (health answers 401, the handshake closes).
 
 ## How it works
 
@@ -277,7 +291,8 @@ itself remains the trust boundary.
   `ZOOM_TERMINAL_SESSION_TTL`, default 10 min, with at most
   `ZOOM_TERMINAL_MAX_DETACHED` idle sessions); `kill` ends it, and
   `/pty-stats` reports `{sessions, detached, clients, shells}`.
-  `server/pty-host.ts` is the loopback HTTP + WebSocket front, the wire lives
+  `server/pty-host.ts` is the HTTP + WebSocket front (loopback by
+  default, token-gated when a sidecar binds beyond it), the wire lives
   in `src/pty-protocol.ts`, the pure session rules (which idle session a
   sweep retires, the OSC 7 cwd parse) in `server/session-rules.ts`, and
   `server/origin.ts` holds the origin gate.
@@ -288,6 +303,9 @@ itself remains the trust boundary.
 - `src/pty-app.ts` — client `TerminalTuiApp` adapter over that mirror
   (`screen()`/`cell()` reads, input/resize/scroll writes, history position),
   plus attach/detach/reattach over `src/pty-protocol.ts`.
+- `src/pty-endpoint.ts` — where the page reaches its host: the dev proxy
+  by default, `?host=` for a sidecar, and the `?token=` subprotocol plus
+  health header.
 - `src/main.ts` — the host assembly root: renderer, space, notes and every
   UI module (bars, find, focus, frames, menus, overlays, pointer,
   satellites, shortcuts, theme, notes lock) plus the menubar items. Boot

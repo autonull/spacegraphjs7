@@ -2,6 +2,7 @@ import type { RendererViewport } from '@spacegraphjs/renderer';
 import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import { createShellApp } from './shell-app';
 import { createPtySession } from './pty-app';
+import { ptyAuth, ptyEndpoint } from './pty-endpoint';
 import type { TermSession } from './session';
 import { bootBanner, duplicateSettingsOf, savedTermOf, type MakeDef, type TermDef } from './layout';
 import { wall, type Profile, type SavedTerm } from './workspace';
@@ -263,8 +264,7 @@ export const createTerms = (host: TermsHost): Terms => {
     const restoreLayout = (saved: readonly SavedTerm[]): void => {
         if (!host.space()) return;
         const keep = new Set(saved.map((entry) => entry.key));
-        for (const def of [...defs])
-            if (!keep.has(def.key)) removeTerminal(def.key, false);
+        for (const def of [...defs]) if (!keep.has(def.key)) removeTerminal(def.key, false);
         for (const entry of saved) {
             const def = defOf(entry.key);
             if (def) applySaved(def, entry);
@@ -375,11 +375,15 @@ export const createTerms = (host: TermsHost): Terms => {
 
     /** The host's shell name, when its health endpoint answers. */
     const probePty = async (): Promise<boolean> => {
+        const endpoint = ptyEndpoint(location.search, location.origin);
         // A cold `pnpm run dev` starts the PTY host (tsx + node-pty) beside
         // Vite; the first probe can easily beat it. Retry briefly.
         for (let attempt = 0; attempt < 5; attempt += 1) {
             try {
-                const res = await fetch('/pty-health', { signal: AbortSignal.timeout(1200) });
+                const res = await fetch(`${endpoint.http}/pty-health`, {
+                    headers: ptyAuth(endpoint.token),
+                    signal: AbortSignal.timeout(1200),
+                });
                 if (res.ok) {
                     const body = (await res.json().catch(() => undefined)) as
                         { shell?: unknown } | undefined;

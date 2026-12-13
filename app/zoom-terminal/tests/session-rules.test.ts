@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cwdFromOsc7, reapable } from '../server/session-rules';
+import { bearerToken, cwdFromOsc7, handshakeToken, reapable } from '../server/session-rules';
 
 const TTL = 60_000;
 const MAX = 8;
@@ -40,6 +40,30 @@ describe('reapable', () => {
                 MAX,
             ),
         ).toEqual(['b', 'a']);
+    });
+});
+
+describe('handshakeToken', () => {
+    it('reads the token offered after zt', () => {
+        expect(handshakeToken('zt,abc')).toBe('abc');
+        expect(handshakeToken(' zt , abc ')).toBe('abc');
+    });
+
+    it('rejects a list without zt or without a token', () => {
+        expect(handshakeToken(undefined)).toBeUndefined();
+        expect(handshakeToken('zt')).toBeUndefined();
+        expect(handshakeToken('abc,zt')).toBeUndefined();
+    });
+});
+
+describe('bearerToken', () => {
+    it('reads a bearer header', () => {
+        expect(bearerToken('Bearer abc')).toBe('abc');
+    });
+
+    it('rejects another scheme or none', () => {
+        expect(bearerToken(undefined)).toBeUndefined();
+        expect(bearerToken('Basic abc')).toBeUndefined();
     });
 });
 

@@ -514,6 +514,33 @@ the frames it syncs. The capability list gains `notifications`.
 - Remaining from P4's gate: chrome sync at 25 windows (`__zt.stats`)
   and the light-theme minimap shot; both wait for Phase 7.
 
+**2026-12-13 — P7 batch 1 landed: one host URL and a launch token.**
+`src/pty-endpoint.ts` (51 lines): `?host=` takes `host[:port]` or a full
+`ws`/`https` URL (its path is kept), and the default stays the dev proxy;
+`?token=` rides the WebSocket handshake as the `zt`-then-token
+subprotocol and the health `Authorization` header. `server/pty-host.ts`
+binds `ZOOM_TERMINAL_PTY_HOST` (127.0.0.1 by default) and, with
+`ZOOM_TERMINAL_PTY_TOKEN`, gates the handshake and health/stats (401
+without it) and accepts its page's origin; without a token the
+local-origin rule stays. `server/session-rules.ts` gains
+`handshakeToken`/`bearerToken`.
+
+- Unit: 108/108 in 22 files (`tests/pty-endpoint.test.ts`; token cases
+  in `tests/session-rules.test.ts`). `tests/sidecar.spec.ts` spawns a
+  second host on 5191 with a token and a fresh browser context: health
+  answers 401 without it, a tokenless WebSocket is refused, and the page
+  types `SIDECAR_MARKER` over the token handshake.
+- Full e2e: 98/98 at one worker in 9.5 min, no `Page crashed`.
+- App source: 51 files / 9,382 lines; server 647 across 4 files;
+  `main.ts` 810. P7 batch 1 added no `main.ts` line.
+- Remaining P7: the Tauri/PWA shell (hotkey summon, native
+  notifications, tray, a workspace per window) and its shell smoke. No
+  new package for one app; `node-pty` still never enters the browser
+  entrypoint.
+- Deviation: a `?host=` without `?token=` still dials the sidecar, but a
+  token-protected host refuses the browser origin it does not know. The
+  token is required beyond loopback, and the README says so.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
@@ -1185,16 +1212,21 @@ first one; nothing reads them yet.
   ask, one hidden notice and none while visible; `attach.spec` asserts the
   live region; the palette keyboard path stays in `palette.spec`.
 
-### P7 — Desktop shell (M/L)
+### P7 — Host URL, token and desktop shell (M/L) — batch 1 done
 
-- First a host URL and a launch token (`?host=`, token in the
-  handshake) so the page can point at a sidecar or a remote host; the
-  PTY host stays loopback by default.
-- Then a Tauri/PWA shell: global hotkey summon, native notifications,
-  tray, and a workspace per window. `node-pty` never enters a browser
-  entrypoint.
-- Gate: sidecar handshake test; shell smoke; no new package for one
-  app.
+- Landed: `src/pty-endpoint.ts` reads `?host=` and `?token=`; the token
+  rides the WebSocket handshake (`zt`, then the token) and the health
+  header. `server/pty-host.ts` binds `ZOOM_TERMINAL_PTY_HOST` (loopback
+  default) and, with `ZOOM_TERMINAL_PTY_TOKEN`, gates every handshake
+  and health/stats. The default page still uses the dev proxy.
+- Remaining: the Tauri/PWA shell — global hotkey summon, native
+  notifications, tray, and a workspace per window. `node-pty` never
+  enters a browser entrypoint.
+- Gate met: `tests/sidecar.spec.ts` boots a token sidecar, proves the
+  401 health, the refused tokenless handshake and a typed remote shell;
+  `tests/pty-endpoint.test.ts` pins the URL forms. The shell smoke
+  waits for the shell.
+- No new package for one app.
 
 ## Growth: SpaceGraph packages and the zooming-UI methodology
 
@@ -1302,7 +1334,8 @@ additive; the card-kind table stays app-local.
 | 5       | P4 annotations + send line; glyph labels; minimap theme — landed             | glyph shot; notes/workspace e2e; chrome budget still owed |
 | 6       | P5 snap + undo + focus/back — landed                                         | snap/undo/back e2e; head fix at every zoom                |
 | 7       | P6 notifications + a11y; global find in the palette — landed                 | hidden-tab notice; listbox/keyboard path; live mirror     |
-| 8–9     | P7 host URL/token, then desktop shell                                        | handshake; shell smoke                                    |
+| 8       | P7 host URL/token — landed                                                   | sidecar handshake; 401 without token                      |
+| 9       | P7 desktop shell                                                             | shell smoke; hotkey/tray/native notices                   |
 
 Cleanup runs inside these sessions, not as a track of its own: 3.6
 with P0/P5, 3.9 with P4, 4.2–4.4 and 4.6–4.8 with the module that
@@ -1437,11 +1470,14 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 
 ## Next session — start here
 
-- Sessions 1–6 are done (P0–P6). P6 landed `notify.ts`, the a11y
-  pass and item 21. Session 7 is P7: first the host URL and a launch
-  token (`?host=`, token in the handshake), then the Tauri/PWA shell. Do
-  not start with a seam sweep; the seam groups land with the modules
-  that need them.
+- Sessions 1–6 are done (P0–P6), and P7 batch 1 (host URL/token) is
+  done. The next session is the P7 desktop shell: a Tauri/PWA shell with
+  a global hotkey summon, native notifications, a tray and a workspace
+  per window; the shell smoke gates it. Do not start with a seam sweep;
+  the seam groups land with the modules that need them.
+- Read the P7 deviation first: a `?host=` without `?token=` still dials
+  the sidecar, but a token-protected host refuses an unknown browser
+  origin. Beyond loopback the token is required, not optional.
 - P4 leaves two gate items for Phase 7: chrome sync at 25 windows
   (`__zt.stats`) and the light-theme minimap shot. Item 21 is closed by
   P6.
@@ -1449,14 +1485,15 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
   and keeps its closed-stack entry; a pinned note's screen box is not
   restored (the widget owns it); the camera stack is 20 frames and not
   persisted. Fix one only with a user report.
-- `main.ts` is 810 after P6 (`notify` mount, announce seam, capability;
-  the band listener left). The ≤500 budget still waits: P7 should move
-  sidecar/desktop host config into modules rather than spread it further.
+- `main.ts` is 810 after P7 batch 1 (unchanged from P6: the endpoint
+  module owns the host/token config). The ≤500 budget still waits: the
+  shell should move desktop host config into modules rather than spread
+  it further.
 - Crash triage still owes one `--disable-gpu` run with per-worker servers
   and RSS/fd/child counts; keep `workers: 1` until it names a cause.
 - Re-run `__zt.stats()` only when P4/P6 or Phase 7 needs fresh
   numbers; the Phase 0 numbers close 14–17 and the find trigger.
-- E2E runs one worker (9.1 min, 97 tests). Do not edit source while
+- E2E runs one worker (9.5 min, 98 tests). Do not edit source while
   it runs: Vite reloads every page and the run fails.
 - The renderer page crash is still open: `workers: 1` is a measured
   mitigation; a cause and fix are owed before two files run again.
@@ -1466,7 +1503,7 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
   suite owns the port and kills the tab's sockets mid-run.
 - `app/zoom-terminal/shots/` is gitignored (the proof captures live
   there); `TODO.daemon.md` at the root is untracked and pre-existing.
-- Carried into `TODO12.md`: P7 and the growth register.
+- Carried into `TODO12.md`: P7's desktop shell and the growth register.
 - P1 leaves the theme hint (`zoom-terminal:theme`) beside the document:
   the inline boot script paints it before the modules load, and
   `workspace.setTheme` writes both. Do not remove it without moving that

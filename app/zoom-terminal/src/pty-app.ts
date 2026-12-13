@@ -1,6 +1,7 @@
 import type { TerminalTuiApp, TerminalTuiCell } from 'spacegraphjs/terminal';
 import { terminalTuiApplicationCursorSequence, terminalTuiPaste } from 'spacegraphjs/terminal';
 import { sequenceForShortcut } from './keys';
+import { ptyEndpoint, ptyProtocols } from './pty-endpoint';
 import type { PtyHostMessage, PtyScreenMessage, ScreenCause } from './pty-protocol';
 import { createScreenEmitter, type TermSession } from './session';
 import { parseJson } from '@spacegraphjs/renderer';
@@ -133,7 +134,9 @@ export const createPtySession = (
         emitter.notify('exit');
     };
 
-    const url = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/pty`;
+    const endpoint = ptyEndpoint(location.search, location.origin);
+    const url = endpoint.ws;
+    const protocols = ptyProtocols(endpoint.token);
     const send = (msg: Record<string, unknown>): void => {
         if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
     };
@@ -230,7 +233,7 @@ export const createPtySession = (
     };
 
     const connect = (attachId?: string): void => {
-        const socket = new WebSocket(url);
+        const socket = new WebSocket(url, [...protocols]);
         ws = socket;
         socket.addEventListener('open', () => {
             if (ws !== socket) return;

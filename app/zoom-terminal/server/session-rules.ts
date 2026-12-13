@@ -35,3 +35,13 @@ export const cwdFromOsc7 = (data: string): string | undefined => {
         return undefined;
     }
 };
+
+/** The token a WebSocket handshake offers after `zt`, when any. */
+export const handshakeToken = (protocols: string | undefined): string | undefined => {
+    const parts = protocols?.split(',').map((part) => part.trim()) ?? [];
+    return parts[0] === 'zt' ? parts[1] : undefined;
+};
+
+/** The bearer token an HTTP request presents, when it presents one. */
+export const bearerToken = (authorization: string | undefined): string | undefined =>
+    authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length).trim() : undefined;
