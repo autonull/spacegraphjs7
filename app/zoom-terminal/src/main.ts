@@ -91,6 +91,24 @@ const projectWorld = (point: readonly [number, number, number]) => renderer.proj
 const setFocused = (key: string | undefined): void => focus.set(key);
 const focusedKey = (): string | undefined => focus.key();
 
+/** The one host seam object every mount spreads beside its own config. */
+const seams = {
+    defs: (): readonly TermDef[] => terms.defs,
+    defOf: (key: string): TermDef | undefined => terms.defOf(key),
+    focusedKey,
+    setFocused,
+    status,
+    space: () => space,
+    reproject: (): void => reproject(),
+    fitAll: (): void => camera.fitAll(),
+    fitTerminal: (key: string): void => camera.fitTerminal(key),
+    fitPanel: (key: string): void => camera.fitPanel(key),
+    fitNote: (key: string): void => camera.fitNote(key),
+    settled: (): void => settleLayout(),
+    saveLayout: (): void => saveLayout(),
+    relayout: (): void => relayout(),
+};
+
 /** Run an action on the focused window; say what needs one when none is focused. */
 const withFocused = (action: string, fn: (key: string) => void): void => {
     const key = focusedKey();
@@ -102,17 +120,12 @@ const withFocused = (action: string, fn: (key: string) => void): void => {
 const linkHover = mountLinkHover({ snapshotOf, reproject: () => reproject() });
 
 const terms = createTerms({
-    space: () => space,
+    ...seams,
     wireScreen: (def) => focus.wireScreen(def),
-    setFocused,
     syncChrome: () => {
         frames?.syncChrome();
         modeChip.paint();
     },
-    saveLayout: () => saveLayout(),
-    status,
-    fitTerminal: (key) => fitTerminal(key),
-    relayout: () => relayout(),
     viewport: () => renderer.getViewport?.(),
     onRemoved: (key) => {
         worldRects.delete(key);
@@ -153,9 +166,8 @@ const worldRects = new Map<string, Rect>();
 let mounted = false;
 
 const projection = mountProjection({
-    defs: () => terms.defs,
+    ...seams,
     snapshotOf,
-    focusedKey,
     hoverLinkOf: linkHover.of,
     // Satellites and frames are ordinary graph nodes in this same projection.
     extraNodes: (list) => [
@@ -254,8 +266,8 @@ const overChrome = (point: { x: number; y: number }): boolean =>
 
 /** The docked-plate host both satellites share (panel, keyboard). */
 const dockedHost = {
+    ...seams,
     stage,
-    defOf,
     termSize: (def: TermDef) => ({
         width: def.columns * cellWidth(def.scale),
         height: def.rows * cellHeight(def.scale),
@@ -269,9 +281,6 @@ const dockedHost = {
     onNodePointerDown,
     onNodeClick,
     fit: (key: string) => fitPanel(key),
-    status,
-    settled: settleLayout,
-    reproject,
 };
 
 const satellites = createSatellites({
@@ -305,8 +314,8 @@ const tint = (percent: number): string =>
 
 /** Selection + IME surfaces (see overlays.ts); all geometry stays with the host. */
 const overlays = mountOverlays({
+    ...seams,
     stage,
-    defOf,
     focusedDef: () => {
         const key = focusedKey();
         return key ? defOf(key) : undefined;
@@ -329,6 +338,7 @@ const overlays = mountOverlays({
 
 /** Find-in-terminal over kept history (see find.ts); geometry stays with the host. */
 const find = mountFind({
+    ...seams,
     bar: el('findbar'),
     input: el<HTMLInputElement>('find-input'),
     count: el('find-count'),
@@ -336,15 +346,12 @@ const find = mountFind({
     prevButton: el('find-prev'),
     nextButton: el('find-next'),
     closeButton: el('find-close'),
-    defOf,
-    focusedKey,
     screenLines: linesOf,
     cellWorldRect,
     tint,
     cancelRename: () => bars.cancelRename(),
     repaint: () => paintOverlays(),
     focusIme: () => overlays.focusIme(),
-    status,
 });
 
 /** Repaint the screen-space overlays: selection, find matches, IME caret. */
@@ -352,16 +359,14 @@ const paintOverlays = (): void => overlays.paintOverlays(find.paintMatches);
 
 /** Focus, broadcast, frame status and screen wiring (see focus.ts). */
 const focus = mountFocus({
-    defOf,
+    ...seams,
     terms,
-    space: () => space,
     overlays,
     find,
     frames: () => frames,
     reproject,
     repaint: paintOverlays,
     broadcastEl: el('broadcast'),
-    status,
 });
 
 const addNote = (): void => notes?.add(camera.centre());
@@ -370,18 +375,15 @@ const addNote = (): void => notes?.add(camera.centre());
 // Rename prompt + shortcut help: transient screen-space tools like find.
 
 const bars = mountBars({
+    ...seams,
     bar: el('renamebar'),
     input: el<HTMLInputElement>('rename-input'),
     okButton: el('rename-ok'),
     cancelButton: el('rename-cancel'),
     helpBar: el('helpbar'),
     helpToggle: el('help-toggle'),
-    defOf,
-    focusedKey,
     closeFind: () => find.close(),
     focusIme: () => overlays.focusIme(),
-    settled: settleLayout,
-    status,
 });
 
 const adjustFont = (step: number): void =>
@@ -390,20 +392,15 @@ const adjustFont = (step: number): void =>
 let palette: Palette | undefined;
 
 const commands = createCommands({
-    defOf,
-    focusedKey,
-    setFocused,
-    status,
-    overlays,
+    ...seams,
     terms,
+    overlays,
     find,
     bars,
     panel: satellites,
     keyboard: keyboards,
     adjustFont,
     addNote,
-    fitAll,
-    fitTerminal,
     toggleBroadcast: () => focus.toggleBroadcast(),
     noteText: (key) => notes?.textOf(key),
     palette: { open: () => palette?.open() },
@@ -411,36 +408,30 @@ const commands = createCommands({
 
 const shortcuts = mountShortcuts(
     {
-        defOf,
-        focusedKey,
+        ...seams,
+        terms,
         broadcastOn: () => focus.broadcastOn(),
         focusedDefs: () => focus.focusedDefs(),
-        setFocused,
         controllerOf,
         keyAtPointer,
         inFrameChrome: (clientX, clientY) => {
             const point = worldAt(clientX, clientY);
             return point ? overChrome(point) : false;
         },
-        status,
         overlays,
-        terms,
         bars,
     },
     commands,
 );
 
 palette = mountPalette({
+    ...seams,
     root: el('palette'),
     input: el<HTMLInputElement>('palette-input'),
     list: el('palette-list'),
     commands: commands.entries,
-    defs: () => terms.defs,
     linesOf,
     notes: () => notes,
-    setFocused,
-    fitTerminal,
-    fitNote,
     focusIme: () => overlays.focusIme(),
 });
 
@@ -464,29 +455,23 @@ mountPointer({
 // Frames host
 
 const frames = mountFrameHost({
+    ...seams,
+    terms,
     stage,
     renderer,
     colors: CHROME,
     fontFamily: THEME.fontFamily,
     // Frame stacking order, mirroring projection: terminals by z, notes last.
     keys: () => [...zAsc(terms.defs).map((def) => def.key), ...(notes?.keys() ?? [])],
-    defOf,
     statusOf: (key) => focus.statusOf(key),
     worldRectOf: (key) => notes?.rectOf(key) ?? worldRects.get(key),
     pxPerUnit,
     worldAt,
-    space: () => space,
     notes: () => notes,
-    terms,
     shortcuts,
     satellites,
     keyboards,
-    setFocused,
-    fitPanel,
-    relayout,
-    saveLayout,
     syncChrome: () => frames.syncChrome(),
-    status,
 });
 
 // ---------------------------------------------------------------------------
@@ -556,25 +541,19 @@ const boot = async (): Promise<void> => {
     const notice = wall.notice();
     if (notice) status(notice);
     installApi({
+        ...seams,
+        terms,
         renderer,
-        space: () => space,
         metaframes: () => metaframes.active(),
         notes: () => notes,
-        terms,
         satellites,
         keyboards,
         bars,
         shortcuts,
         overlays,
         frames,
-        focusedKey,
-        defOf,
         statusOf: (key) => focus.statusOf(key),
-        setFocused,
         settleLayout,
-        fitAll,
-        fitTerminal,
-        fitPanel,
         addNote,
         wall,
         workspaceMenu,

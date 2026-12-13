@@ -364,6 +364,30 @@ Enter, Esc and a click-outside close.
   and reports through `status`, so no row needs disabling yet.
 - Full e2e: 87/87 at one worker in 8.7 min, no `Page crashed`.
 
+**2026-12-13 — P2 batch 3 landed: one seam object in `main.ts`.**
+`main.ts` builds one `seams` object (15 fields: `defs`, `defOf`,
+`focusedKey`, `setFocused`, `status`, `space`, `reproject`, `fitAll`,
+`fitTerminal`, `fitPanel`, `fitNote`, `settled`, `saveLayout`,
+`relayout`) and every mount spreads it beside its own config.
+
+- Net: `main.ts` 599 → 578 (−21). The target ≤500 is **not met**: the
+  remaining 78 lines are module config (elements, action closures,
+  per-module callbacks), not repeated seams. The survey's ~300 net
+  assumed all 20 host types would convert; only the seam slice moved.
+- The early seam object uses arrows for later bindings (`camera`,
+  `settleLayout`), so it can sit before `terms` and serve every mount;
+  `createTerms` and the palette spread it too.
+- App source: 46 files / 8,108 lines (`main.ts` 578). No new module.
+- Unit 83/83; root typecheck clean. First full e2e after the seams:
+  86/87 in 8.3 min. `persistence.spec.ts:91` failed its
+  `waitForTimeout(1000)` before python3 printed; the same test passed
+  isolated in 9.7 s. Hardened that test to poll `>>>` (5 s) before and
+  after duplicate/reload, so the fixed wait no longer gates a slower
+  spawn. `persistence.spec.ts` 6/6 green; full suite 87/87 in 8.3 min.
+- Carried: the `main.ts ≤500` budget now needs host config to move
+  into modules (P4/P5), not another main-only spread. Record the next
+  measurement there before promising the number.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
@@ -947,7 +971,7 @@ phase is a refactor-only commit.
 Profiles are in the document shape and stay empty until P3 saves the
 first one; nothing reads them yet.
 
-### P2 — Command table and palette (M) — batches 1–2 done, seams remain
+### P2 — Command table and palette (M) — batches 1–3 done, main budget remains
 
 - `src/commands.ts`: one entry per action (`id`, label, keys, chord,
   run). The router, help card, README guard and palette derive from it.
@@ -958,9 +982,11 @@ first one; nothing reads them yet.
   `#` world notes, `?` text in all windows. Text streams per window on
   demand, no cache, no server search. `when?` stays deferred until a
   row must render disabled.
-- Remaining: one `seams` object in `main.ts`, passed as `{...seams, …}`
-  to each mount; module-specific config stays separate. Target
-  `main.ts` ≤500.
+- Landed: one `seams` object in `main.ts`, spread by every mount;
+  module-specific config stays separate.
+- Remaining: `main.ts` is 578, not ≤500. The last 78 lines are module
+  config, so the budget moves into P4/P5 with those modules; record a
+  new measurement there before promising 500.
 - Gate: unit tests for command matching; e2e palette jump, digest and
   find; help card and README still agree. Landed: 83 unit tests,
   `tests/palette.spec.ts`.
