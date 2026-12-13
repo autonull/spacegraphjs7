@@ -221,6 +221,32 @@ const main = async (): Promise<void> => {
         await page.waitForTimeout(800);
         await snap(page, resolve(out, '12-keyboard.png'));
 
+        // The light scheme in the friendly theme with the minimap on: its
+        // backdrop follows the live theme switch, and unread windows ride
+        // the same thumbnail pass as accent dots (P4's owed shot).
+        const light = await browser.newPage({
+            viewport: { width: 1600, height: 1000 },
+            colorScheme: 'light',
+            deviceScaleFactor: 2,
+        });
+        await light.goto(URL);
+        await readyOf(light, 20_000);
+        await light.evaluate(() => {
+            (document.getElementById('minimap-toggle') as HTMLButtonElement).click();
+            (document.getElementById('theme-friendly') as HTMLButtonElement).click();
+            window.__zt.fitAll();
+        });
+        await light.waitForTimeout(1200);
+        const lightState = await light.evaluate(() => ({
+            theme: document.documentElement.dataset['theme'],
+            minimap: document.getElementById('minimap-toggle')?.getAttribute('aria-pressed'),
+            light: matchMedia('(prefers-color-scheme: light)').matches,
+        }));
+        if (lightState.theme !== 'friendly' || lightState.minimap !== 'true' || !lightState.light)
+            throw new Error(`light minimap shot state: ${JSON.stringify(lightState)}`);
+        await snap(light, resolve(out, '13-minimap-light.png'));
+        await light.close();
+
         await browser.close();
         if (errors.length) {
             console.error('page errors:\n' + errors.join('\n'));

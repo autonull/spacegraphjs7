@@ -140,6 +140,8 @@ export const createDocked = (cfg: DockedConfig): Docked => {
                 ...cfg.plateOf(def),
                 width: rect.width,
                 height: rect.height,
+                // Square chrome: the app's plates carry no rounded border.
+                radius: 0,
                 colors: cfg.colors,
                 fontFamily: cfg.fontFamily,
                 // Parked by projection, never core-dragged: the plate head

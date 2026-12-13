@@ -18,9 +18,9 @@ describe('chrome themes', () => {
         expect(theme.SURFACE.noteShadow).toBe('none');
     });
 
-    test('friendly softens note cards and the border token', async () => {
+    test('friendly warms the borders but keeps square notes', async () => {
         const theme = await load('friendly');
-        expect(theme.SURFACE.noteRadius).toBe('10px');
+        expect(theme.SURFACE.noteRadius).toBe('0');
         expect(theme.SURFACE.noteShadow).toContain('rgb');
         expect(theme.SURFACE.line).toBe('#3b4553');
     });
@@ -29,7 +29,7 @@ describe('chrome themes', () => {
         const theme = await load('minimal');
         const before = theme.CHROME.line;
         const next = theme.applyTheme('friendly');
-        expect(theme.SURFACE.noteRadius).toBe('10px');
+        expect(theme.SURFACE.noteRadius).toBe('0');
         expect(theme.CHROME.line).not.toBe(before);
         expect(theme.CHROME.line).toBe('#3b4553');
         expect(theme.THEME).toBe(next);

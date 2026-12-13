@@ -114,6 +114,8 @@ a JSON array: `?program=/usr/bin/python3&args=["-u"]`. A custom program that
 sets a window title (an editor naming its file) names the window head too —
 until you rename it yourself; a manual rename always wins. Plain shell
 windows keep their given names (shells like fish retitle on every prompt).
+`?program`/`?args` fill the first window only when the saved entry has no
+command; a saved custom program wins, and a reload does not re-apply them.
 
 **Host URL and token.** `?host=127.0.0.1:5191` points the page at a
 sidecar host (a full `ws://`/`https://` URL works too), and
@@ -218,7 +220,7 @@ readers.
 `minimal` is the base: one hairline palette and no dedicated chrome texture.
 Pick `friendly` from the **Theme** menu for warmer surfaces, translucent
 top-to-bottom gradients on the header, pulldowns and transient bars, softer
-borders, 12px blur on floating chrome, rounded notes, and one-shot blur-in
+borders, 12px blur on floating chrome, square notes, and one-shot blur-in
 entries for bars and pinned notes. The switch applies live — CSS, canvas
 tokens, frame heads, plates and note cards update together, with no reload.
 Both keep the same layout and motion rules. The friendly variation adds no
@@ -230,10 +232,12 @@ it from the menu makes it the saved choice.
 The bottom-right corner carries the core minimap: a thumbnail of the whole
 wall with a viewport rectangle. Drag it to pan the camera, scroll over it
 to zoom, double-click it to fit everything, or `×` it down to a `Map` chip
-(click the chip to bring it back). **View → Minimap** opts in and remembers
-the choice across reloads — it costs a second scene pass per throttled tick,
-so it stays off until asked for. Camera fits (dive, fit-all, focus chords)
-glide; under a reduced-motion preference they land instantly.
+(click the chip to bring it back). Its backdrop follows the live theme
+switch, and unread windows ride the same thumbnail pass as accent dots.
+**View → Minimap** opts in and remembers the choice across reloads — it
+costs a second scene pass per throttled tick, so it stays off until asked
+for. Camera fits (dive, fit-all, focus chords) glide; under a
+reduced-motion preference they land instantly.
 
 ## Reading the wall at a glance
 

@@ -128,7 +128,7 @@ const surfaceOf = (tokens: DesignTokens, friendly: boolean): Surface => ({
     line: tokens.colors.border,
     text: tokens.colors.foreground,
     accent: tokens.colors.selection,
-    noteRadius: friendly ? '10px' : '0',
+    noteRadius: '0',
     noteShadow: friendly
         ? pick('0 10px 28px rgb(0 0 0 / 10%)', '0 12px 34px rgb(0 0 0 / 22%)')
         : 'none',

@@ -137,10 +137,10 @@ export const barKeys = (
 /** A font scale as its chrome label: two decimals and the × glyph. */
 export const scaleLabel = (scale: number): string => `${scale.toFixed(2)}×`;
 
-/** Set an aria-pressed toggle to `pressed`; menu checkboxes mirror aria-checked. */
+/** Set an aria-pressed toggle to `pressed`; menu items mirror aria-checked. */
 export const setPressed = (el: HTMLElement, pressed: boolean): void => {
     el.setAttribute('aria-pressed', String(pressed));
-    if (el.getAttribute('role') === 'menuitemcheckbox')
+    if (el.getAttribute('role')?.startsWith('menuitem'))
         el.setAttribute('aria-checked', String(pressed));
 };
 

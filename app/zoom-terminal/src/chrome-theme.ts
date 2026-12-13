@@ -1,4 +1,5 @@
 import { chromeTheme, type ChromeTheme } from './theme';
+import { setPressed } from './util';
 import { wall } from './workspace';
 
 /**
@@ -21,11 +22,8 @@ export const mountChromeTheme = (host: ChromeThemeHost) => {
     };
 
     const paint = (): void => {
-        for (const [name, item] of Object.entries(items)) {
-            const checked = name === chromeTheme();
-            item.setAttribute('aria-checked', String(checked));
-            item.setAttribute('aria-pressed', String(checked));
-        }
+        for (const [name, item] of Object.entries(items))
+            setPressed(item, name === chromeTheme());
     };
 
     /** Show a theme live: the document, the stylesheet and the menu follow. */
