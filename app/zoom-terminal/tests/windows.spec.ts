@@ -29,6 +29,23 @@ test('the zoom-to head button frames without opening the control panel', async (
     await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
 });
 
+test('a zoomed-out window keeps its head reachable', async ({ page }) => {
+    // Below the glyph band the head hides, but the frame (and its areas)
+    // must stay live: hover reveals the buttons, and close still works.
+    await page.evaluate(() => {
+        const vp = window.__zt.renderer.getViewport();
+        if (vp) window.__zt.renderer.setViewport({ zoom: 0.2, center: vp.center });
+    });
+    await page.waitForTimeout(400);
+    const close = await framePointOf(page, 'build', 'close');
+    await page.mouse.move(close.x, close.y);
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.__zt.frameHover())).toMatchObject({ key: 'build' });
+    await page.mouse.click(close.x, close.y);
+    await page.waitForTimeout(400);
+    expect((await zt(page, 'defs')).map((def) => def.key)).not.toContain('build');
+});
+
 test('clicking an overlapped terminal raises its whole window band', async ({ page }) => {
     const buildBox = await page.evaluate(() => window.__zt.screenBox('build'));
     const shellHead = await framePointOf(page, 'shell', 'head');

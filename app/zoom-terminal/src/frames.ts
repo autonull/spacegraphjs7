@@ -177,12 +177,6 @@ const leftItemsOf = (def: TermDef | undefined, status: FrameStatus) =>
           ]
         : [];
 
-/** The glyph band: one short title and the unread/busy dot, no buttons. */
-const glyphItemsOf = (status: FrameStatus) =>
-    status.unread || status.busy
-        ? [chip('activity', status.unread ? '●' : '○', status.unread ? 'accent' : 'muted')]
-        : [];
-
 const shortTitle = (title: string): string =>
     title.length > 16 ? `${title.slice(0, 15)}…` : title;
 
@@ -315,16 +309,16 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
 
     const buildSpec = (key: string, index: number): RenderNode | undefined => {
         const band = host.band();
-        // At dot the window is its content only; the frame draws nothing.
-        if (band === 'dot') return undefined;
         const rect = host.worldRectOf(key);
         if (!rect) return undefined;
         const def = host.defOf(key);
         const status = host.statusOf(key);
         const title = def?.title ?? key.replace(NOTE_PREFIX, 'note ');
-        // At glyph the head always shows, but only as a short title + dot.
+        // At glyph the head stays visible as a short title and full actions;
+        // at dot a window keeps its frame (and every hit area), and the head
+        // reveals on hover or focus like the core's own chrome.
         const glyph = band === 'glyph';
-        const pip = glyph ? undefined : pipOf(def, status);
+        const pip = pipOf(def, status);
         return {
             id: frameId(key),
             kind: 'frame',
@@ -342,10 +336,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 alwaysHead: glyph || !def,
                 fontFamily: host.fontFamily,
                 colors: host.colors,
-                left: glyph ? glyphItemsOf(status) : leftItemsOf(def, status),
-                right: glyph
-                    ? []
-                    : rightItemsOf(def, status, def ? undefined : host.noteTargetOf(key)),
+                left: leftItemsOf(def, status),
+                right: rightItemsOf(def, status, def ? undefined : host.noteTargetOf(key)),
                 ...(pip ? { pip } : {}),
             },
         };
