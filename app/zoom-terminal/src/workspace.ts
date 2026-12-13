@@ -113,6 +113,27 @@ const INDEX_KEY = 'zoom-terminal:workspaces';
 const docKey = (slug: string): string => `zoom-terminal:workspace:${slug}`;
 /** The theme hint the inline boot script reads before this module loads. */
 export const THEME_HINT = 'zoom-terminal:theme';
+/** The wall this window pinned; a switch rewrites it before the reload. */
+const WALL_KEY = 'zoom-terminal:wall';
+
+/** The wall this window shows: its saved pin, else the index's last used. */
+const pinnedSlug = (slugs: readonly string[]): string | undefined => {
+    try {
+        const pinned = sessionStorage.getItem(WALL_KEY);
+        return pinned && slugs.includes(pinned) ? pinned : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
+/** Pin this window to a wall: a reload keeps it, a new window does not. */
+const pinSlug = (slug: string): void => {
+    try {
+        sessionStorage.setItem(WALL_KEY, slug);
+    } catch {
+        // Storage can be blocked: the window falls back to the last used wall.
+    }
+};
 
 /** A stored value, with `null` (an absent key) read as absent. */
 const storedValue = (key: string): unknown => {
@@ -471,17 +492,25 @@ export const createWorkspace = (): Workspace => {
             current: SEED_SLUG,
             slugs: [SEED_SLUG],
         };
+        const pinned = pinnedSlug(index.slugs);
         const selected =
-            wanted !== undefined && index.slugs.includes(wanted) ? wanted : index.current;
+            wanted !== undefined && index.slugs.includes(wanted)
+                ? wanted
+                : (pinned ?? index.current);
         if (wanted !== undefined && selected !== wanted)
             notice = `no workspace ${wanted} — ${selected}`;
+        // Only an explicit URL moves the last used wall: a pinned reload
+        // keeps this window where it was without moving other windows.
         const next: WorkspaceIndex =
-            selected === index.current ? index : { current: selected, slugs: index.slugs };
+            wanted !== undefined && selected === wanted && selected !== index.current
+                ? { current: selected, slugs: index.slugs }
+                : index;
         // The selection persists, so drop the param: a later switch sticks
         // instead of a stale URL pulling the boot back on every load.
         if (wanted !== undefined && selected === wanted) cleanWorkspaceParam();
         // The index lands with the first document: a URL boot needs it.
         if (next !== index || storedIndex === undefined) storeJson(INDEX_KEY, next);
+        pinSlug(selected);
         const stored = documentOf(storedValue(docKey(selected)));
         if (stored) return { slug: selected, doc: stored, index: next };
         // No document yet: the wall starts from the seed wall.
@@ -525,6 +554,7 @@ export const createWorkspace = (): Workspace => {
         // A copy shares its wall, never a live shell: session ids drop.
         storeJson(docKey(slug), { ...current.doc, name: label, sessions: {} });
         storeJson(INDEX_KEY, { current: slug, slugs: [...current.index.slugs, slug] });
+        pinSlug(slug);
         hintTheme(current.doc.theme);
         stop();
         return slug;
@@ -537,6 +567,7 @@ export const createWorkspace = (): Workspace => {
             : [...current.index.slugs, SEED_SLUG];
         storeJson(docKey(SEED_SLUG), seedDocument());
         storeJson(INDEX_KEY, { current: SEED_SLUG, slugs });
+        pinSlug(SEED_SLUG);
         hintTheme('minimal');
         stop();
     };
@@ -548,6 +579,7 @@ export const createWorkspace = (): Workspace => {
         const slug = freeSlug(slugOf(doc.name), new Set(current.index.slugs));
         storeJson(docKey(slug), { ...doc, sessions: {} });
         storeJson(INDEX_KEY, { current: slug, slugs: [...current.index.slugs, slug] });
+        pinSlug(slug);
         hintTheme(doc.theme);
         stop();
         return true;
@@ -601,6 +633,7 @@ export const createWorkspace = (): Workspace => {
             if (!current.index.slugs.includes(slug)) return false;
             flush();
             storeJson(INDEX_KEY, { current: slug, slugs: current.index.slugs });
+            pinSlug(slug);
             const target = documentOf(storedValue(docKey(slug)));
             if (target) hintTheme(target.theme);
             stop();

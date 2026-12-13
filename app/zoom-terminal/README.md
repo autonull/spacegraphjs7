@@ -79,6 +79,14 @@ tab's menubar says it changed in another tab until you reload it. Switching
 walls, saving a copy and importing reload the page once, so the wall boots
 exactly as it was saved.
 
+Each window pins the wall it shows, so two windows can sit on two walls:
+a switch writes the last used wall (a new window opens it), a reload keeps
+the window's own wall, and `?workspace=<name>` still selects one
+explicitly. **Workspace → Open in a new window** opens the current wall in
+a window of its own with the launch mode it had. The other-tab notice
+fires only for the same wall: a different wall in another tab is not a
+conflict.
+
 ## Run
 
 ```sh
@@ -224,8 +232,9 @@ command palette.
 The menubar groups actions in pulldowns: **Terminal** (new, duplicate,
 rename, close, reopen, save as profile, new from profile, restart,
 broadcast), **Notes** (new, read-only), **View** (fit, tile, minimap,
-notifications, install app), **Workspace** (save as, switch, reset, export,
-import) and **Theme** (minimal, friendly). The Workspace trigger carries
+notifications, install app), **Workspace** (save as, switch, reset, open
+in a new window, export, import) and **Theme** (minimal, friendly). The
+Workspace trigger carries
 the current wall's name. The `pty`/`sim` pill retries the PTY host; `?`
 opens the shortcut card. One menu opens at a time; outside presses, `Esc`
 and choosing an item close it.

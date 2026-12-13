@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { bootAt, expect, reload, test, zt } from './support';
+import { bootAt, expect, menuClick, reload, test, zt } from './support';
 
 const ready = (page: Page): Promise<unknown> =>
     page.waitForFunction(() => window.__zt?.ready === true);
@@ -34,6 +34,51 @@ test('save-as, switch and a URL boot onto the saved wall', async ({ page }) => {
     expect(await zt(page, 'workspace')).toMatchObject({ slug: 'welcome' });
     expect(await zt(page, 'workspace')).toMatchObject({ workspaces: ['welcome', 'two'] });
     expect((await zt(page, 'defs')).find((def) => def.key === 'shell')?.title).toBe('kept');
+});
+
+test('each window pins its own wall and a new window takes the last used', async ({
+    page,
+    context,
+}) => {
+    await bootAt(page, '/?mode=sim');
+    const second = await context.newPage();
+    await second.goto('/?mode=sim');
+    await ready(second);
+    expect(await zt(second, 'workspace')).toMatchObject({ slug: 'welcome' });
+
+    // This window saves a copy and reloads onto it; the other window stays.
+    await navigated(page, zt(page, 'saveWorkspaceAs', 'Two'));
+    expect(await zt(page, 'workspace')).toMatchObject({ slug: 'two' });
+    await reload(page);
+    expect(await zt(page, 'workspace')).toMatchObject({ slug: 'two' });
+
+    // The other window kept Welcome, across its own reload, with no
+    // conflict notice: the two windows show different walls.
+    expect(await zt(second, 'workspace')).toMatchObject({ slug: 'welcome' });
+    await second.reload();
+    await ready(second);
+    expect(await zt(second, 'workspace')).toMatchObject({ slug: 'welcome' });
+    await expect(second.locator('#status')).not.toContainText('changed in another tab');
+
+    // A new window takes the last used wall, not the other window's pin.
+    const third = await context.newPage();
+    await third.goto('/?mode=sim');
+    await ready(third);
+    expect(await zt(third, 'workspace')).toMatchObject({ slug: 'two' });
+    await third.close();
+    await second.close();
+});
+
+test('Open in a new window opens this wall in a window of its own', async ({ page, context }) => {
+    await bootAt(page, '/?mode=sim');
+    const opened = context.waitForEvent('page');
+    await menuClick(page, 'workspace-new-window');
+    const popup = await opened;
+    await ready(popup);
+    expect(await zt(popup, 'workspace')).toMatchObject({ slug: 'welcome' });
+    // The wall boot named itself: the new window's URL keeps the launch mode.
+    expect(await popup.evaluate(() => location.search)).toBe('?mode=sim');
+    await popup.close();
 });
 
 test('an export round trip imports a new wall', async ({ page }) => {

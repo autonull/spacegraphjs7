@@ -15,6 +15,7 @@ const UUID = '3f2c9a1e-8b7d-4c6a-9f00-1a2b3c4d5e6f';
 describe('workspace document', () => {
     beforeEach(() => {
         localStorage.clear();
+        sessionStorage.clear();
         history.replaceState(null, '', '/');
     });
 
@@ -43,6 +44,40 @@ describe('workspace document', () => {
                 data: expect.objectContaining({ pinned: true }),
             }),
         ]);
+    });
+
+    test('a window pins its wall and a reload keeps it', () => {
+        const wall = createWorkspace();
+        wall.saveAs('Two');
+        // Another window pinned Welcome: a reload boots it there and leaves
+        // the index's last used wall on Two.
+        sessionStorage.setItem('zoom-terminal:wall', 'welcome');
+        const reloaded = createWorkspace();
+        expect(reloaded.slug).toBe('welcome');
+        expect(reloaded.index()).toEqual({ current: 'two', slugs: ['welcome', 'two'] });
+    });
+
+    test('a switch pins its target for the reload and a stale pin falls back', () => {
+        const wall = createWorkspace();
+        wall.saveAs('Two');
+        const switched = createWorkspace();
+        expect(switched.slug).toBe('two');
+        expect(switched.switchTo('Welcome')).toBe(true);
+        expect(sessionStorage.getItem('zoom-terminal:wall')).toBe('welcome');
+        expect(createWorkspace().slug).toBe('welcome');
+
+        sessionStorage.setItem('zoom-terminal:wall', 'gone');
+        expect(createWorkspace().slug).toBe('welcome');
+    });
+
+    test('a URL selection overrides the pinned wall', () => {
+        createWorkspace().saveAs('Two');
+        sessionStorage.setItem('zoom-terminal:wall', 'welcome');
+        history.replaceState(null, '', '/?workspace=Two');
+        const wall = createWorkspace();
+        expect(wall.slug).toBe('two');
+        expect(location.search).toBe('');
+        expect(sessionStorage.getItem('zoom-terminal:wall')).toBe('two');
     });
 
     test('a first run seeds one welcome note and writes it once', () => {

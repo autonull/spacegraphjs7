@@ -709,6 +709,7 @@ const workspaceMenu = mountWorkspaceMenu({
     saveAsButton: el('workspace-save-as'),
     switchButton: el('workspace-switch'),
     resetButton: el('workspace-reset'),
+    newWindowButton: el('workspace-new-window'),
     exportButton: el('workspace-export'),
     importButton: el('workspace-import'),
     wall,

@@ -22,6 +22,7 @@ type WorkspaceMenuHost = {
     readonly saveAsButton: HTMLElement;
     readonly switchButton: HTMLElement;
     readonly resetButton: HTMLElement;
+    readonly newWindowButton: HTMLElement;
     readonly exportButton: HTMLElement;
     readonly importButton: HTMLElement;
     readonly wall: Workspace;
@@ -36,6 +37,8 @@ export type WorkspaceMenu = {
     reset(): void;
     exportJson(): string;
     importJson(text: string): boolean;
+    /** Open this wall in another window: each window pins its own wall. */
+    openWindow(): void;
     /** Label the trigger with the current workspace. */
     paint(): void;
 };
@@ -87,6 +90,14 @@ export const mountWorkspaceMenu = (host: WorkspaceMenuHost): WorkspaceMenu => {
         return wall.exportJson();
     };
 
+    const openWindow = (): void => {
+        host.saveNow();
+        wall.flush();
+        const url = new URL(location.href);
+        url.searchParams.set('workspace', wall.slug);
+        window.open(url, '_blank', 'noopener');
+    };
+
     const importJson = (text: string): boolean => {
         host.saveNow();
         if (!wall.importJson(text)) {
@@ -130,6 +141,7 @@ export const mountWorkspaceMenu = (host: WorkspaceMenuHost): WorkspaceMenu => {
     host.switchButton.addEventListener('click', () => start('switch'));
     host.importButton.addEventListener('click', () => start('import'));
     host.resetButton.addEventListener('click', reset);
+    host.newWindowButton.addEventListener('click', openWindow);
     host.exportButton.addEventListener('click', () => {
         const text = exportJson();
         void copyToClipboard(text).then((ok) =>
@@ -138,5 +150,5 @@ export const mountWorkspaceMenu = (host: WorkspaceMenuHost): WorkspaceMenu => {
     });
 
     paint();
-    return { saveAs, switchTo, reset, exportJson, importJson, paint };
+    return { saveAs, switchTo, reset, exportJson, importJson, openWindow, paint };
 };
