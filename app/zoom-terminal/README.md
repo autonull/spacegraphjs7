@@ -428,6 +428,7 @@ pnpm exec vitest run app/zoom-terminal/tests  # unit (repo root)
 pnpm --dir app/zoom-terminal run test:e2e    # boots pty host + vite
 pnpm --dir app/zoom-terminal run shot        # screenshots/*.png
 pnpm --dir app/zoom-terminal run render-bench  # rAF frame budget (software GL headless)
+pnpm --dir app/zoom-terminal run chrome-bench  # chrome sync at 1/9/17/25 windows (≤ 4 ms)
 ```
 
 Fresh-clone note: `node-pty` builds natively on Linux; pnpm-workspace
