@@ -3,8 +3,8 @@ import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import { createShellApp } from './shell-app';
 import { createPtySession } from './pty-app';
 import type { TermSession } from './session';
-import { bootBanner, savedTermOf, type MakeDef, type TermDef } from './layout';
-import { wall, type SavedTerm } from './workspace';
+import { bootBanner, duplicateSettingsOf, savedTermOf, type MakeDef, type TermDef } from './layout';
+import { wall, type Profile, type SavedTerm } from './workspace';
 import { cellHeight, cellWidth } from './render';
 import { DEFAULT_COLUMNS, DEFAULT_ROWS } from './util';
 
@@ -49,6 +49,10 @@ export type Terms = {
         size?: { readonly columns?: number; rows?: number },
     ): TermDef | undefined;
     duplicateTerminal(key: string): TermDef | undefined;
+    /** Launch a fresh window from a saved profile. */
+    createFromProfile(profile: Profile): TermDef | undefined;
+    /** Restart the window in place, keeping its key and placement. */
+    restartTerminal(key: string): void;
     reopenClosed(): void;
     removeTerminal(key: string): void;
     tileAll(): void;
@@ -178,27 +182,30 @@ export const createTerms = (host: TermsHost): Terms => {
         );
     };
 
-    /** Clone a terminal: same cwd/grid/font/side, staggered, focused, panel shut. */
+    /** Clone a terminal: its profile settings, staggered, focused, panel shut. */
     const duplicateTerminal = (key: string): TermDef | undefined => {
         const source = defOf(key);
         if (!source) return undefined;
         return spawn(
-            {
-                key: freshTerm().key,
-                title: `${source.title} copy`,
-                columns: source.columns,
-                rows: source.rows,
-                scale: source.scale,
-                boot: bootBanner(`${source.title} copy`),
-                command: source.command,
-                args: source.args,
-                titleCustom: true,
-                cwd: source.shell.cwd?.(),
-                panelSide: source.panelSide,
-            },
+            duplicateSettingsOf(source, freshTerm().key, `${source.title} copy`),
             source,
             (def) => `duplicated ${source.title} — ${def.key} focused, typing there`,
         );
+    };
+
+    /** A fresh window from a saved profile: staggered, focused, panel shut. */
+    const createFromProfile = (profile: Profile): TermDef | undefined => {
+        const def = spawn(
+            {
+                ...profile,
+                key: freshTerm().key,
+                boot: bootBanner(profile.title),
+            },
+            defs.at(-1),
+            (created) => `new ${created.key} from ${profile.title} — typing there now`,
+        );
+        if (def) host.fitTerminal(def.key);
+        return def;
     };
 
     /** Closed windows, capturable for reopen (the saved-layout shape). */
@@ -226,7 +233,7 @@ export const createTerms = (host: TermsHost): Terms => {
             `reopened ${def.title}${def.kind === 'pty' ? ' — scrollback starts fresh' : ''} — Ctrl+Shift+W closes again`,
         );
     };
-    const removeTerminal = (key: string): void => {
+    const removeTerminal = (key: string, capture = true): void => {
         const index = defs.findIndex((def) => def.key === key);
         const space = host.space();
         if (index < 0 || !space) return;
@@ -234,7 +241,7 @@ export const createTerms = (host: TermsHost): Terms => {
         const exited = def.shell.exited();
         // An accidental close is recoverable until the stack rolls over; a
         // program that exited on its own is gone for good.
-        if (!exited) {
+        if (capture && !exited) {
             closedStack.push(savedTermOf(def));
             if (closedStack.length > 10) closedStack.shift();
         }
@@ -245,13 +252,37 @@ export const createTerms = (host: TermsHost): Terms => {
         def.shell.dispose();
         space.removeTerminal(key);
         host.onRemoved(key);
-        if (exited) host.status(`${def.title} exited — window closed`);
-        else if (def.shell.disconnected?.())
-            host.status(`${def.title} disconnected — Ctrl+Shift+Z reopens it`);
-        else if (def.shell.detached?.())
-            host.status(`${def.title} detached — Ctrl+Shift+Z reopens it`);
+        if (capture) {
+            if (exited) host.status(`${def.title} exited — window closed`);
+            else if (def.shell.disconnected?.())
+                host.status(`${def.title} disconnected — Ctrl+Shift+Z reopens it`);
+            else if (def.shell.detached?.())
+                host.status(`${def.title} detached — Ctrl+Shift+Z reopens it`);
+        }
         host.syncChrome();
         host.saveLayout();
+    };
+
+    /** Restart in place: same key, title, grid and placement, a fresh session. */
+    const restartTerminal = (key: string): void => {
+        const def = defOf(key);
+        if (!def) {
+            host.status('nothing focused to restart');
+            return;
+        }
+        const title = def.title;
+        removeTerminal(key, false);
+        const next = makeDef({
+            ...duplicateSettingsOf(def, key, title),
+            titleCustom: def.titleCustom,
+            offset: def.offset,
+        });
+        if (!launch(next)) {
+            host.status(`could not restart ${title}`);
+            return;
+        }
+        host.fitTerminal(key);
+        host.status(`restarted ${title} — fresh ${next.kind === 'pty' ? 'shell' : 'session'}`);
     };
 
     // ---------------------------------------------------------------------------
@@ -342,6 +373,8 @@ export const createTerms = (host: TermsHost): Terms => {
         },
         addTerminal,
         duplicateTerminal,
+        createFromProfile,
+        restartTerminal,
         reopenClosed,
         removeTerminal,
         tileAll,

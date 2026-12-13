@@ -57,6 +57,19 @@ export type SavedTerm = TermBase & {
     lines?: readonly string[];
 };
 
+/** A saved command: the launch settings of a window, without its identity. */
+export type Profile = {
+    /** The profile's name and the window title it launches. */
+    title: string;
+    columns: number;
+    rows: number;
+    scale: number;
+    command?: string;
+    args?: readonly string[];
+    cwd?: string;
+    panelSide?: 'left' | 'right';
+};
+
 /** A note in the space: a world card, or a pinned HUD widget. */
 export type Note = {
     n: number;
@@ -78,8 +91,8 @@ export type WorkspaceDocument = {
     notes: unknown;
     camera?: Camera;
     theme: ChromeTheme;
-    /** Saved commands (a `SavedTerm` without its identity), landed in P3. */
-    profiles: unknown[];
+    /** Saved commands (a `SavedTerm` without its identity), sanitized on read. */
+    profiles: Profile[];
     /** Window key → host session id; machine-local, stripped on export. */
     sessions: Record<string, string>;
 };
@@ -159,7 +172,7 @@ const documentOf = (value: unknown): WorkspaceDocument | undefined => {
         notes: value['notes'],
         camera: cameraOf(value['camera']),
         theme: value['theme'] === 'friendly' ? 'friendly' : 'minimal',
-        profiles: Array.isArray(profiles) ? profiles : [],
+        profiles: profilesOf(profiles),
         sessions: sessionsOf(value['sessions']),
     };
 };
@@ -339,6 +352,33 @@ const sanitizeSavedTerm = (value: unknown, seen: Set<string>): SavedTerm | undef
         worker: flagOf(value['worker']),
     };
 };
+
+/** A profile's command line: only non-empty strings survive. */
+const commandOf = (value: unknown): string | undefined =>
+    typeof value === 'string' && value ? value : undefined;
+
+/** Saved profiles, sanitized: a bad title or grid drops the entry. */
+const profilesOf = (value: unknown): Profile[] =>
+    Array.isArray(value)
+        ? value.flatMap((entry) => {
+              if (!isRecord(entry)) return [];
+              const title = entry['title'];
+              const grid = gridOf(entry);
+              if (typeof title !== 'string' || !title.trim() || !grid) return [];
+              return [
+                  {
+                      title: title.trim(),
+                      columns: clamp(Math.round(grid.columns), MIN_COLUMNS, MAX_COLUMNS),
+                      rows: clamp(Math.round(grid.rows), MIN_ROWS, MAX_ROWS),
+                      scale: clamp(grid.scale, MIN_SCALE, MAX_SCALE),
+                      command: commandOf(entry['command']),
+                      args: stringsOf(entry['args']),
+                      cwd: typeof entry['cwd'] === 'string' ? entry['cwd'] : undefined,
+                      panelSide: sideOf(entry['panelSide']),
+                  },
+              ];
+          })
+        : [];
 
 /** The live document, its index entry and the pending writes around them. */
 export type Workspace = {

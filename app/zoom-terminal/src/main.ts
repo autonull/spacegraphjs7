@@ -17,6 +17,7 @@ import { mountPointer } from './pointer';
 import { mountBars } from './bars';
 import { createCommands } from './commands';
 import { mountPalette, type Palette } from './palette';
+import { mountProfiles } from './profiles';
 import { mountShortcuts } from './shortcuts';
 import { installApi } from './api';
 import { mountFocus } from './focus';
@@ -389,6 +390,18 @@ const bars = mountBars({
 const adjustFont = (step: number): void =>
     withFocused('size its font', (key) => satellites.act(key, step > 0 ? 'font-up' : 'font-down'));
 
+const profiles = mountProfiles({
+    bar: el('profilebar'),
+    list: el('profile-list'),
+    cancelButton: el('profile-cancel'),
+    defOf,
+    focusedKey,
+    addFromProfile: (profile) => void terms.createFromProfile(profile),
+    restart: (key) => terms.restartTerminal(key),
+    status,
+    focusIme: () => overlays.focusIme(),
+});
+
 let palette: Palette | undefined;
 
 const commands = createCommands({
@@ -569,6 +582,9 @@ for (const [id, onClick] of [
     ['rename-terminal', () => bars.openRename()],
     ['close-terminal', () => withFocused('close it', (key) => terms.removeTerminal(key))],
     ['reopen-terminal', () => terms.reopenClosed()],
+    ['save-profile', () => profiles.save()],
+    ['new-profile', () => profiles.open()],
+    ['restart-terminal', () => profiles.restartFocused()],
     ['add-note', addNote],
     ['tile', () => terms.tileAll()],
     ['fit', () => fitAll()],

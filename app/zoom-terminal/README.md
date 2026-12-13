@@ -155,12 +155,23 @@ windows keep their given names (shells like fish retitle on every prompt).
 | Notes → Read-only notes          | make every note read-only, or editable again (off by default)                                                    |
 | Theme → Minimal / Friendly       | switch the chrome theme live; the choice persists                                                                |
 
+## Profiles
+
+A profile saves the focused window's command, grid, font, panel side and
+working directory under its title (**Terminal → Save as profile**). Saving
+the same title again replaces it. **New from profile** lists the saved
+profiles and launches a fresh window from one; **Restart focused**
+relaunches the focused window in place, keeping its key, title and
+placement but starting a fresh session. Profiles ride in the workspace
+document, so they survive reloads and travel with a copied wall.
+
 ## Menubar
 
 The menubar groups actions in pulldowns: **Terminal** (new, duplicate,
-rename, close, reopen, broadcast), **Notes** (new, read-only), **View**
-(fit, tile, minimap), **Workspace** (save as, switch, reset, export,
-import) and **Theme** (minimal, friendly). The Workspace trigger carries
+rename, close, reopen, save as profile, new from profile, restart,
+broadcast), **Notes** (new, read-only), **View** (fit, tile, minimap),
+**Workspace** (save as, switch, reset, export, import) and **Theme**
+(minimal, friendly). The Workspace trigger carries
 the current wall's name. The `pty`/`sim` pill retries the PTY host; `?`
 opens the shortcut card. One menu opens at a time; outside presses, `Esc`
 and choosing an item close it.

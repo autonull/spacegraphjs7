@@ -1,5 +1,5 @@
 import type { TermSession } from './session';
-import { sanitizeSavedTerms, wall, type SavedTerm, type TermBase } from './workspace';
+import { sanitizeSavedTerms, wall, type Profile, type SavedTerm, type TermBase } from './workspace';
 
 /**
  * Terminal definitions + layout persistence: what a window is, what
@@ -121,4 +121,33 @@ export const savedTermOf = (def: TermDef): SavedTerm => ({
     worker: def.worker,
     // Undefined fields drop out of the stored JSON: absent means default.
     ...(def.kind === 'sim' ? def.shell.snapshotState() : { cwd: def.shell.cwd?.() }),
+});
+
+/** A window's launch settings, without its key/title/session/placement. */
+export const profileOf = (def: TermDef): Profile => ({
+    title: def.title,
+    columns: def.columns,
+    rows: def.rows,
+    scale: def.scale,
+    command: def.command,
+    args: def.args,
+    cwd: def.shell.cwd?.(),
+    panelSide: def.panelSide,
+});
+
+/**
+ * The one duplicate projection: a profile's launch settings plus a fresh
+ * key/title and the boot banner. Placement, session, panel and worker state
+ * are not carried; the caller staggers the copy from its source.
+ */
+export const duplicateSettingsOf = (
+    source: TermDef,
+    key: string,
+    title: string,
+): Omit<MakeDef, 'offset'> => ({
+    ...profileOf(source),
+    key,
+    title,
+    titleCustom: true,
+    boot: bootBanner(title),
 });

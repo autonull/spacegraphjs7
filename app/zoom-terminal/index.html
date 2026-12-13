@@ -253,7 +253,7 @@
             }
             /* Find bar and rename prompt: transient screen-space tools, bottom-centre. */
             #findbar,
-            :is(#renamebar, #workspacebar) {
+            :is(#renamebar, #workspacebar, #profilebar) {
                 position: absolute;
                 left: 50%;
                 transform: translateX(-50%);
@@ -330,16 +330,36 @@
             #workspacebar {
                 bottom: 114px;
             }
+            #profilebar {
+                bottom: 164px;
+            }
+            #profile-list {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                max-width: min(420px, 60vw);
+            }
+            #profile-list button[role='option'] {
+                border: 1px solid var(--line);
+                padding: 2px 7px;
+                color: var(--text);
+                background: var(--panel);
+                cursor: pointer;
+            }
+            #profile-list button[role='option']:focus-visible {
+                outline: 1px solid var(--accent);
+                outline-offset: 1px;
+            }
             #findbar[hidden],
             #palette[hidden],
-            :is(#renamebar, #workspacebar)[hidden],
+            :is(#renamebar, #workspacebar, #profilebar)[hidden],
             #helpbar[hidden] {
                 display: none;
             }
             /* Transient bars arrive with one short cue, never a loop. */
             #findbar:not([hidden]),
             #palette:not([hidden]),
-            :is(#renamebar, #workspacebar):not([hidden]) {
+            :is(#renamebar, #workspacebar, #profilebar):not([hidden]) {
                 animation: bar-in 140ms ease-out;
             }
             #helpbar:not([hidden]) {
@@ -377,7 +397,7 @@
             /* Keyboard focus stays visible on every chrome control. */
             header button:focus-visible,
             #findbar button:focus-visible,
-            :is(#renamebar, #workspacebar) button:focus-visible,
+            :is(#renamebar, #workspacebar, #profilebar) button:focus-visible,
             .meta-head button:focus-visible,
             #find-input:focus-visible,
             #palette-input:focus-visible,
@@ -392,7 +412,7 @@
                 text-align: center;
             }
             #findbar button,
-            :is(#renamebar, #workspacebar) button {
+            :is(#renamebar, #workspacebar, #profilebar) button {
                 border: 1px solid var(--line);
                 padding: 2px 7px;
             }
@@ -699,7 +719,7 @@
                 }
                 #findbar:not([hidden]),
                 #palette:not([hidden]),
-                :is(#renamebar, #workspacebar):not([hidden]),
+                :is(#renamebar, #workspacebar, #profilebar):not([hidden]),
                 #helpbar:not([hidden]),
                 .meta-widget.zt-sticky,
                 html[data-theme='friendly'] #findbar:not([hidden]),
@@ -765,6 +785,15 @@
                             aria-keyshortcuts="Control+Shift+Z"
                         >
                             <span>Reopen last closed</span><kbd>Ctrl+Shift+Z</kbd>
+                        </button>
+                        <button type="button" role="menuitem" id="save-profile">
+                            <span>Save as profile</span>
+                        </button>
+                        <button type="button" role="menuitem" id="new-profile">
+                            <span>New from profile</span>
+                        </button>
+                        <button type="button" role="menuitem" id="restart-terminal">
+                            <span>Restart focused</span>
                         </button>
                         <div class="menu-sep" role="separator"></div>
                         <button
@@ -950,6 +979,13 @@
                 spellcheck="false"
             />
             <ul id="palette-list" role="listbox" aria-label="Results"></ul>
+        </div>
+        <div id="profilebar" hidden role="dialog" aria-label="New from profile">
+            <span>New from</span>
+            <div id="profile-list" role="listbox" aria-label="Profiles"></div>
+            <button id="profile-cancel" type="button" title="Cancel (Esc)" aria-label="Cancel">
+                ×
+            </button>
         </div>
         <div id="findbar" hidden role="search">
             <input id="find-input" type="search" aria-label="Find in terminal" />

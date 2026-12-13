@@ -388,6 +388,32 @@ Enter, Esc and a click-outside close.
   into modules (P4/P5), not another main-only spread. Record the next
   measurement there before promising the number.
 
+**2026-12-13 — P3 landed: profiles, restart and one duplicate projection.**
+`layout.ts` gains `profileOf(def)` and `duplicateSettingsOf(source, key,
+title)`: one projection of a window's launch settings. Duplicate uses it
+(no local field list), restart uses it, and a saved profile is the same
+projection without a key or banner.
+
+- `workspace.ts` gains `Profile` and `profilesOf` sanitization (bad
+  title/grid drops an entry; grid/scale clamp at the load boundary).
+  Profiles ride in the workspace document, so they survive reloads and
+  travel with a wall copy/export.
+- `src/profiles.ts` (119 lines): save the focused window under its
+  title (same title replaces), list profiles in `#profilebar`, launch on
+  click, restart the focused window in place. Terminal menu gains
+  “Save as profile”, “New from profile” and “Restart focused”.
+- `terms.ts`: `createFromProfile` spawns a fresh window from the
+  projection; `restartTerminal` drops the session without capturing it,
+  then relaunches with the same key, title, placement and titleCustom
+  and a fresh shell; `removeTerminal` takes a `capture` flag.
+- Unit: 86/86 in 19 files (`tests/profiles.test.ts` pins the
+  projection and the resets). `tests/profiles.spec.ts` 2/2 green:
+  save → reload → new from profile, and restart in place.
+- App source: 47 files / 8,357 lines; `main.ts` 594 (578 before the
+  profile mount and the three menu items).
+- README gains a Profiles section and the Terminal menu row.
+- Full e2e: 89/89 at one worker in 8.3 min, no `Page crashed`.
+
 ## Work register (remaining, ranked)
 
 Line estimates are from the 2026-12-12 survey; each phase re-measures
@@ -402,7 +428,7 @@ added.
 | 4   | One ANSI palette; xterm base 16 as canonical                                  | `mirror.ts` 84–113; `tui.ts` 198–229                                    |  ~65 | visible sim colours              | 2     |
 | 5   | One find scanner (or one hit generator)                                       | `text.ts` 221–240; `console.ts` 152–200                                 |  ~30 | review only if it grows          | 2     |
 | 6   | One stage area-press pipeline                                                 | `docked.ts` 172–253; `frames.ts` 189–266                                |  ~80 | press/click double-fire, parking | 3     |
-| 7   | One duplicate-settings projection                                             | `terms.ts` 167–183; `layout.ts` 156–174                                 |  ~20 | copied-field drift               | 3     |
+| 7   | ~~One duplicate-settings projection~~ (landed, P3)                            | `layout.ts` `duplicateSettingsOf`; duplicate and restart use it         |    — | landed                           | 3     |
 | 8   | One restore rule (`sim` restores, PTY no-op)                                  | `initial-defs.ts` 38–42; `terms.ts` 202–205                             |   ~8 | none                             | 3     |
 | 9   | ~~One shortcut table for router + help card (+ README)~~ (landed, P2 batch 1) | `src/commands.ts` drives `shortcuts.ts` and `bars.ts`                   |    — | landed                           | 4     |
 | 10  | Capability parity test (or derived list)                                      | `api.ts` 47–105                                                         |   ~5 | capability contract              | 4     |
@@ -991,14 +1017,19 @@ first one; nothing reads them yet.
   find; help card and README still agree. Landed: 83 unit tests,
   `tests/palette.spec.ts`.
 
-### P3 — Profiles and restart (S)
+### P3 — Profiles and restart (S) — done, see the status log
 
-- A profile is a `SavedTerm` minus identity (command, args, cwd, size,
-  scale, side, title). “Save as profile”, “New from profile” and
-  “Restart” live in the Terminal menu.
-- Uses the one duplicate projection (3.2) and its completeness check;
-  profiles are the third consumer after duplicate and saved layout.
-- Gate: unit test for the projection; e2e profile launch and restart.
+- Landed: `profileOf` and `duplicateSettingsOf` in `layout.ts`; duplicate
+  and restart use the projection, and profiles are the same settings
+  without a key or banner. “Save as profile”, “New from profile” and
+  “Restart focused” live in the Terminal menu; a clicked profile
+  launches from `#profilebar`.
+- Profiles sanitize on read in `workspace.ts` and ride the document, so
+  they survive reloads and a wall copy.
+- Gate met: 3 unit tests for the projection and its resets; 2 e2e specs
+  for save → reload → launch and restart in place.
+- Not done: the compile-time field map. A new `TermBase` field is still
+  a review check; add the map with the next projection change.
 
 ### P4 — Annotations, labels and attention (S/M)
 
@@ -1147,16 +1178,16 @@ additive; the card-kind table stays app-local.
 
 ## Sequencing and effort
 
-| Session | Work                                                                         | Exit                                                   |
-| ------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 1       | P0 registry + lifetime + suite TTL/assert; crash flags, RSS/fd, smoke script | done: attach spec; zero sessions; crash triage carried |
-| 2       | P1 workspace document + switcher/export (no version, no migration)           | switch/round-trip e2e; seed wall                       |
-| 3       | P2 command table + seams + palette (commands, `@`, digest)                   | palette finds/jumps; help/README agree                 |
-| 4       | P3 profiles + restart                                                        | profile launch/restart e2e                             |
-| 5       | P4 annotations + send line; glyph labels; minimap theme                      | shots; chrome budget                                   |
-| 6       | P5 snap + undo + focus/back                                                  | pure snap tests; undo e2e                              |
-| 7       | P6 global find + notifications + a11y                                        | palette find; hidden-tab notice                        |
-| 8–9     | P7 host URL/token, then desktop shell                                        | handshake; shell smoke                                 |
+| Session | Work                                                                         | Exit                                                            |
+| ------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1       | P0 registry + lifetime + suite TTL/assert; crash flags, RSS/fd, smoke script | done: attach spec; zero sessions; crash triage carried          |
+| 2       | P1 workspace document + switcher/export (no version, no migration)           | switch/round-trip e2e; seed wall                                |
+| 3       | P2 command table + seams + palette (commands, `@`, digest)                   | palette finds/jumps; help/README agree                          |
+| 4       | P3 profiles + restart                                                        | profile launch/restart e2e                                      |
+| 5       | P4 annotations + send line; glyph labels; minimap theme                      | shots; chrome budget                                            |
+| 6       | P5 snap + undo + focus/back                                                  | pure snap tests; undo e2e                                       |
+| 7       | ~~One duplicate-settings projection~~ (landed, P3)                           | `layout.ts` `duplicateSettingsOf`; duplicate and restart use it | —   | landed | 3   |
+| 8–9     | P7 host URL/token, then desktop shell                                        | handshake; shell smoke                                          |
 
 Cleanup runs inside these sessions, not as a track of its own: 3.6
 with P0/P5, 3.9 with P4, 4.2–4.4 and 4.6–4.8 with the module that
@@ -1202,9 +1233,9 @@ absorbed, not scheduled.
 - **The sim colour table stays.** Both tables remain; only the colour
   math is shared. A visible palette change needs a user-reported bug,
   not a line count.
-- **Profiles are the third consumer of one projection.** Duplicate,
-  saved layout and profile share `duplicateSettingsOf` and its
-  completeness check.
+- **Profiles share the duplicate projection.** Duplicate, restart and a
+  profile use `duplicateSettingsOf`; saved layout keeps `savedTermOf`.
+  The compile-time field map is still owed.
 - **Undo is layout-only.** It uses `overlays/manual-positions`; text
   undo stays with the shell; one entry per completed gesture.
 - **Notes are annotations, plain text.** Anchoring uses the generic
