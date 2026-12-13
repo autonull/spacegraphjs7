@@ -81,7 +81,7 @@ export type NotesController = {
 };
 
 /** Global read-only mode: off by default, so every note starts editable. */
-const READ_ONLY_KEY = 'zoom-terminal:notes-readonly-v1';
+const READ_ONLY_KEY = 'zoom-terminal:notes-readonly';
 const STAGGER = 26;
 
 export const mountNotes = (host: NotesHost): NotesController => {

@@ -104,9 +104,9 @@ its surface before its design.
 
 - `TermDef` gains `sessionId?` and `profileId?`; `SavedTerm` gains
   `sessionId?`.
-- `Workspace` = `{v: 3, name, terms, notes, camera, profiles}` in one
-  storage entry plus an index; `?workspace=<slug>`; export strips
-  `sessionId`.
+- `Workspace` = `{name, terms, notes, camera, profiles}` in one storage
+  entry plus an index; `?workspace=<slug>`; export strips `sessionId`.
+  No version field, no migration, no key suffix.
 - `Annotation` (notes) = `{id, target, body, data}` using the generic
   `overlays/annotations` contract; `target` is the window key; `data`
   keeps placement, pin and read-only.
@@ -259,7 +259,7 @@ reports `{sessions, detached, clients, shells}`.
   `--disable-gpu` plus per-worker servers and RSS/fd/child counts.
 
 **2026-12-12 — P1 landed: one workspace document, its walls and its camera.**
-`src/workspace.ts` (608 lines) is the one document (`v: 3`): the windows,
+`src/workspace.ts` (568 lines) is the one document: the windows,
 the notes, the camera, the theme and the profiles, keyed by a slug, with
 an index that names every wall and which one is current. `layout.ts` keeps
 the live window shapes, the seed wall and the round-trip mapping (124
@@ -267,12 +267,13 @@ lines, from 295); `notes.ts` mounts the saved note layer and saves through
 the document (382, from 425); `chrome-theme.ts` writes the theme into it;
 `boot.ts` restores the camera.
 
-- Migration: `layout-v2`, `notes-v2`/`notes-v1` and the raw `theme-v1`
-  hint become the Welcome wall once. v1 HUD notes arrive pinned, and a
-  corrupt v1 set that held entries seeds the welcome note (item 23). A
-  loaded grid and scale clamp to the interactive bounds — 24–180 columns,
-  8–60 rows, 0.55–1.9 — so one legacy value shrinks once (item 24); the
-  layout test pins the clamp and the README documents it.
+- No version and no migration (decision after `e39f8525`): the document
+  has no `v` field, the keys carry no suffix, and another build's keys are
+  ignored. A first run seeds Welcome, a wall with no document starts from
+  the seed wall, and a stored grid/scale clamps to the interactive bounds
+  at the load boundary (24–180 columns, 8–60 rows, 0.55–1.9) as corrupt
+  input handling, not a compatibility path. Item 23 is dropped; item 24 is
+  boundary validation only.
 - `?workspace=<name or slug>` selects a saved wall and makes it current;
   an unknown name keeps the current wall and reports it. The Workspace
   menu's trigger carries the wall's name: save as (a free slug; the copy
@@ -289,17 +290,19 @@ the document (382, from 425); `chrome-theme.ts` writes the theme into it;
   fit landed at half scale, and a listener registered earlier saved the
   pre-fit default as a camera (both caught by `visual.spec.ts:65`,
   `visual.spec.ts:271` and `notes.spec.ts:114`).
-- App source: 44 files / 7,632 lines (42 / 7,034 at P0); `main.ts` 568
-  (532 at P0: the menu mount, the camera listener and the boot report).
+- App source: 44 files / 7,594 lines (42 / 7,034 at P0); `main.ts` 566
+  (532 at P0: the menu mount and the boot report).
   The `main.ts ≤ 500` budget still belongs to P2's one `seams` object.
-- Unit: 73/73 in 16 files (`tests/workspace.test.ts` pins the migration,
-  the index, save-as, switch, the URL select, export/import and the camera
-  debounce). E2E: 84/84 at one worker in 8.2 min, no `Page crashed`;
-  `tests/workspace.spec.ts` pins save-as, switch, the URL boot, the
-  export round trip, the camera restore, the second-tab notice and the
-  reset.
-- TODO11 items closed: 23 and 24. Item 22 (minimap background on a live
-  theme switch) is still open, as are the other Phase 3.7/3.8 items.
+- Unit: 72/72 in 16 files (`tests/workspace.test.ts` pins the seed wall,
+  the ignored older keys, the index, save-as, switch, the URL select,
+  export/import and the camera debounce). E2E: 83/83 at one worker in
+  8.5 min, no `Page crashed`; `tests/workspace.spec.ts` pins save-as,
+  switch, the URL boot, the export round trip, the camera restore, the
+  second-tab notice and the reset.
+- TODO11 items closed: 24 (boundary clamp). Item 23 is dropped, not
+  landed: with no backward compatibility there is no legacy note shape to
+  seed over. Item 22 (minimap background on a live theme switch) is still
+  open, as are the other Phase 3.7/3.8 items.
 
 ## Work register (remaining, ranked)
 
@@ -335,33 +338,33 @@ small correctness gaps, test/CI drift and two more liftable seams.
 They are additions to the register above (new ids start at 14); none
 re-opens an item already landed.
 
-| #   | Work                                                                       | Evidence                                                                             | Kind      | Risk                              | Phase |
-| --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------- | --------------------------------- | ----- |
-| 14  | Cache the topmost window order by a z signature                            | `geometry.ts` `defAt`/`defsDesc`; `pointer.ts` calls it on every move                | perf      | measure, order must follow raises | 3     |
-| 15  | Remember docked plates once per projection, not in `nodes()` and `edges()` | `docked.ts` `remember` called twice per projection per dock                          | perf      | none                              | 3     |
-| 16  | Per-window frame chrome sync (or a cheaper spec signature)                 | `frames.ts` `syncChrome`; `focus.ts` calls it on every screen push                   | perf      | measure first (TODO10 P5)         | 0/6   |
-| 17  | Coalesce hover-link checks to one rAF                                      | `pointer.ts` scans the snapshot on every raw `pointermove`                           | perf      | hover must stay current           | 3     |
-| 18  | Throttle the PTY cwd `readlink`; add OSC 7 fallback                        | `server/pty-host.ts` `push` reads `/proc/<pid>/cwd` every 16ms                       | perf/port | Linux-only today                  | 3     |
-| 19  | Dispose a session the space refuses                                        | `terms.ts` `launch`: no `space` or `addTerminal` false leaks the session             | bug       | test the refusal path             | 3     |
-| 20  | Reset drag/selection on `pointercancel`                                    | `pointer.ts` has no cancel cleanup; frames/docked/keyboard do                        | bug       | selection state                   | 3     |
-| 21  | Hide the IME anchor when its rect is missing                               | `overlays.ts` `placeIme` returns and leaves the old caret position                   | bug       | IME popup                         | 3     |
-| 22  | Update the minimap background on a live theme switch                       | `boot.ts` passes `MINIMAP_BG` once; `theme.ts` captures the initial scheme           | bug       | dark/light switch                 | 3     |
-| 23  | Seed the welcome note when a legacy save sanitizes empty                   | `notes.ts` `restore`: a corrupt v1 set leaves a blank space                          | bug       | storage migration                 | 3     |
-| 24  | Decide saved-layout vs interactive scale/grid bounds                       | `layout.ts` clamps scale to 0.4–2.5, grid to 400×200; UI bounds are 0.55–1.9, 180×60 | decision  | legacy saves                      | 3     |
-| 25  | Generalize `setPressed` to `menuitemradio`; use it for the theme menu      | `util.ts` `setPressed`; `chrome-theme.ts` paints checks by hand                      | cleanup   | aria only                         | 4     |
-| 26  | Document URL `?program`/`?args` vs a saved command                         | `initial-defs.ts` applies them only when the saved entry has none                    | docs      | surprising precedence             | 7     |
-| 27  | Replace observable fixed waits in e2e                                      | 155 in `tests/*.spec.ts` plus 2 in support helpers (=157)                            | test      | keep gesture settle waits         | 4     |
-| 28  | Triage the full-run `satellites.spec` page crash                           | 74/75 green, 1 `Page crashed`, isolated rerun 8/8                                    | test      | CI stability                      | 0     |
-| 29  | Add a pinned-note-over-frame regression test                               | `0ef7c41e` guard has no e2e pin                                                      | test      | overlap case                      | 3     |
-| 30  | Extract the tracked GL readback helper                                     | `scripts/shot.ts` `snap`; `tests/support.ts` `paintedIn`                             | ~30       | browser-side evaluate             | 4     |
-| 31  | Declare `@spacegraphjs/shared` in the app package                          | `src/theme.ts` imports `shared/tokens`; `package.json` omits it                      | packaging | pnpm lockfile                     | 4     |
-| 32  | Move `node:fs` shim from pi-repl to pi-kit                                 | `vite.config.ts` imports `../pi-repl/src/node-fs-shim.ts`                            | ~10       | two Vite configs                  | 4     |
-| 33  | Audit README claims (cwd, minimap theme, URL program)                      | `README.md`; PTY cwd is `/proc`-only; minimap theme now bug 22                       | docs      | trust                             | 7     |
-| 34  | Lift `terminalCellMetrics`                                                 | `render.ts` `cellWidth`/`cellHeight`; pi-repl `tui-render.ts` `gridFor`              | ~10 host  | second consumer                   | 5     |
-| 35  | Lift a generic find bar (bar chrome, keys, count/step hooks)               | `find.ts` bar wiring; pi-repl `ui/find.ts`                                           | ~30 host  | two hosts, design needed          | 5/6   |
-| 36  | Guard the duplicated theme bootstrap key                                   | `index.html` inline script; `chrome-theme.ts` `THEME_KEY`                            | check     | inline must run first             | 4/7   |
-| 37  | One `TermsHost` test stub                                                  | `tests/initial-defs.test.ts`; `tests/overlays.test.ts`                               | ~15 test  | tests only                        | 4     |
-| 38  | One affordance-overlay read in `windows.spec`                              | `tests/windows.spec.ts` repeats the canvas query 3×                                  | ~10 test  | tests only                        | 4     |
+| #   | Work                                                                       | Evidence                                                                   | Kind      | Risk                              | Phase |
+| --- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------- | --------------------------------- | ----- |
+| 14  | Cache the topmost window order by a z signature                            | `geometry.ts` `defAt`/`defsDesc`; `pointer.ts` calls it on every move      | perf      | measure, order must follow raises | 3     |
+| 15  | Remember docked plates once per projection, not in `nodes()` and `edges()` | `docked.ts` `remember` called twice per projection per dock                | perf      | none                              | 3     |
+| 16  | Per-window frame chrome sync (or a cheaper spec signature)                 | `frames.ts` `syncChrome`; `focus.ts` calls it on every screen push         | perf      | measure first (TODO10 P5)         | 0/6   |
+| 17  | Coalesce hover-link checks to one rAF                                      | `pointer.ts` scans the snapshot on every raw `pointermove`                 | perf      | hover must stay current           | 3     |
+| 18  | Throttle the PTY cwd `readlink`; add OSC 7 fallback                        | `server/pty-host.ts` `push` reads `/proc/<pid>/cwd` every 16ms             | perf/port | Linux-only today                  | 3     |
+| 19  | Dispose a session the space refuses                                        | `terms.ts` `launch`: no `space` or `addTerminal` false leaks the session   | bug       | test the refusal path             | 3     |
+| 20  | Reset drag/selection on `pointercancel`                                    | `pointer.ts` has no cancel cleanup; frames/docked/keyboard do              | bug       | selection state                   | 3     |
+| 21  | Hide the IME anchor when its rect is missing                               | `overlays.ts` `placeIme` returns and leaves the old caret position         | bug       | IME popup                         | 3     |
+| 22  | Update the minimap background on a live theme switch                       | `boot.ts` passes `MINIMAP_BG` once; `theme.ts` captures the initial scheme | bug       | dark/light switch                 | 3     |
+| 23  | Seed the welcome note when a legacy save sanitizes empty (dropped)         | no legacy shape exists: no migration, no v1 notes                          | —         | closed as unnecessary             | —     |
+| 24  | Saved-layout vs interactive scale/grid bounds (landed in P1)               | `workspace.ts` clamps a stored grid/scale as corrupt input                 | decision  | closed                            | 3     |
+| 25  | Generalize `setPressed` to `menuitemradio`; use it for the theme menu      | `util.ts` `setPressed`; `chrome-theme.ts` paints checks by hand            | cleanup   | aria only                         | 4     |
+| 26  | Document URL `?program`/`?args` vs a saved command                         | `initial-defs.ts` applies them only when the saved entry has none          | docs      | surprising precedence             | 7     |
+| 27  | Replace observable fixed waits in e2e                                      | 155 in `tests/*.spec.ts` plus 2 in support helpers (=157)                  | test      | keep gesture settle waits         | 4     |
+| 28  | Triage the full-run `satellites.spec` page crash                           | 74/75 green, 1 `Page crashed`, isolated rerun 8/8                          | test      | CI stability                      | 0     |
+| 29  | Add a pinned-note-over-frame regression test                               | `0ef7c41e` guard has no e2e pin                                            | test      | overlap case                      | 3     |
+| 30  | Extract the tracked GL readback helper                                     | `scripts/shot.ts` `snap`; `tests/support.ts` `paintedIn`                   | ~30       | browser-side evaluate             | 4     |
+| 31  | Declare `@spacegraphjs/shared` in the app package                          | `src/theme.ts` imports `shared/tokens`; `package.json` omits it            | packaging | pnpm lockfile                     | 4     |
+| 32  | Move `node:fs` shim from pi-repl to pi-kit                                 | `vite.config.ts` imports `../pi-repl/src/node-fs-shim.ts`                  | ~10       | two Vite configs                  | 4     |
+| 33  | Audit README claims (cwd, minimap theme, URL program)                      | `README.md`; PTY cwd is `/proc`-only; minimap theme now bug 22             | docs      | trust                             | 7     |
+| 34  | Lift `terminalCellMetrics`                                                 | `render.ts` `cellWidth`/`cellHeight`; pi-repl `tui-render.ts` `gridFor`    | ~10 host  | second consumer                   | 5     |
+| 35  | Lift a generic find bar (bar chrome, keys, count/step hooks)               | `find.ts` bar wiring; pi-repl `ui/find.ts`                                 | ~30 host  | two hosts, design needed          | 5/6   |
+| 36  | Guard the duplicated theme bootstrap key                                   | `index.html` inline script; `chrome-theme.ts` `THEME_KEY`                  | check     | inline must run first             | 4/7   |
+| 37  | One `TermsHost` test stub                                                  | `tests/initial-defs.test.ts`; `tests/overlays.test.ts`                     | ~15 test  | tests only                        | 4     |
+| 38  | One affordance-overlay read in `windows.spec`                              | `tests/windows.spec.ts` repeats the canvas query 3×                        | ~10 test  | tests only                        | 4     |
 
 Cuts and closures after the design pass (2026-12-12):
 
@@ -372,7 +375,8 @@ Cuts and closures after the design pass (2026-12-12):
   math; no visible change and no shot delta.
 - Deferred: 5.1 until pi-repl adopts `terminalTuiSink`; the remaining
   lift gates stay a list, not work.
-- Re-scoped: 24 clamps legacy saves on load and documents it.
+- Re-scoped: 24 clamps corrupt stored values at the load boundary; there
+  is no legacy save to preserve.
 - Folded into the product track: 1 with P2/P4, 18 with P0, 20/21 with
   P0/P5, 22 with P4, 23 with P1, 25 with P2, 26/33 with P7, 29 with
   P4, 36 with P4, 37/38 with the module that touches them.
@@ -603,13 +607,13 @@ touched; PTY projections stop rescanning cells; no shots change.
   callback) from boot and update `settings.bgColor` from the theme
   apply path; a dark→light switch must repaint the map light. Lands in
   P4 with unread dots on the same pass.
-- **Legacy notes:** landed in P1 with the workspace document. An empty
-  v2 set stays empty (the user deleted every note); a corrupt v1 set that
-  held entries seeds the welcome note (`workspace.ts` `migratedNotes`).
-- **Saved bounds:** landed in P1. A loaded scale/grid clamps to the
-  interactive bounds on load (0.55–1.9, 24–180 columns, 8–60 rows); the
-  layout test pins the clamp and the README documents it. A legacy 2.5
-  window shrinks once, and no interactive value is re-clamped.
+- **Legacy notes:** dropped with the no-migration decision. There is no
+  v1 shape to seed over: an empty note list stays empty, and a wall with
+  no notes seeds the welcome note (`workspace.ts` `notes`).
+- **Saved bounds:** landed in P1. A stored scale/grid clamps to the
+  interactive bounds at the load boundary (0.55–1.9, 24–180 columns, 8–60
+  rows); the layout test pins the clamp and the README documents it. A
+  corrupt 2.5 shrinks once, and no interactive value is re-clamped.
 
 ### 3.8 Hot-path caches and pointer coalescing
 
@@ -868,16 +872,16 @@ phase is a refactor-only commit.
 
 ### P1 — Workspace document (M) — done, see the status log
 
-- One `Workspace` document (`v: 3`) with terms, notes, camera,
-  profiles and theme; an index key; `?workspace=<slug>`; save-as,
-  switch, reset to the seed “Welcome”, export/import JSON with
-  session ids stripped (they live in the document's `sessions` map).
-- Migration: the v2 layout key and the notes keys become the first
-  workspace; the legacy-note fix (3.7) landed here once, not twice.
+- One `Workspace` document with terms, notes, camera, profiles and
+  theme; an index key; `?workspace=<slug>`; save-as, switch, reset to
+  the seed “Welcome”, export/import JSON with session ids stripped (they
+  live in the document's `sessions` map). No `v` field and no migration:
+  the document is this build's shape, and another build's keys are
+  ignored (item 23 is dropped).
 - A second tab on the same workspace is last-write-wins with a
   notice; the camera restores on switch; note ids are per workspace.
-- Gate: migration unit tests; e2e switch/reload/export round trip; old
-  saves boot unchanged. Landed: 73 unit tests, `tests/workspace.spec.ts`.
+- Gate: seed/index unit tests; e2e switch/reload/export round trip.
+  Landed: 72 unit tests, `tests/workspace.spec.ts`.
 
 Profiles are in the document shape and stay empty until P3 saves the
 first one; nothing reads them yet.
@@ -1056,7 +1060,7 @@ additive; the card-kind table stays app-local.
 | Session | Work                                                                         | Exit                                                   |
 | ------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1       | P0 registry + lifetime + suite TTL/assert; crash flags, RSS/fd, smoke script | done: attach spec; zero sessions; crash triage carried |
-| 2       | P1 workspace document + migration + switcher/export                          | old saves boot; switch/round-trip e2e                  |
+| 2       | P1 workspace document + switcher/export (no version, no migration)           | switch/round-trip e2e; seed wall                       |
 | 3       | P2 command table + seams + palette (commands, `@`, digest)                   | palette finds/jumps; help/README agree                 |
 | 4       | P3 profiles + restart                                                        | profile launch/restart e2e                             |
 | 5       | P4 annotations + send line; glyph labels; minimap theme                      | shots; chrome budget                                   |
@@ -1084,6 +1088,10 @@ absorbed, not scheduled.
 - **One workspace document, not many keys.** Terms, notes, camera,
   profiles and theme travel together; export strips machine-local
   session ids.
+- **No storage versions or migrations.** The document has no `v` field
+  and the keys carry no suffix; another build's keys are ignored. A
+  sanitizer at the load boundary is corrupt-input handling, not a
+  compatibility path, and a decode shim for an old save is a bug.
 - **Session lifetime is not socket lifetime.** `dispose`/`kill` is
   user intent; socket close is a detach; the host keeps the mirror for
   the TTL. One client per session.
@@ -1192,9 +1200,9 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 - Session 1 (P0) is done: the registry, attach/detach/TTL, `/pty-stats`,
   the zero-session fixture and `tests/attach.spec.ts` landed
   (`b5bbbde0`, `f01d0fd7`, `e80a8cf8`, `a1f7d4a9`). Session 2 (P1) is
-  done: the one `Workspace` document (`v: 3`), the migration, the
-  `?workspace=` select, the Workspace menu and export/import landed
-  (items 23 and 24 close with it). Session 3 is P2: `src/commands.ts`
+  done: the one `Workspace` document, the `?workspace=` select, the
+  Workspace menu and export/import landed (item 24 closes with it, item
+  23 is dropped). Session 3 is P2: `src/commands.ts`
   (one table for the router, the help card, the README guard and the
   palette), the palette overlay with its prefixes, and the one `seams`
   object in `main.ts` (target ≤ 500 lines; it is 567 after P1). Do not
@@ -1215,11 +1223,11 @@ Same contract as TODO6 §6 / TODO9 / TODO10:
 - `app/zoom-terminal/shots/` is gitignored (the proof captures live
   there); `TODO.daemon.md` at the root is untracked and pre-existing.
 - Carried into `TODO12.md`: P7 and the growth register.
-- P1 leaves the theme hint (`zoom-terminal:theme-v1`) beside the
-  document: the inline boot script paints it before the modules load, and
+- P1 leaves the theme hint (`zoom-terminal:theme`) beside the document:
+  the inline boot script paints it before the modules load, and
   `workspace.setTheme` writes both. Do not remove it without moving that
   script into the document read.
-- `workspace.ts` is 608 lines and `workspace-menu.ts` 142; the palette
+- `workspace.ts` is 568 lines and `workspace-menu.ts` 142; the palette
   (P2) will call the menu's operations, so keep the document API as it is
   and move the prompt bar into the command palette rather than growing a
   second UI path.

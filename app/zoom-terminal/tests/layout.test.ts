@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { sanitizeSavedTerms } from '../src/workspace';
 
 describe('sanitizeSavedTerms', () => {
-    test('legacy pre-v2 entries survive with dead fields stripped', () => {
+    test('stored entries survive with dead fields stripped', () => {
         const legacy = [
             {
                 key: 'shell',
@@ -10,7 +10,7 @@ describe('sanitizeSavedTerms', () => {
                 columns: 60,
                 rows: 15,
                 scale: 1,
-                // Pre-v2 shape: centre-based offset plus dead fields.
+                // A dead field beside the live shape is dropped.
                 offset: [100, 200],
                 center: [100, 200],
                 width: 480,

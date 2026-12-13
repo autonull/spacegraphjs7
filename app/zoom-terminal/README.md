@@ -45,10 +45,9 @@ its satellite together, `Duplicate` clones the window with its settings,
 persist across reloads, along with each window's position, title,
 program/arguments and working directory (simulated shells also keep their
 scrollback; real PTY programs relaunch fresh in their saved directory). A
-saved size clamps to the interactive bounds on load (0.55–1.9 scale,
-24–180 columns, 8–60 rows): one legacy value shrinks once, and no gesture
-re-clamps it. The
-seeded windows deliberately span scales and shapes (a wide large-print
+stored size clamps to the interactive bounds when it loads (0.55–1.9 scale,
+24–180 columns, 8–60 rows), so a corrupt value cannot paint outside them.
+The seeded windows deliberately span scales and shapes (a wide large-print
 banner, a tall dim log column) to show it.
 
 ## Workspaces
@@ -67,10 +66,10 @@ its saved profiles. The button beside **Theme** names the current one —
 
 `?workspace=<name>` boots straight into a saved wall (`?workspace=two`, or
 its display name). An unknown name keeps the current wall and says so. The
-document lives in `localStorage` under `zoom-terminal:workspace-v3:<slug>`,
-with an index of every wall; the pre-workspace `layout-v2` and `notes-v1/2`
-keys migrate into Welcome on the first boot, and older builds still boot
-from them.
+document lives in `localStorage` under `zoom-terminal:workspace:<slug>`,
+with an index of every wall. It carries no version and there is no
+migration: a first run seeds `Welcome`, and keys from another build are
+simply ignored.
 
 Two tabs on the same wall both write it: the last write wins, and the other
 tab's menubar says it changed in another tab until you reload it. Switching

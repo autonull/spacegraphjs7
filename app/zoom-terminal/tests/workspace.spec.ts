@@ -43,7 +43,7 @@ test('an export round trip imports a new wall', async ({ page }) => {
 
     const text = await zt(page, 'exportWorkspace');
     const doc = JSON.parse(text);
-    expect(doc).toMatchObject({ v: 3, name: 'Welcome', sessions: {} });
+    expect(doc).toMatchObject({ name: 'Welcome', sessions: {} });
     doc.name = 'Imported';
     doc.terms[0].title = 'imported';
 

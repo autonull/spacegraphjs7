@@ -20,7 +20,7 @@ import { wall } from './workspace';
  * not a new public seam. The window API is installed by main once this resolves.
  */
 
-const MINIMAP_KEY = 'zoom-terminal:minimap-v1';
+const MINIMAP_KEY = 'zoom-terminal:minimap';
 
 type BootHost = {
     readonly renderer: SpaceGraphRenderer;

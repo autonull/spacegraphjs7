@@ -92,9 +92,7 @@ test('the friendly theme applies live and persists', async ({ page }) => {
             () => getComputedStyle(document.querySelector('header')!).backgroundImage,
         ),
     ).toContain('linear-gradient');
-    expect(await page.evaluate(() => localStorage.getItem('zoom-terminal:theme-v1'))).toBe(
-        'friendly',
-    );
+    expect(await page.evaluate(() => localStorage.getItem('zoom-terminal:theme'))).toBe('friendly');
 
     // The base returns in place, without a reload.
     await menuClick(page, 'theme-minimal');

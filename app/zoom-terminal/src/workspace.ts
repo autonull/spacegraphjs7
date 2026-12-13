@@ -15,13 +15,13 @@ import {
 } from './util';
 
 /**
- * One workspace document (`v: 3`): the windows, the notes, the camera, the
- * theme and the profiles of one wall. An index names every workspace and
- * which one is current; each document lives under its own key, so a second
- * tab on the same wall writes the same document and the last write wins.
+ * One workspace document: the windows, the notes, the camera, the theme and
+ * the profiles of one wall. An index names every workspace and which one is
+ * current; each document lives under its own key, so a second tab on the
+ * same wall writes the same document and the last write wins.
  *
- * The pre-v3 layout and notes keys become the Welcome workspace once; they
- * stay in place so an older build still boots. A session id names a live
+ * The document has no version and no migration: it is the shape this build
+ * writes, and another build's keys are ignored. A session id names a live
  * shell on this machine only: it rides in `sessions`, and an export never
  * carries it. The slices stay opaque here — `layout.ts` and this module
  * sanitize their own shapes, so one bad field costs that field.
@@ -71,7 +71,6 @@ export type Note = {
 export type Camera = { readonly zoom: number; readonly center: [number, number, number] };
 
 export type WorkspaceDocument = {
-    v: 3;
     name: string;
     /** Saved windows, sanitized by `sanitizeSavedTerms` on read. */
     terms: unknown;
@@ -89,14 +88,10 @@ export type WorkspaceIndex = { readonly current: string; readonly slugs: readonl
 
 const SEED_SLUG = 'welcome';
 const SEED_NAME = 'Welcome';
-const INDEX_KEY = 'zoom-terminal:workspaces-v3';
-const docKey = (slug: string): string => `zoom-terminal:workspace-v3:${slug}`;
-
-/** The pre-v3 keys: the one layout, the notes and their theme hint. */
-const LEGACY_TERMS = 'zoom-terminal:layout-v2';
-const LEGACY_NOTES = 'zoom-terminal:notes-v2';
-const LEGACY_NOTES_V1 = 'zoom-terminal:notes-v1';
-const THEME_HINT = 'zoom-terminal:theme-v1';
+const INDEX_KEY = 'zoom-terminal:workspaces';
+const docKey = (slug: string): string => `zoom-terminal:workspace:${slug}`;
+/** The theme hint the inline boot script reads before this module loads. */
+const THEME_HINT = 'zoom-terminal:theme';
 
 /** A stored value, with `null` (an absent key) read as absent. */
 const storedValue = (key: string): unknown => {
@@ -152,14 +147,14 @@ const sessionsOf = (value: unknown): Record<string, string> =>
           )
         : {};
 
-/** A document from storage or an import: the envelope only, the slices opaque. */
+/** A document from storage or an import: the name only, the slices opaque. */
 const documentOf = (value: unknown): WorkspaceDocument | undefined => {
-    if (!isRecord(value) || value['v'] !== 3) return undefined;
+    if (!isRecord(value)) return undefined;
     const name = value['name'];
+    if (typeof name !== 'string' || !name.trim()) return undefined;
     const profiles = value['profiles'];
     return {
-        v: 3,
-        name: typeof name === 'string' && name.trim() ? name.trim() : SEED_NAME,
+        name: name.trim(),
         terms: value['terms'],
         notes: value['notes'],
         camera: cameraOf(value['camera']),
@@ -170,7 +165,6 @@ const documentOf = (value: unknown): WorkspaceDocument | undefined => {
 };
 
 const seedDocument = (name = SEED_NAME): WorkspaceDocument => ({
-    v: 3,
     name,
     terms: undefined,
     notes: undefined,
@@ -178,44 +172,6 @@ const seedDocument = (name = SEED_NAME): WorkspaceDocument => ({
     profiles: [],
     sessions: {},
 });
-
-/** The pre-v3 notes as the first workspace: v1 notes were pinned HUD widgets. */
-const migratedNotes = (): Note[] | undefined => {
-    const v2 = storedValue(LEGACY_NOTES);
-    // An empty v2 set is the current shape: the user deleted every note.
-    if (Array.isArray(v2)) return sanitizeNotes(v2);
-    const v1 = storedValue(LEGACY_NOTES_V1);
-    if (!Array.isArray(v1)) return undefined;
-    const notes = sanitizeNotes(v1, true) ?? [];
-    // A corrupt v1 set that held entries must not leave a blank space: seed
-    // the welcome note instead. An empty one means the user had none.
-    return notes.length || !v1.length ? notes : undefined;
-};
-
-/** The hint beside the document is stored raw, so the inline script reads it. */
-const hintedTheme = (): ChromeTheme => {
-    try {
-        return localStorage.getItem(THEME_HINT) === 'friendly' ? 'friendly' : 'minimal';
-    } catch {
-        return 'minimal';
-    }
-};
-
-const migratedDocument = (): WorkspaceDocument => ({
-    ...seedDocument(),
-    terms: storedValue(LEGACY_TERMS),
-    notes: migratedNotes(),
-    theme: hintedTheme(),
-});
-
-/** Write the pre-paint theme hint; storage may be blocked and the doc stays. */
-const hintTheme = (theme: ChromeTheme): void => {
-    try {
-        localStorage.setItem(THEME_HINT, theme);
-    } catch {
-        // Storage can be blocked: the live switch still applies.
-    }
-};
 
 /** The URL picks a workspace: `?workspace=<name or slug>`. */
 const urlSlug = (): string | undefined => {
@@ -228,6 +184,15 @@ const cleanWorkspaceParam = (): void => {
     const url = new URL(location.href);
     url.searchParams.delete('workspace');
     history.replaceState(null, '', url);
+};
+
+/** Write the pre-paint theme hint; storage may be blocked and the doc stays. */
+const hintTheme = (theme: ChromeTheme): void => {
+    try {
+        localStorage.setItem(THEME_HINT, theme);
+    } catch {
+        // Storage can be blocked: the live switch still applies.
+    }
 };
 
 const welcomeNote = (): Note => ({
@@ -245,8 +210,8 @@ const welcomeNote = (): Note => ({
     height: NOTE_HEIGHT,
 });
 
-/** One stored note, sanitized; `pinned` overrides for the legacy HUD shape. */
-const noteOf = (value: unknown, pinned: boolean): Note | undefined => {
+/** One stored note, sanitized: a usable number and a clamped box survive. */
+const noteOf = (value: unknown): Note | undefined => {
     if (!isRecord(value)) return undefined;
     const n = finiteNumber(value['n']);
     if (n === undefined) return undefined;
@@ -255,7 +220,7 @@ const noteOf = (value: unknown, pinned: boolean): Note | undefined => {
     return {
         n,
         text: typeof value['text'] === 'string' ? value['text'] : '',
-        pinned: pinned || value['pinned'] === true,
+        pinned: value['pinned'] === true,
         x: finiteNumber(value['x']) ?? 0,
         y: finiteNumber(value['y']) ?? 0,
         width: sizeOf('width', NOTE_WIDTH, NOTE_MIN_WIDTH),
@@ -267,11 +232,11 @@ const noteOf = (value: unknown, pinned: boolean): Note | undefined => {
  * Validate parsed notes: entries with a usable number survive, duplicates
  * drop, and an empty list stays empty (the user deleted every note).
  */
-const sanitizeNotes = (value: unknown, legacy = false): Note[] | undefined => {
+const sanitizeNotes = (value: unknown): Note[] | undefined => {
     if (!Array.isArray(value)) return undefined;
     const seen = new Set<number>();
     return value.flatMap((entry) => {
-        const note = noteOf(entry, legacy);
+        const note = noteOf(entry);
         if (!note || seen.has(note.n)) return [];
         seen.add(note.n);
         return [note];
@@ -320,10 +285,9 @@ const gridOf = (raw: Record<string, unknown>) => {
 };
 
 /**
- * Validate a parsed saved layout (the v3 `terms`, or any older shape a
- * previous build wrote): entries with a usable key/title/grid/offset
- * survive with dead fields stripped, the rest are dropped. Booting on a
- * legacy or corrupt value must always yield sane definitions or `undefined`.
+ * Validate the saved terms: entries with a usable key/title/grid/offset
+ * survive with dead fields stripped, the rest are dropped. A corrupt value
+ * must always yield sane definitions or `undefined`.
  */
 export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
     if (!Array.isArray(value)) return undefined;
@@ -355,8 +319,8 @@ const sanitizeSavedTerm = (value: unknown, seen: Set<string>): SavedTerm | undef
     return {
         key,
         title,
-        // Clamp a loaded grid/scale to the interactive bounds: a corrupt or
-        // legacy value shrinks once on load and no gesture re-clamps it.
+        // Clamp a stored grid/scale to the interactive bounds: a corrupt
+        // value shrinks once on load and no gesture re-clamps it.
         columns: clamp(Math.round(grid.columns), MIN_COLUMNS, MAX_COLUMNS),
         rows: clamp(Math.round(grid.rows), MIN_ROWS, MAX_ROWS),
         scale: clamp(grid.scale, MIN_SCALE, MAX_SCALE),
@@ -382,7 +346,7 @@ export type Workspace = {
     doc(): WorkspaceDocument;
     index(): WorkspaceIndex;
     /** Merge a change into the current document and persist it. */
-    write(patch: Partial<Omit<WorkspaceDocument, 'v'>>): void;
+    write(patch: Partial<WorkspaceDocument>): void;
     /** The saved windows; `undefined` asks the seed wall. */
     terms(): SavedTerm[] | undefined;
     setTerms(terms: readonly SavedTerm[]): void;
@@ -449,19 +413,15 @@ export const createWorkspace = (): Workspace => {
         if (next !== index || storedIndex === undefined) storeJson(INDEX_KEY, next);
         const stored = documentOf(storedValue(docKey(selected)));
         if (stored) return { slug: selected, doc: stored, index: next };
-        // No document yet: the first run migrates the v2 keys into Welcome,
-        // a lost one seeds an empty wall under its own name.
-        const doc =
-            storedIndex === undefined && selected === SEED_SLUG
-                ? migratedDocument()
-                : seedDocument(selected === SEED_SLUG ? SEED_NAME : selected);
+        // No document yet: the wall starts from the seed wall.
+        const doc = seedDocument(selected === SEED_SLUG ? SEED_NAME : selected);
         storeJson(docKey(selected), doc);
         return { slug: selected, doc, index: next };
     };
 
     const stateOf = (): State => (state ??= open());
 
-    const write = (patch: Partial<Omit<WorkspaceDocument, 'v'>>): void => {
+    const write = (patch: Partial<WorkspaceDocument>): void => {
         if (closed) return;
         const current = stateOf();
         const doc = { ...current.doc, ...patch };

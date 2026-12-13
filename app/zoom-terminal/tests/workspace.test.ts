@@ -18,7 +18,14 @@ describe('workspace document', () => {
         history.replaceState(null, '', '/');
     });
 
-    test('the first run migrates the v2 layout, notes and theme into Welcome', () => {
+    test('the first run seeds the Welcome wall', () => {
+        const wall = createWorkspace();
+        expect(wall.doc()).toMatchObject({ name: 'Welcome', theme: 'minimal' });
+        expect(wall.terms()).toBeUndefined();
+        expect(wall.index()).toEqual({ current: 'welcome', slugs: ['welcome'] });
+    });
+
+    test("another build's keys are ignored: there is no migration", () => {
         localStorage.setItem('zoom-terminal:layout-v2', JSON.stringify([term]));
         localStorage.setItem(
             'zoom-terminal:notes-v2',
@@ -28,27 +35,9 @@ describe('workspace document', () => {
         );
         localStorage.setItem('zoom-terminal:theme-v1', 'friendly');
         const wall = createWorkspace();
-        expect(wall.doc()).toMatchObject({ v: 3, name: 'Welcome', theme: 'friendly' });
-        expect(wall.terms()).toEqual([term]);
-        expect(wall.notes()).toEqual([
-            { n: 3, text: 'kept', pinned: false, x: 5, y: 6, width: 200, height: 100 },
-        ]);
-        expect(wall.index()).toEqual({ current: 'welcome', slugs: ['welcome'] });
-    });
-
-    test('v1 HUD notes migrate pinned into the first workspace', () => {
-        localStorage.setItem('zoom-terminal:notes-v1', JSON.stringify([{ n: 1, text: 'old' }]));
-        const wall = createWorkspace();
-        expect(wall.notes()).toEqual([
-            { n: 1, text: 'old', pinned: true, x: 0, y: 0, width: 300, height: 160 },
-        ]);
-    });
-
-    test('a corrupt v1 set that held notes seeds the welcome note', () => {
-        localStorage.setItem('zoom-terminal:notes-v1', JSON.stringify([{ junk: true }]));
-        const wall = createWorkspace();
-        expect(wall.notes()).toHaveLength(1);
-        expect(wall.notes()[0]).toMatchObject({ n: 1, pinned: true });
+        expect(wall.doc()).toMatchObject({ name: 'Welcome', theme: 'minimal' });
+        expect(wall.terms()).toBeUndefined();
+        expect(wall.notes()).toEqual([expect.objectContaining({ n: 1, pinned: true })]);
     });
 
     test('a first run seeds one welcome note and writes it once', () => {
@@ -106,10 +95,11 @@ describe('workspace document', () => {
         wall.rememberSession('shell', UUID);
         const text = wall.exportJson();
         expect(text).not.toContain(UUID);
-        expect(JSON.parse(text)).toMatchObject({ v: 3, name: 'Welcome', sessions: {} });
+        expect(JSON.parse(text)).toMatchObject({ name: 'Welcome', sessions: {} });
+        expect(JSON.parse(text)).not.toHaveProperty('v');
 
         expect(wall.importJson('not json')).toBe(false);
-        expect(wall.importJson(JSON.stringify({ v: 2, name: 'old' }))).toBe(false);
+        expect(wall.importJson(JSON.stringify({ theme: 'friendly' }))).toBe(false);
         expect(wall.importJson(text)).toBe(true);
         const imported = createWorkspace();
         expect(imported.index().current).toBe('welcome-2');

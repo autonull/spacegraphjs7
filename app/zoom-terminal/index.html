@@ -13,10 +13,10 @@
                     const theme =
                         param === 'friendly' || param === 'minimal'
                             ? param
-                            : localStorage.getItem('zoom-terminal:theme-v1');
+                            : localStorage.getItem('zoom-terminal:theme');
                     if (theme === 'friendly' || theme === 'minimal') {
                         document.documentElement.dataset.theme = theme;
-                        if (param) localStorage.setItem('zoom-terminal:theme-v1', theme);
+                        if (param) localStorage.setItem('zoom-terminal:theme', theme);
                     }
                 } catch {
                     // Storage can be blocked: the minimal base still paints.
