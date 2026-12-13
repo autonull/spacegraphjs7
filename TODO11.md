@@ -414,7 +414,7 @@ projection without a key or banner.
 - README gains a Profiles section and the Terminal menu row.
 - Full e2e: 89/89 at one worker in 8.3 min, no `Page crashed`.
 
-**2026-12-13 — P4 landed: annotations, glyph labels and a live minimap backdrop.**
+**2026-12-13 — P4 landed (`de8ca8d6`): annotations, glyph labels and a live minimap backdrop.**
 `workspace.ts` `Note` is now the annotation shape: `{id, target, body,
 data}`; `data` keeps `pinned`, the box, and the window-relative
 `anchor`. The sanitizer keeps a note whose id is usable, defaults one
