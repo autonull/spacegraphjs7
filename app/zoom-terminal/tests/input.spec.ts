@@ -320,3 +320,11 @@ test('the shortcut help card toggles by button and chord, Esc closes', async ({ 
     await page.waitForTimeout(200);
     await expect(page.locator('#helpbar')).toBeHidden();
 });
+
+test('a menubar click keeps the keyboard on its window', async ({ page }) => {
+    await zt(page, 'setFocused', 'logs');
+    await page.locator('[data-menu-trigger="view"]').click();
+    expect(await zt(page, 'focused')).toBe('logs');
+    await page.locator('#fit').click();
+    expect(await zt(page, 'focused')).toBe('logs');
+});

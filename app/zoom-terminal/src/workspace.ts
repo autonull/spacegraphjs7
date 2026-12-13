@@ -1,4 +1,5 @@
 import { clamp, isRecord, parseJson, storeJson, storedJson } from '@spacegraphjs/renderer';
+import { dropView, viewAt } from './permalink';
 import type { ChromeTheme } from './theme';
 import {
     finiteNumber,
@@ -487,7 +488,8 @@ export const createWorkspace = (): Workspace => {
     /** The first read opens the document: the URL selects, else the index. */
     const open = (): State => {
         const storedIndex = indexOf(storedValue(INDEX_KEY));
-        const wanted = urlSlug();
+        // A permalink names its wall too: the boot selects it like `?workspace=`.
+        const wanted = urlSlug() ?? viewAt(location.search)?.slug;
         const index: WorkspaceIndex = storedIndex ?? {
             current: SEED_SLUG,
             slugs: [SEED_SLUG],
@@ -542,6 +544,8 @@ export const createWorkspace = (): Workspace => {
     const stop = (): void => {
         closed = true;
         state = undefined;
+        // The operation replaces the view: an old permalink must not replay.
+        dropView();
         clearTimeout(cameraTimer);
         cameraTimer = undefined;
         pendingCamera = undefined;

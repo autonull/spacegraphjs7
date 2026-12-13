@@ -38,6 +38,7 @@ import { createPageSink, rendererEvent, zoomBand } from './page-sink';
 import { measureDefsDesc, measureHoverLink, measureProjection } from './stats';
 import { mountModeChip } from './mode-chip';
 import { mountNotifications } from './notify';
+import { permalinkOf } from './permalink';
 import { mountShell } from './shell-pwa';
 import { CHROME, THEME, applyTheme, type ChromeTheme } from './theme';
 import { insideAnyRect, insideRect, needFocus, type Rect } from './util';
@@ -710,10 +711,21 @@ const workspaceMenu = mountWorkspaceMenu({
     switchButton: el('workspace-switch'),
     resetButton: el('workspace-reset'),
     newWindowButton: el('workspace-new-window'),
+    permalinkButton: el('workspace-permalink'),
     exportButton: el('workspace-export'),
     importButton: el('workspace-import'),
     wall,
     saveNow,
+    permalink: () => {
+        const viewport = renderer.getViewport();
+        const focused = focusedKey();
+        return permalinkOf({
+            slug: wall.slug,
+            zoom: viewport.zoom,
+            center: [viewport.center[0], viewport.center[1], viewport.center[2]],
+            ...(focused ? { focus: focused } : {}),
+        });
+    },
     status,
 });
 // A second tab on this wall writes the document: last write wins, and this
@@ -761,6 +773,17 @@ const boot = async (): Promise<void> => {
         fitAll,
         status,
         onNoteLayout: saveLayout,
+        applyView: (view) => {
+            const key =
+                view.focus && terms.defs.some((def) => def.key === view.focus)
+                    ? view.focus
+                    : undefined;
+            if (key) setFocused(key);
+            renderer.setViewport({
+                zoom: view.zoom,
+                center: [view.center[0], view.center[1], view.center[2]],
+            });
+        },
         setNotes: (value) => {
             notes = value;
         },

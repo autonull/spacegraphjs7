@@ -73,12 +73,11 @@ export const mountShortcuts = (host: ShortcutsHost, commands: Commands): Shortcu
     document.addEventListener(
         'click',
         (event) => {
-            // The minimap and the palette own their corners: neither refocuses.
-            if (insideEvent(event, MINIMAP_SELECTOR) || insideEvent(event, PALETTE_SELECTOR))
+            // The header, the palette, the minimap and the native frame/docked
+            // chrome own their clicks: the world under them never takes focus.
+            if (insideEvent(event, CHROME_SELECTOR) || insideEvent(event, PALETTE_SELECTOR))
                 return;
-            // Native chrome (frame/docked plates, incl. parked over a screen)
-            // never refocuses from the click: its own press owns the gesture,
-            // and window focus moves on grab (frames) or not at all (plates).
+            // Frame chrome parked over a screen owns the press too.
             const key = clickKeyOf(event);
             if (key && host.defOf(key)) {
                 if (!host.inFrameChrome(event.clientX, event.clientY)) host.setFocused(key);

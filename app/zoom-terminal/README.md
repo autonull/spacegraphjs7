@@ -87,6 +87,13 @@ a window of its own with the launch mode it had. The other-tab notice
 fires only for the same wall: a different wall in another tab is not a
 conflict.
 
+**Workspace → Copy link to this view** copies a permalink: the compact
+`?at=` form of the library's view-state codec (versioned and URL-safe)
+names the wall, its band, the camera zoom and centre, and the focused
+card. Opening it replays that view instead of the saved camera, and a
+wall switch drops the link from the URL so an old view is never pulled
+back.
+
 ## Run
 
 ```sh
@@ -233,8 +240,8 @@ The menubar groups actions in pulldowns: **Terminal** (new, duplicate,
 rename, close, reopen, save as profile, new from profile, restart,
 broadcast), **Notes** (new, read-only), **View** (fit, tile, minimap,
 notifications, install app), **Workspace** (save as, switch, reset, open
-in a new window, export, import) and **Theme** (minimal, friendly). The
-Workspace trigger carries
+in a new window, copy link, export, import) and **Theme** (minimal,
+friendly). The Workspace trigger carries
 the current wall's name. The `pty`/`sim` pill retries the PTY host; `?`
 opens the shortcut card. One menu opens at a time; outside presses, `Esc`
 and choosing an item close it.

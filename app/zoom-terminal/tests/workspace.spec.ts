@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { bootAt, expect, menuClick, reload, test, zt } from './support';
+import { allowClipboard, bootAt, expect, menuClick, reload, test, viewportOf, zt } from './support';
 
 const ready = (page: Page): Promise<unknown> =>
     page.waitForFunction(() => window.__zt?.ready === true);
@@ -79,6 +79,44 @@ test('Open in a new window opens this wall in a window of its own', async ({ pag
     // The wall boot named itself: the new window's URL keeps the launch mode.
     expect(await popup.evaluate(() => location.search)).toBe('?mode=sim');
     await popup.close();
+});
+
+test('a permalink replays the wall, the camera and the card', async ({ page }) => {
+    await bootAt(page, '/?mode=sim');
+    await allowClipboard(page);
+    await zt(page, 'setFocused', 'logs');
+    await page.evaluate(() =>
+        window.__zt.renderer.setViewport({ zoom: 0.8, center: [120, -40, 0] }),
+    );
+    const view = await viewportOf(page);
+    if (!view) throw new Error('no viewport');
+
+    await menuClick(page, 'workspace-permalink');
+    await expect(page.locator('#status')).toContainText('link copied');
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+
+    await page.goto(link);
+    await ready(page);
+    expect(await zt(page, 'workspace')).toMatchObject({ slug: 'welcome' });
+    expect(await zt(page, 'focused')).toBe('logs');
+    const replayed = await viewportOf(page);
+    expect(replayed?.zoom).toBeCloseTo(view.zoom, 5);
+    expect(replayed?.center[0]).toBeCloseTo(view.center[0], 5);
+    expect(replayed?.center[1]).toBeCloseTo(view.center[1], 5);
+});
+
+test('a wall switch drops the permalink from the URL', async ({ page }) => {
+    await bootAt(page, '/?mode=sim');
+    await allowClipboard(page);
+    await menuClick(page, 'workspace-permalink');
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    await page.goto(link);
+    await ready(page);
+    expect(await page.evaluate(() => location.search)).toContain('at=');
+
+    await navigated(page, zt(page, 'saveWorkspaceAs', 'Two'));
+    expect(await page.evaluate(() => location.search)).not.toContain('at=');
+    expect(await zt(page, 'workspace')).toMatchObject({ slug: 'two' });
 });
 
 test('an export round trip imports a new wall', async ({ page }) => {

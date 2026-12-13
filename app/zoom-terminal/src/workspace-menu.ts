@@ -23,11 +23,14 @@ type WorkspaceMenuHost = {
     readonly switchButton: HTMLElement;
     readonly resetButton: HTMLElement;
     readonly newWindowButton: HTMLElement;
+    readonly permalinkButton: HTMLElement;
     readonly exportButton: HTMLElement;
     readonly importButton: HTMLElement;
     readonly wall: Workspace;
     /** Persist the live windows and the notes before a document operation. */
     saveNow(): void;
+    /** This view as a permalink (workspace, camera and focused card). */
+    permalink(): string;
     status(text: string): void;
 };
 
@@ -90,6 +93,13 @@ export const mountWorkspaceMenu = (host: WorkspaceMenuHost): WorkspaceMenu => {
         return wall.exportJson();
     };
 
+    const copyPermalink = (): void => {
+        const link = host.permalink();
+        void copyToClipboard(link).then((ok) =>
+            host.status(ok ? 'link copied' : 'link: clipboard is blocked'),
+        );
+    };
+
     const openWindow = (): void => {
         host.saveNow();
         wall.flush();
@@ -142,6 +152,7 @@ export const mountWorkspaceMenu = (host: WorkspaceMenuHost): WorkspaceMenu => {
     host.importButton.addEventListener('click', () => start('import'));
     host.resetButton.addEventListener('click', reset);
     host.newWindowButton.addEventListener('click', openWindow);
+    host.permalinkButton.addEventListener('click', copyPermalink);
     host.exportButton.addEventListener('click', () => {
         const text = exportJson();
         void copyToClipboard(text).then((ok) =>

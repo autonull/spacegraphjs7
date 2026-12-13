@@ -8,6 +8,7 @@ import type { Focus } from './focus';
 import type { FramesHandle } from './frames';
 import { initialDefs } from './initial-defs';
 import { mountNotes, type NotesController } from './notes';
+import { viewAt, type View } from './permalink';
 import type { Terms } from './terms';
 import { minimapBackground, onThemeChange, THEME } from './theme';
 import { setPressed, type Rect } from './util';
@@ -51,6 +52,8 @@ type BootHost = {
     setNotes(notes: NotesController): void;
     /** A note layout change: persist it and record its history entry. */
     onNoteLayout(): void;
+    /** Replay a permalink's camera and card instead of the saved camera. */
+    applyView(view: View): void;
 };
 
 const mountMinimap = async (
@@ -150,6 +153,9 @@ export const mountBoot = async (host: BootHost): Promise<NotesController> => {
     host.fitAll(0);
     const camera = wall.camera();
     if (camera) renderer.flyToViewport(camera, { duration: 0 });
+    // A permalink replays its view; the saved camera waits for a plain load.
+    const view = viewAt(location.search);
+    if (view) host.applyView(view);
     // Remember the camera only once the boot view settled: the default a
     // mount emits before the fit must not read as a saved camera later.
     renderer.on('viewportChange', (viewport) => wall.rememberCamera(viewport));
