@@ -14,7 +14,7 @@ jobs:
             SG_PHYSICAL_DISPLAY: ${{ vars.SG_PHYSICAL_DISPLAY }}
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             - name: Setup pnpm
               uses: pnpm/action-setup@v4
